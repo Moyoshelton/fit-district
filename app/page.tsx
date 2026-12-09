@@ -1,69 +1,572 @@
-import Image from "next/image";
+
+"use client";
+
+import { useMemo, useState } from "react";
+
+const brands = [
+  "BRAND ONE",
+  "BRAND TWO",
+  "BRAND THREE",
+  "BRAND FOUR",
+  "BRAND FIVE",
+  "BRAND SIX",
+];
+
+const campaigns = [
+  {
+    label: "FEATURED BRAND",
+    name: "BRAND ONE",
+    headline: "YOUR STYLE.\nYOUR RULES.",
+    sub: "Discover the latest collection.",
+    theme: "bg-black text-white",
+    decoration: "01",
+  },
+  {
+    label: "NEW COLLECTION",
+    name: "BRAND TWO",
+    headline: "FRESH FITS.\nNEW ENERGY.",
+    sub: "Explore what's new.",
+    theme: "bg-neutral-100 text-black",
+    decoration: "02",
+  },
+  {
+    label: "BRAND SPOTLIGHT",
+    name: "BRAND THREE",
+    headline: "STAND OUT.\nBE YOURSELF.",
+    sub: "Meet the independent brands.",
+    theme: "bg-neutral-800 text-white",
+    decoration: "03",
+  },
+];
+
+const products = [
+  {
+    id: 1,
+    name: "Everyday Essentials",
+    seller: "BRAND ONE",
+    category: "Clothing",
+    type: "PRODUCT",
+    price: "$25.00",
+    image:
+      "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=700&q=85",
+  },
+  {
+    id: 2,
+    name: "The Weekend Look",
+    seller: "CREATOR COLLECTION",
+    category: "Outfits",
+    type: "OUTFIT",
+    price: "VIEW LOOK",
+    image:
+      "https://images.unsplash.com/photo-1523381210434-271e8be1f52b?w=700&q=85",
+  },
+  {
+    id: 3,
+    name: "Everyday Sneakers",
+    seller: "BRAND TWO",
+    category: "Shoes",
+    type: "PRODUCT",
+    price: "$65.00",
+    image:
+      "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=700&q=85",
+  },
+  {
+    id: 4,
+    name: "The Essential Bag",
+    seller: "BRAND THREE",
+    category: "Accessories",
+    type: "PRODUCT",
+    price: "$32.00",
+    image:
+      "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=700&q=85",
+  },
+  {
+    id: 5,
+    name: "Casual Collection",
+    seller: "CREATOR COLLECTION",
+    category: "Outfits",
+    type: "OUTFIT",
+    price: "VIEW LOOK",
+    image:
+      "https://images.unsplash.com/photo-1483985988355-763728e1935b?w=700&q=85",
+  },
+  {
+    id: 6,
+    name: "Classic Streetwear",
+    seller: "BRAND FOUR",
+    category: "Clothing",
+    type: "PRODUCT",
+    price: "$38.00",
+    image:
+      "https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?w=700&q=85",
+  },
+];
+
+const categories = [
+  "Everything",
+  "Outfits",
+  "Clothing",
+  "Shoes",
+  "Accessories",
+];
+
+function BrandLogo() {
+  return (
+    <a
+      href="#home"
+      aria-label="FIT DISTRICT home"
+      className="group inline-flex items-center gap-1"
+    >
+      <span className="relative px-3 py-2">
+        <span className="absolute left-0 top-0 h-3 w-3 border-l-[3px] border-t-[3px] border-black" />
+        <span className="absolute right-0 top-0 h-3 w-3 border-r-[3px] border-t-[3px] border-black" />
+        <span className="absolute bottom-0 left-0 h-3 w-3 border-b-[3px] border-l-[3px] border-black" />
+        <span className="absolute bottom-0 right-0 h-3 w-3 border-b-[3px] border-r-[3px] border-black" />
+        <span className="whitespace-nowrap text-[17px] font-black tracking-[-1.2px] sm:text-xl">
+          FIT DISTRICT
+        </span>
+      </span>
+    </a>
+  );
+}
 
 export default function Home() {
+  const [activeCategory, setActiveCategory] = useState("Everything");
+  const [search, setSearch] = useState("");
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  const filteredProducts = useMemo(() => {
+    return products.filter((product) => {
+      const matchesCategory =
+        activeCategory === "Everything" ||
+        product.category === activeCategory;
+
+      const query = search.trim().toLowerCase();
+
+      const matchesSearch =
+        !query ||
+        product.name.toLowerCase().includes(query) ||
+        product.seller.toLowerCase().includes(query) ||
+        product.category.toLowerCase().includes(query);
+
+      return matchesCategory && matchesSearch;
+    });
+  }, [activeCategory, search]);
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
+    <main id="home" className="min-h-screen overflow-hidden bg-white text-black">
+      {/* TOP ANNOUNCEMENT */}
+      <div className="bg-black px-4 py-2 text-center text-[9px] font-semibold uppercase tracking-[0.18em] text-white sm:text-[10px]">
+        Discover. Explore. Find your fit.
+      </div>
+
+      {/* HEADER */}
+      <header className="sticky top-0 z-50 border-b border-neutral-200 bg-white/95 backdrop-blur-md">
+        <div className="mx-auto flex h-[68px] max-w-[1500px] items-center justify-between px-4 sm:px-7 lg:px-12">
+          <BrandLogo />
+
+          <nav className="hidden items-center gap-8 text-[10px] font-bold uppercase tracking-[0.16em] md:flex">
+            <a href="#brands" className="transition hover:opacity-50">
+              Brands
+            </a>
+            <a href="#discover" className="transition hover:opacity-50">
+              Discover
+            </a>
+            <a href="#shop" className="transition hover:opacity-50">
+              Shop
+            </a>
+          </nav>
+
+          <div className="flex items-center gap-4 sm:gap-5">
+            <a href="#discover" aria-label="Search">
+              <svg
+                viewBox="0 0 24 24"
+                className="h-5 w-5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.7"
+              >
+                <circle cx="11" cy="11" r="7" />
+                <path d="m16 16 4 4" />
+              </svg>
+            </a>
+
+            <a href="#account" aria-label="Account">
+              <svg
+                viewBox="0 0 24 24"
+                className="h-5 w-5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.7"
+              >
+                <circle cx="12" cy="8" r="4" />
+                <path d="M4 21c0-4 3.5-7 8-7s8 3 8 7" />
+              </svg>
+            </a>
+
+            <a href="#bag" aria-label="Shopping bag">
+              <svg
+                viewBox="0 0 24 24"
+                className="h-5 w-5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.7"
+              >
+                <path d="M5 8h14l1 13H4L5 8Z" />
+                <path d="M9 9V6a3 3 0 0 1 6 0v3" />
+              </svg>
+            </a>
+
+            <button
+              type="button"
+              className="flex h-9 w-9 items-center justify-center md:hidden"
+              aria-label="Toggle navigation"
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen(!menuOpen)}
             >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+              <span className="text-2xl">{menuOpen ? "×" : "☰"}</span>
+            </button>
+          </div>
+        </div>
+
+        {menuOpen && (
+          <nav className="border-t border-neutral-200 bg-white px-5 py-5 md:hidden">
+            <div className="flex flex-col gap-5 text-xs font-bold uppercase tracking-widest">
+              <a href="#brands" onClick={() => setMenuOpen(false)}>
+                Brands
+              </a>
+              <a href="#discover" onClick={() => setMenuOpen(false)}>
+                Discover
+              </a>
+              <a href="#shop" onClick={() => setMenuOpen(false)}>
+                Shop
+              </a>
+            </div>
+          </nav>
+        )}
+      </header>
+
+      {/* INTRODUCTION */}
+      <section className="mx-auto max-w-[1500px] px-4 pb-7 pt-9 sm:px-7 sm:pt-12 lg:px-12 lg:pt-16">
+        <p className="mb-3 text-[9px] font-bold uppercase tracking-[0.22em] text-neutral-500 sm:text-[10px]">
+          DISCOVER YOUR STYLE
+        </p>
+
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <h1 className="max-w-4xl text-[clamp(2.2rem,5.2vw,4.8rem)] font-black uppercase leading-[0.92] tracking-[-0.065em]">
+  FIND YOUR FIT.
+  <br />
+  MAKE IT YOURS.
+</h1>
+
+          <p className="max-w-[210px] text-xs leading-5 text-neutral-500 sm:text-right">
+            Discover brands, fresh styles and independent fashion.
           </p>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+      </section>
+
+      {/* BRAND CAMPAIGNS */}
+      <section className="mx-auto max-w-[1500px] px-4 pb-12 sm:px-7 lg:px-12">
+        <div className="mb-4 flex items-center justify-between">
+          <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-neutral-500">
+            ON THE DISTRICT
+          </p>
+          <p className="text-[9px] text-neutral-400">01 — 03</p>
         </div>
-      </main>
-    </div>
+
+        <div className="grid gap-3 md:grid-cols-[1.65fr_1fr]">
+          <a
+            href="#brands"
+            className="group relative flex min-h-[330px] overflow-hidden bg-black text-white sm:min-h-[440px] md:min-h-[520px]"
+          >
+            <div className="absolute -right-10 top-10 h-64 w-64 rounded-full border border-white/20 transition duration-700 group-hover:scale-125 sm:h-96 sm:w-96" />
+            <div className="absolute -right-3 top-24 h-48 w-48 rounded-full border border-white/15 sm:h-72 sm:w-72" />
+            <div className="absolute bottom-0 right-0 select-none text-[150px] font-black leading-none tracking-tighter text-white/[0.06] sm:text-[230px]">
+              01
+            </div>
+
+            <div className="relative z-10 flex w-full flex-col justify-between p-6 sm:p-9">
+              <div>
+                <span className="inline-block border border-white/50 px-3 py-2 text-[8px] font-bold uppercase tracking-[0.17em]">
+                  FEATURED BRAND
+                </span>
+              </div>
+
+              <div>
+                <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.2em] text-white/60">
+                  BRAND ONE
+                </p>
+                <h2 className="max-w-xl text-5xl font-black uppercase leading-[0.86] tracking-[-0.07em] sm:text-7xl">
+                  YOUR STYLE.
+                  <br />
+                  YOUR RULES.
+                </h2>
+                <p className="mt-4 text-xs text-white/65">
+                  Discover the latest collection.
+                </p>
+                <span className="mt-7 inline-flex border-b border-white pb-2 text-[9px] font-bold uppercase tracking-[0.17em]">
+                  Explore brand <span className="ml-4 text-base">→</span>
+                </span>
+              </div>
+            </div>
+          </a>
+
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-1">
+            {campaigns.slice(1).map((campaign) => (
+              <a
+                href="#brands"
+                key={campaign.decoration}
+                className={`group relative flex min-h-[210px] overflow-hidden ${campaign.theme} sm:min-h-[250px] md:min-h-0`}
+              >
+                <div className="absolute -right-7 -top-8 h-40 w-40 rounded-full border border-current/20 transition duration-700 group-hover:scale-125 sm:h-56 sm:w-56" />
+                <div className="absolute bottom-0 right-2 text-[100px] font-black leading-none tracking-tighter opacity-[0.06] sm:text-[150px]">
+                  {campaign.decoration}
+                </div>
+
+                <div className="relative z-10 flex w-full flex-col justify-between p-4 sm:p-7">
+                  <span className="text-[7px] font-bold uppercase tracking-[0.16em] sm:text-[9px]">
+                    {campaign.label}
+                  </span>
+                  <div>
+                    <p className="mb-2 text-[8px] font-bold uppercase tracking-widest opacity-60">
+                      {campaign.name}
+                    </p>
+                    <h3 className="whitespace-pre-line text-xl font-black uppercase leading-[0.9] tracking-[-0.06em] sm:text-3xl">
+                      {campaign.headline}
+                    </h3>
+                    <p className="mt-3 text-[9px] opacity-65">
+                      {campaign.sub}
+                    </p>
+                    <span className="mt-3 inline-block text-xs">↗</span>
+                  </div>
+                </div>
+              </a>
+            ))}
+          </div>
+        </div>
+
+        <p className="mt-3 text-[9px] text-neutral-400">
+          Campaign graphics are temporary placeholders for participating
+          brands&apos; real advertising.
+        </p>
+      </section>
+
+      {/* BRAND DIRECTORY */}
+      <section
+        id="brands"
+        className="border-y border-neutral-200 bg-neutral-50"
+      >
+        <div className="mx-auto max-w-[1500px] px-4 py-10 sm:px-7 sm:py-14 lg:px-12">
+          <div className="mb-7 flex items-end justify-between">
+            <div>
+              <p className="mb-2 text-[9px] font-bold uppercase tracking-[0.2em] text-neutral-500">
+                MEET THE PEOPLE BEHIND THE FIT
+              </p>
+              <h2 className="text-2xl font-black uppercase tracking-[-0.06em] sm:text-4xl">
+                BRANDS ON THE DISTRICT.
+              </h2>
+            </div>
+            <span className="hidden text-[9px] font-bold uppercase tracking-widest sm:block">
+              VIEW ALL →
+            </span>
+          </div>
+
+          <div className="flex snap-x gap-3 overflow-x-auto pb-3 sm:grid sm:grid-cols-3 sm:overflow-visible lg:grid-cols-6">
+            {brands.map((brand, index) => (
+              <a
+                href="#discover"
+                key={brand}
+                className="group flex min-h-[125px] min-w-[135px] snap-start flex-col items-center justify-center border border-neutral-200 bg-white p-4 transition duration-300 hover:-translate-y-1 hover:border-black hover:bg-black hover:text-white sm:min-w-0 sm:min-h-[145px]"
+              >
+                <span className="text-2xl font-black tracking-[-0.1em] transition group-hover:scale-110 sm:text-3xl">
+                  {`0${index + 1}`}
+                </span>
+                <span className="mt-3 text-[9px] font-bold uppercase tracking-[0.13em]">
+                  {brand}
+                </span>
+              </a>
+            ))}
+          </div>
+
+          <p className="mt-3 text-[9px] text-neutral-400">
+            Brand placeholders. Replace with actual approved logos and names.
+          </p>
+        </div>
+      </section>
+
+      {/* DISCOVERY */}
+      <section
+        id="discover"
+        className="mx-auto max-w-[1500px] px-4 py-12 sm:px-7 sm:py-16 lg:px-12"
+      >
+        <div className="mb-7 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="mb-2 text-[9px] font-bold uppercase tracking-[0.2em] text-neutral-500">
+              A LITTLE INSPIRATION
+            </p>
+            <h2 className="text-3xl font-black uppercase tracking-[-0.065em] sm:text-5xl">
+              FIND SOMETHING YOU LIKE.
+            </h2>
+          </div>
+
+          <div className="flex w-full items-center gap-3 border-b border-black pb-2 sm:max-w-[270px]">
+            <svg
+              viewBox="0 0 24 24"
+              className="h-4 w-4 shrink-0"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+            >
+              <circle cx="11" cy="11" r="7" />
+              <path d="m16 16 4 4" />
+            </svg>
+            <input
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search products, styles, brands..."
+              aria-label="Search products and outfits"
+              className="w-full bg-transparent text-xs outline-none placeholder:text-neutral-400"
+            />
+          </div>
+        </div>
+
+        <div className="mb-7 flex snap-x gap-2 overflow-x-auto pb-2">
+          {categories.map((category) => (
+            <button
+              key={category}
+              type="button"
+              onClick={() => setActiveCategory(category)}
+              className={`shrink-0 rounded-full border px-4 py-2.5 text-[9px] font-bold uppercase tracking-wider transition ${
+                activeCategory === category
+                  ? "border-black bg-black text-white"
+                  : "border-neutral-300 bg-white hover:border-black"
+              }`}
+            >
+              {category}
+            </button>
+          ))}
+        </div>
+
+        <div className="grid grid-cols-2 gap-x-3 gap-y-7 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-4">
+          {filteredProducts.map((product) => (
+            <article key={product.id} className="group min-w-0">
+              <a href="#shop" className="block">
+                <div className="relative aspect-[3/4] overflow-hidden bg-neutral-100">
+                  <img
+                    src={product.image}
+                    alt={product.name}
+                    loading="lazy"
+                    className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
+                  />
+                  <span className="absolute left-2 top-2 bg-white px-2 py-1.5 text-[7px] font-bold uppercase tracking-widest sm:left-3 sm:top-3 sm:text-[8px]">
+                    {product.type}
+                  </span>
+                </div>
+
+                <div className="flex items-start justify-between gap-2 pt-3">
+                  <div className="min-w-0">
+                    <h3 className="truncate text-[11px] font-bold sm:text-sm">
+                      {product.name}
+                    </h3>
+                    <p className="mt-1 truncate text-[8px] uppercase tracking-wider text-neutral-500 sm:text-[9px]">
+                      {product.seller}
+                    </p>
+                  </div>
+                  <span className="shrink-0 text-[10px] font-bold sm:text-xs">
+                    {product.price}
+                  </span>
+                </div>
+              </a>
+            </article>
+          ))}
+        </div>
+
+        {filteredProducts.length === 0 && (
+          <div className="py-16 text-center">
+            <p className="text-sm font-bold">Nothing found just yet.</p>
+            <p className="mt-2 text-xs text-neutral-500">
+              Try another search or category.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setSearch("");
+                setActiveCategory("Everything");
+              }}
+              className="mt-4 text-[10px] font-bold uppercase underline underline-offset-4"
+            >
+              Clear filters
+            </button>
+          </div>
+        )}
+      </section>
+
+      {/* SHOPPING CTA */}
+      <section
+        id="shop"
+        className="bg-black px-5 py-16 text-center text-white sm:py-24"
+      >
+        <p className="mb-3 text-[9px] font-bold uppercase tracking-[0.22em] text-white/50">
+          YOUR STYLE STARTS HERE
+        </p>
+        <h2 className="text-4xl font-black uppercase leading-[0.9] tracking-[-0.07em] sm:text-6xl">
+          FIND THE PIECES.
+          <br />
+          OWN THE LOOK.
+        </h2>
+        <a
+          href="#discover"
+          className="mt-7 inline-flex bg-white px-7 py-4 text-[9px] font-bold uppercase tracking-[0.17em] text-black transition hover:bg-neutral-200"
+        >
+          Explore the district →
+        </a>
+      </section>
+
+      {/* FOOTER */}
+      <footer className="bg-white px-5 py-9 sm:px-8 lg:px-12">
+        <div className="mx-auto flex max-w-[1500px] flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <BrandLogo />
+            <p className="mt-3 text-[9px] uppercase tracking-[0.15em] text-neutral-500">
+              Independent fashion. Your way.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap gap-5 text-[9px] font-bold uppercase tracking-widest">
+            <a href="#brands">Brands</a>
+            <a href="#discover">Discover</a>
+            <a href="#shop">Shop</a>
+          </div>
+        </div>
+
+        <div className="mx-auto mt-8 max-w-[1500px] border-t border-neutral-200 pt-5 text-[8px] uppercase tracking-widest text-neutral-400">
+          © {new Date().getFullYear()} FIT DISTRICT
+        </div>
+      </footer>
+
+      {/* MOBILE BOTTOM NAVIGATION */}
+      <nav className="fixed bottom-0 left-0 right-0 z-40 grid grid-cols-4 border-t border-neutral-200 bg-white/95 py-2 backdrop-blur-md md:hidden">
+        {[
+          { label: "Home", href: "#home", icon: "⌂" },
+          { label: "Brands", href: "#brands", icon: "◇" },
+          { label: "Discover", href: "#discover", icon: "⌕" },
+          { label: "Shop", href: "#shop", icon: "□" },
+        ].map((item) => (
+          <a
+            key={item.label}
+            href={item.href}
+            className="flex flex-col items-center gap-0.5 py-1 text-black"
+          >
+            <span className="text-xl leading-6">{item.icon}</span>
+            <span className="text-[8px] font-bold uppercase tracking-wider">
+              {item.label}
+            </span>
+          </a>
+        ))}
+      </nav>
+
+      <div className="h-14 md:hidden" />
+    </main>
   );
 }
