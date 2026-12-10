@@ -49,7 +49,11 @@ export async function POST(request: Request) {
     if (raw.length > 16_384) {
       return NextResponse.json({ error: "Request body is too large." }, { status: 413 });
     }
-    body = JSON.parse(raw) as { shippingAddress?: ShippingAddress };
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return NextResponse.json({ error: "A JSON object is required." }, { status: 400 });
+    }
+    body = parsed as { shippingAddress?: ShippingAddress };
   } catch {
     return NextResponse.json({ error: "A valid JSON body is required." }, { status: 400 });
   }
