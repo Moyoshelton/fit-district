@@ -226,9 +226,8 @@ function BrandExperience() {
   useEffect(() => {
     if (paused) return;
     const timer = window.setInterval(() => {
-      // Move the logo rail visually from left to right as each next brand
-      // takes the spotlight; wrap smoothly from the first brand to the last.
-      setActiveBrand((current) => (current - 1 + brands.length) % brands.length);
+      // Progress through the directory in its natural left-to-right order.
+      setActiveBrand((current) => (current + 1) % brands.length);
     }, 8500);
     return () => window.clearInterval(timer);
   }, [paused]);
