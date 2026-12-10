@@ -612,3 +612,94 @@ $$;
 
 revoke all on function public.finalize_ecocash_refund(uuid, text) from public, anon, authenticated;
 grant execute on function public.finalize_ecocash_refund(uuid, text) to service_role;
+
+
+create or replace function public.create_ecocash_refund_request(
+  p_payment_id uuid,
+  p_amount_cents integer,
+  p_reason text,
+  p_admin_user_id uuid
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_payment public.payments%rowtype;
+  v_refund_id uuid := gen_random_uuid();
+  v_reserved_total bigint;
+begin
+  if p_amount_cents is null or p_amount_cents <= 0
+     or p_reason is null or length(trim(p_reason)) < 5
+     or length(trim(p_reason)) > 500 then
+    raise exception 'Refund amount or reason is invalid.' using errcode = '22023';
+  end if;
+
+  if not exists (
+    select 1
+      from public.platform_admins pa
+     where pa.user_id = p_admin_user_id
+       and pa.is_active = true
+  ) then
+    raise exception 'Active platform administrator required.' using errcode = '42501';
+  end if;
+
+  select * into v_payment
+    from public.payments
+   where id = p_payment_id
+   for update;
+
+  if not found
+     or v_payment.provider <> 'ecocash_eip'
+     or v_payment.currency <> 'USD'
+     or v_payment.status not in ('succeeded', 'partially_refunded')
+     or v_payment.provider_reference is null then
+    raise exception 'Payment is not eligible for an EcoCash refund.' using errcode = '55000';
+  end if;
+
+  if exists (
+    select 1
+      from public.refunds r
+     where r.payment_id = p_payment_id
+       and r.status in ('pending', 'approved')
+  ) then
+    raise exception 'A refund is already awaiting confirmation.' using errcode = '40001';
+  end if;
+
+  select coalesce(sum(r.amount_cents), 0)
+    into v_reserved_total
+    from public.refunds r
+   where r.payment_id = p_payment_id
+     and r.status in ('pending', 'approved', 'processed');
+
+  if v_reserved_total + p_amount_cents > v_payment.amount_cents then
+    raise exception 'Refund exceeds the remaining refundable amount.' using errcode = '22000';
+  end if;
+
+  insert into public.refunds (
+    id, payment_id, amount_cents, reason, status
+  ) values (
+    v_refund_id, p_payment_id, p_amount_cents, trim(p_reason), 'pending'
+  );
+
+  insert into public.admin_audit_logs (
+    admin_user_id, action, entity_type, entity_id, new_values
+  ) values (
+    p_admin_user_id,
+    'ecocash_refund_requested',
+    'refund',
+    v_refund_id,
+    jsonb_build_object(
+      'payment_id', p_payment_id,
+      'amount_cents', p_amount_cents,
+      'reason', trim(p_reason)
+    )
+  );
+
+  return jsonb_build_object('refund_id', v_refund_id, 'status', 'pending');
+end;
+$$;
+
+revoke all on function public.create_ecocash_refund_request(uuid, integer, text, uuid) from public, anon, authenticated;
+grant execute on function public.create_ecocash_refund_request(uuid, integer, text, uuid) to service_role;
