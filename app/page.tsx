@@ -180,17 +180,16 @@ function BrandExperience() {
 
   useEffect(() => {
     if (paused) return;
-    const timer = window.setInterval(() => {
-      setPhase((currentPhase) => {
-        if (currentPhase >= 3) {
-          setActiveBrand((currentBrand) => (currentBrand + 1) % brands.length);
-          return 0;
-        }
-        return currentPhase + 1;
-      });
+    const timer = window.setTimeout(() => {
+      if (phase >= 3) {
+        setActiveBrand((currentBrand) => (currentBrand + 1) % brands.length);
+        setPhase(0);
+      } else {
+        setPhase((currentPhase) => currentPhase + 1);
+      }
     }, 1500);
-    return () => window.clearInterval(timer);
-  }, [paused]);
+    return () => window.clearTimeout(timer);
+  }, [paused, phase]);
 
   const chooseBrand = (index: number) => {
     setActiveBrand(index);
