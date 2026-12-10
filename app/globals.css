@@ -157,7 +157,8 @@ body {
   .brand-showcase-track {
     justify-content: flex-start;
     gap: .45rem;
-    padding: .25rem .75rem;
+    /* Center the first card (the active brand) in the mobile viewport. */
+    padding: .25rem calc((100vw - 158px) / 2);
     width: max-content;
     min-width: 100%;
     transition: transform 900ms cubic-bezier(.22,1,.36,1);
