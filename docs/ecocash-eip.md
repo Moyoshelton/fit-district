@@ -115,3 +115,14 @@ Two server-only maintenance endpoints are available and require `Authorization: 
 - `GET /api/cron/release-expired-checkouts` releases expired stock reservations for unpaid orders that have no pending/processing payment.
 
 Set a high-entropy `CRON_SECRET` in the hosting environment and invoke both endpoints from a trusted scheduler. Do not expose these endpoints to browser clients. Configure the scheduler only after the transactional migration has been applied and tested in a non-production environment. Monitor worker response codes and the returned counters; failed or unresolved payment attempts must be reconciled rather than charged again.
+
+
+## Platform-admin refunds
+
+`POST /api/admin/refunds` is restricted to active rows in `platform_admins`. It accepts a payment ID, refund amount in USD cents, and a reason. It checks the original successful EcoCash payment, the original customer MSISDN, and the cumulative pending/processed refund amount before requesting a refund from EcoCash.
+
+EcoCash Online Payments uses `POST /transactions/refund/` with `tranType: REF`, the original `ecocashReference`, a fresh `clientCorrelator`, and an amount no greater than the remaining original payment. A refund is recorded as processed only after EcoCash returns `transactionOperationStatus: Refunded`, `responseCode: 00`, and a refund transaction reference. Ambiguous outcomes remain pending for scheduled transaction lookup.
+
+The database finalisation function updates the refund, payment and order refund statuses atomically and records a payment event. The endpoint also writes an admin audit record. Refunds do not automatically restock returned goods; return inspection and inventory restocking are a separate controlled workflow.
+
+EcoCash's Online Payments refund specification: https://developers.ecocash.co.zw/docs/online-payments
