@@ -67,8 +67,8 @@ export async function POST(request: Request) {
       orderStatus: order.status,
     });
   }
-  if (payment.status === "failed" || payment.status === "cancelled") {
-    return NextResponse.json({ status: payment.status });
+  if (["failed", "cancelled", "partially_refunded", "refunded"].includes(payment.status)) {
+    return NextResponse.json({ status: payment.status, orderStatus: order.status });
   }
 
   const { data: requestEvent, error: eventReadError } = await admin
