@@ -209,7 +209,10 @@ function BrandExperience() {
 
     // Centre the selected brand inside the horizontal strip itself.
     // scrollIntoView can move the page instead of the carousel on mobile.
-    const targetLeft = active.offsetLeft - (picker.clientWidth - active.offsetWidth) / 2;
+    const pickerRect = picker.getBoundingClientRect();
+    const activeRect = active.getBoundingClientRect();
+    const activeLeftInStrip = picker.scrollLeft + activeRect.left - pickerRect.left;
+    const targetLeft = activeLeftInStrip - (picker.clientWidth - active.offsetWidth) / 2;
     picker.scrollTo({ left: Math.max(0, targetLeft), behavior: "smooth" });
   }, [activeBrand]);
 
