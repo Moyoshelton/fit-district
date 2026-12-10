@@ -13,6 +13,9 @@ const brands = [
       { name: "Essential Tee", price: "$25", image: "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=1000&q=85" },
       { name: "Street Sneakers", price: "$65", image: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=1000&q=85" },
       { name: "Everyday Bag", price: "$32", image: "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=1000&q=85" },
+      { name: "Relaxed Streetwear", price: "$42", image: "https://images.unsplash.com/photo-1523398002811-999ca8dec234?w=1000&q=85" },
+      { name: "Weekend Fit", price: "$48", image: "https://images.unsplash.com/photo-1483985988355-763728e1935b?w=1000&q=85" },
+      { name: "Everyday Layers", price: "$36", image: "https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?w=1000&q=85" },
     ],
   },
   {
@@ -24,6 +27,9 @@ const brands = [
       { name: "Classic Sneakers", price: "$65", image: "https://images.unsplash.com/photo-1495555961986-6d4c1ecb7be3?w=1000&q=85" },
       { name: "Minimal Tee", price: "$28", image: "https://images.unsplash.com/photo-1583743814966-8936f37f4678?w=1000&q=85" },
       { name: "Crossbody Bag", price: "$38", image: "https://images.unsplash.com/photo-1548036328-c9fa89d128fa?w=1000&q=85" },
+      { name: "Casual Outfit", price: "$45", image: "https://images.unsplash.com/photo-1529139574466-a303027c1d8b?w=1000&q=85" },
+      { name: "Graphic Streetwear", price: "$34", image: "https://images.unsplash.com/photo-1551028719-00167b16eac5?w=1000&q=85" },
+      { name: "Daily Essentials", price: "$30", image: "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=1000&q=85" },
     ],
   },
   {
@@ -35,6 +41,9 @@ const brands = [
       { name: "Streetwear Collection", price: "$38", image: "https://images.unsplash.com/photo-1523398002811-999ca8dec234?w=1000&q=85" },
       { name: "Everyday Trainers", price: "$58", image: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=1000&q=85" },
       { name: "Essential Accessories", price: "$22", image: "https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?w=1000&q=85" },
+      { name: "Modern Layers", price: "$44", image: "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=1000&q=85" },
+      { name: "Weekend Street Fit", price: "$52", image: "https://images.unsplash.com/photo-1509631179647-0177331693ae?w=1000&q=85" },
+      { name: "Statement Look", price: "$40", image: "https://images.unsplash.com/photo-1485230895905-ec40ba36b9bc?w=1000&q=85" },
     ],
   },
   {
@@ -46,6 +55,9 @@ const brands = [
       { name: "Daily Essentials", price: "$30", image: "https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?w=1000&q=85" },
       { name: "Classic Footwear", price: "$55", image: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=1000&q=85" },
       { name: "Carry All", price: "$35", image: "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=1000&q=85" },
+      { name: "Urban Collection", price: "$46", image: "https://images.unsplash.com/photo-1529139574466-a303027c1d8b?w=1000&q=85" },
+      { name: "Fresh Fit", price: "$39", image: "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=1000&q=85" },
+      { name: "Layered Look", price: "$43", image: "https://images.unsplash.com/photo-1483985988355-763728e1935b?w=1000&q=85" },
     ],
   },
 ];
@@ -169,21 +181,35 @@ function BrandLogo() {
 }
 
 
+function shuffleProducts<T,>(items: T[]) {
+  const shuffled = [...items];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  return shuffled;
+}
+
 function BrandExperience({ onBrandVisit }: { onBrandVisit: (brandName: string) => void }) {
   const [activeBrand, setActiveBrand] = useState(0);
   const [phase, setPhase] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [displayProducts, setDisplayProducts] = useState(() => shuffleProducts(brands[0].products));
+
+  useEffect(() => {
+    setDisplayProducts(shuffleProducts(brands[activeBrand].products));
+  }, [activeBrand]);
 
   useEffect(() => {
     if (paused) return;
     const timer = window.setTimeout(() => {
-      if (phase >= 3) {
+      if (phase >= 6) {
         setActiveBrand((current) => (current + 1) % brands.length);
         setPhase(0);
       } else {
         setPhase((current) => current + 1);
       }
-    }, 1500);
+    }, 1000);
     return () => window.clearTimeout(timer);
   }, [paused, phase]);
 
@@ -195,6 +221,7 @@ function BrandExperience({ onBrandVisit }: { onBrandVisit: (brandName: string) =
   };
 
   const orderedBrands = [...brands.slice(activeBrand), ...brands.slice(0, activeBrand)];
+  const activeProduct = displayProducts[Math.max(0, phase - 1)];
 
   return (
     <section id="brands" className="brand-experience border-b border-neutral-200 bg-white">
@@ -203,7 +230,7 @@ function BrandExperience({ onBrandVisit }: { onBrandVisit: (brandName: string) =
           {orderedBrands.map((brand, position) => {
             const index = brands.findIndex((item) => item.id === brand.id);
             const active = position === 0;
-            const product = brand.products[Math.max(0, phase - 1)];
+            const product = active ? activeProduct : brand.products[0];
             return (
               <button
                 key={brand.id}
@@ -242,6 +269,7 @@ function BrandExperience({ onBrandVisit }: { onBrandVisit: (brandName: string) =
               <span key={brand.id} className={`h-1 w-5 ${index === activeBrand ? "bg-black" : "bg-neutral-200"}`} />
             ))}
           </div>
+          <span className="text-[8px] uppercase tracking-widest text-neutral-400">{phase === 0 ? "LOGO" : `PHOTO ${phase} / 6`}</span>
         </div>
         <button type="button" onClick={() => setPaused((value) => !value)} className="text-[8px] font-bold uppercase tracking-widest text-neutral-500">
           {paused ? "Play" : "Pause"}
