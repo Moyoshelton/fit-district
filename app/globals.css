@@ -614,3 +614,58 @@ body {
     transition: none !important;
   }
 }
+
+
+/* Final motion polish: soften the hand-off so changes feel almost seamless. */
+.brand-picker-item {
+  transition:
+    transform 1.35s cubic-bezier(.4,0,.2,1),
+    min-width 1.2s cubic-bezier(.4,0,.2,1),
+    padding 1.2s cubic-bezier(.4,0,.2,1),
+    background-color 1.1s ease-in-out,
+    color 1.1s ease-in-out,
+    border-color 1.1s ease-in-out,
+    box-shadow 1.2s ease-in-out,
+    opacity 1.1s ease-in-out !important;
+}
+.brand-picker-item:not(.is-active) {
+  opacity: .9;
+}
+.brand-picker-item.is-active {
+  transform: scale(1.055) !important;
+}
+.brand-feature-identity,
+.brand-feature-brand-card,
+.brand-feature-product-copy h3,
+.brand-feature-image-frame img {
+  animation: brand-seamless-arrive 1.65s cubic-bezier(.4,0,.2,1) both !important;
+}
+.brand-feature-image-frame img {
+  animation-duration: 1.9s !important;
+}
+@keyframes brand-seamless-arrive {
+  0% {
+    opacity: 0;
+    filter: blur(2px);
+    transform: translateX(5px) scale(1.008);
+  }
+  35% {
+    opacity: .72;
+    filter: blur(.7px);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateX(0) scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .brand-picker-item,
+  .brand-feature-identity,
+  .brand-feature-brand-card,
+  .brand-feature-product-copy h3,
+  .brand-feature-image-frame img {
+    animation: none !important;
+    transition: none !important;
+  }
+}
