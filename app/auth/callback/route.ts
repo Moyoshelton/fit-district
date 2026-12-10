@@ -21,6 +21,10 @@ export async function GET(request: Request) {
       }
     );
     await supabase.auth.exchangeCodeForSession(code);
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user) {
+      await supabase.from("profiles").upsert({ id: user.id, full_name: user.user_metadata?.full_name || null, email: user.email || null });
+    }
   }
   return NextResponse.redirect(new URL(next, url.origin));
 }
