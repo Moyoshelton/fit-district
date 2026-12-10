@@ -480,3 +480,130 @@ create index if not exists payment_events_payment_event_created_at_idx
   on public.payment_events (payment_id, event_type, created_at);
 create index if not exists orders_checkout_session_id_idx
   on public.orders (checkout_session_id);
+
+
+create or replace function public.finalize_ecocash_refund(
+  p_refund_id uuid,
+  p_provider_reference text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_refund public.refunds%rowtype;
+  v_payment public.payments%rowtype;
+  v_order public.orders%rowtype;
+  v_refunded_total bigint;
+  v_reserved_total bigint;
+  v_now timestamptz := now();
+begin
+  select * into v_refund
+    from public.refunds
+   where id = p_refund_id
+   for update;
+
+  if not found then
+    raise exception 'Refund request not found.' using errcode = 'P0002';
+  end if;
+
+  if v_refund.status = 'processed' then
+    return jsonb_build_object('status', 'processed', 'refund_id', p_refund_id, 'replayed', true);
+  end if;
+
+  if v_refund.status not in ('pending', 'approved') then
+    raise exception 'Refund is not eligible for processing.' using errcode = '55000';
+  end if;
+
+  select * into v_payment
+    from public.payments
+   where id = v_refund.payment_id
+   for update;
+
+  if not found or v_payment.provider <> 'ecocash_eip' then
+    raise exception 'Refund payment is invalid.' using errcode = '22023';
+  end if;
+
+  select * into v_order
+    from public.orders
+   where id = v_payment.order_id
+   for update;
+
+  if not found then
+    raise exception 'Refund order not found.' using errcode = 'P0002';
+  end if;
+
+  select coalesce(sum(r.amount_cents), 0)
+    into v_reserved_total
+    from public.refunds r
+   where r.payment_id = v_payment.id
+     and r.id <> p_refund_id
+     and r.status in ('pending', 'approved', 'processed');
+
+  if v_reserved_total + v_refund.amount_cents > v_payment.amount_cents then
+    raise exception 'Refunds exceed the original payment amount.' using errcode = '22000';
+  end if;
+
+  if p_provider_reference is null or length(trim(p_provider_reference)) = 0 then
+    raise exception 'EcoCash refund reference is required.' using errcode = '22023';
+  end if;
+
+  update public.refunds
+     set status = 'processed',
+         provider_reference = p_provider_reference,
+         processed_at = v_now
+   where id = p_refund_id;
+
+  select coalesce(sum(r.amount_cents), 0)
+    into v_refunded_total
+    from public.refunds r
+   where r.payment_id = v_payment.id
+     and r.status = 'processed';
+
+  update public.payments
+     set status = case
+       when v_refunded_total >= v_payment.amount_cents then 'refunded'
+       else 'partially_refunded'
+     end,
+     updated_at = v_now
+   where id = v_payment.id;
+
+  update public.orders
+     set status = case
+       when v_refunded_total >= v_payment.amount_cents then 'refunded'
+       else 'partially_refunded'
+     end,
+     updated_at = v_now
+   where id = v_order.id
+     and status in ('confirmed', 'processing', 'shipped', 'delivered', 'partially_refunded');
+
+  insert into public.payment_events (
+    payment_id, provider_event_id, event_type, payload, processed_at
+  ) values (
+    v_payment.id,
+    'eip:refund-processed:' || p_refund_id::text,
+    'refund_processed',
+    jsonb_build_object(
+      'refund_id', p_refund_id,
+      'refund_reference', p_provider_reference,
+      'amount_cents', v_refund.amount_cents
+    ),
+    v_now
+  )
+  on conflict (provider_event_id) do nothing;
+
+  return jsonb_build_object(
+    'status', 'processed',
+    'refund_id', p_refund_id,
+    'payment_status', case
+      when v_refunded_total >= v_payment.amount_cents then 'refunded'
+      else 'partially_refunded'
+    end,
+    'replayed', false
+  );
+end;
+$$;
+
+revoke all on function public.finalize_ecocash_refund(uuid, text) from public, anon, authenticated;
+grant execute on function public.finalize_ecocash_refund(uuid, text) to service_role;
