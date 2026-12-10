@@ -104,6 +104,20 @@ export async function POST(request: Request) {
     );
   }
 
+  // A deterministic per-order attempt key makes simultaneous checkout requests
+  // collide on the existing unique payments.idempotency_key constraint. Only
+  // one request can create and send a charge for a given attempt number.
+  const { count: attemptCount, error: countError } = await admin
+    .from("payments")
+    .select("id", { count: "exact", head: true })
+    .eq("order_id", order.id)
+    .eq("provider", "ecocash_eip");
+
+  if (countError) {
+    return NextResponse.json({ error: "Unable to count previous payment attempts." }, { status: 500 });
+  }
+
+  const attemptKey = `ecocash:${order.id}:${(attemptCount ?? 0) + 1}`;
   const correlator = `FD${Date.now()}${randomBytes(4).toString("hex")}`;
   const referenceCode = `FD-${order.order_number}`;
 
@@ -115,13 +129,16 @@ export async function POST(request: Request) {
       amount_cents: order.total_cents,
       currency: order.currency,
       status: "pending",
-      idempotency_key: correlator,
+      idempotency_key: attemptKey,
     })
     .select("id")
     .single();
 
   if (paymentInsertError || !payment) {
-    return NextResponse.json({ error: "Unable to create the payment attempt." }, { status: 500 });
+    return NextResponse.json(
+      { error: "Another payment request may already be starting. Refresh and verify the order before retrying." },
+      { status: 409 },
+    );
   }
 
   const { error: eventError } = await admin.from("payment_events").insert({
