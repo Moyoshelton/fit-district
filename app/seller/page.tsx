@@ -48,11 +48,20 @@ export default function SellerPage() {
     try {
       let imageUrl = "";
       if(photo){
-        const ext=photo.name.split(".").pop()?.toLowerCase()||"jpg";
-        const path=`${user.id}/${Date.now()}-${crypto.randomUUID()}.${ext}`;
-        const upload=await supabase.storage.from("seller-media").upload(path,photo,{upsert:false,contentType:photo.type});
-        if(upload.error) throw upload.error;
-        imageUrl=supabase.storage.from("seller-media").getPublicUrl(path).data.publicUrl;
+        const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+        if (!allowedTypes.includes(photo.type)) throw new Error("Use a JPG, PNG or WebP product photo.");
+        if (photo.size > 5 * 1024 * 1024) throw new Error("Product photos must be 5 MB or smaller.");
+        const ext = photo.type === "image/png" ? "png" : photo.type === "image/webp" ? "webp" : "jpg";
+        // Product media is stored under the store ID so Storage RLS can verify
+        // that the uploader is a member of this approved store.
+        const path = `${store.id}/products/${crypto.randomUUID()}.${ext}`;
+        const upload = await supabase.storage.from("product-media").upload(path, photo, {
+          upsert: false,
+          contentType: photo.type,
+          cacheControl: "31536000",
+        });
+        if (upload.error) throw upload.error;
+        imageUrl = supabase.storage.from("product-media").getPublicUrl(path).data.publicUrl;
       }
       const slug=name.toLowerCase().trim().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
       const created=await supabase.from("products").insert({
