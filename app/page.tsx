@@ -194,7 +194,7 @@ function BrandExperience({ onBrandVisit }: { onBrandVisit: (brandName: string) =
   const [activeBrand, setActiveBrand] = useState(0);
   const [phase, setPhase] = useState(0);
   const [paused, setPaused] = useState(false);
-  const [displayProducts, setDisplayProducts] = useState(() => shuffleProducts(brands[0].products));
+  const [displayProducts, setDisplayProducts] = useState(brands[0].products);
 
   useEffect(() => {
     setDisplayProducts(shuffleProducts(brands[activeBrand].products));
