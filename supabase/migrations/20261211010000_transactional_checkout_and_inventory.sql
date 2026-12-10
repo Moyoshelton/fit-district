@@ -54,6 +54,18 @@ begin
     raise exception 'Shipping address is incomplete.' using errcode = '22023';
   end if;
 
+  select c.id
+    into v_cart_id
+    from public.carts c
+   where c.user_id = p_user_id
+   order by c.updated_at desc, c.created_at desc
+   limit 1
+   for update;
+
+  if v_cart_id is null then
+    raise exception 'Your shopping bag is empty.' using errcode = 'P0002';
+  end if;
+
   select *
     into v_existing_session
     from public.checkout_sessions
@@ -81,18 +93,6 @@ begin
     end if;
 
     raise exception 'Checkout request is already being processed.' using errcode = '40001';
-  end if;
-
-  select c.id
-    into v_cart_id
-    from public.carts c
-   where c.user_id = p_user_id
-   order by c.updated_at desc, c.created_at desc
-   limit 1
-   for update;
-
-  if v_cart_id is null then
-    raise exception 'Your shopping bag is empty.' using errcode = 'P0002';
   end if;
 
   select count(*)::integer
