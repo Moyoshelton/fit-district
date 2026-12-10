@@ -126,3 +126,6 @@ EcoCash Online Payments uses `POST /transactions/refund/` with `tranType: REF`, 
 The database finalisation function updates the refund, payment and order refund statuses atomically and records a payment event. The endpoint also writes an admin audit record. Refunds do not automatically restock returned goods; return inspection and inventory restocking are a separate controlled workflow.
 
 EcoCash's Online Payments refund specification: https://developers.ecocash.co.zw/docs/online-payments
+
+
+A refund lookup response of `888803` is treated as unresolved rather than failed. The lookup documentation describes this as no matching transaction found; it is not safe to assume the original refund request was rejected. Such refunds remain pending for manual provider reconciliation. Do not submit a second refund until the first outcome is established.
