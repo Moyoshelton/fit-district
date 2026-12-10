@@ -6,10 +6,7 @@ import {
   lookupEcoCashTransaction,
   safeEcoCashResponse,
 } from "../../../../../lib/payments/ecocash";
-import {
-  applyEcoCashOutcome,
-  recordEcoCashEvent,
-} from "../../../../../lib/payments/ecocash-persistence";
+import { applyEcoCashOutcome } from "../../../../../lib/payments/ecocash-persistence";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -87,8 +84,10 @@ export async function POST(request: Request) {
 
   const payload = requestEvent?.payload as Record<string, unknown> | null;
   const endUserId = typeof payload?.endUserId === "string" ? payload.endUserId : null;
+  const correlator =
+    typeof payload?.clientCorrelator === "string" ? payload.clientCorrelator : null;
 
-  if (eventReadError || !endUserId || !payment.idempotency_key) {
+  if (eventReadError || !endUserId || !correlator) {
     return NextResponse.json({ error: "Payment verification details are unavailable." }, { status: 500 });
   }
 
@@ -96,7 +95,7 @@ export async function POST(request: Request) {
   try {
     result = await lookupEcoCashTransaction({
       endUserId,
-      clientCorrelator: payment.idempotency_key,
+      clientCorrelator: correlator,
     });
   } catch {
     return NextResponse.json(
@@ -111,7 +110,7 @@ export async function POST(request: Request) {
     await applyEcoCashOutcome(admin, {
       paymentId: payment.id,
       orderId: order.id,
-      correlator: payment.idempotency_key,
+      correlator,
       outcome,
       body: result.body,
       eventType: "transaction_lookup",
