@@ -202,8 +202,15 @@ function BrandExperience() {
   const product = brand.products[activeProduct];
 
   useEffect(() => {
-    const active = pickerRef.current?.querySelector<HTMLElement>("[aria-selected='true']");
-    active?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+    const picker = pickerRef.current;
+    if (!picker) return;
+    const active = picker.querySelector<HTMLElement>("[aria-selected='true']");
+    if (!active) return;
+
+    // Centre the selected brand inside the horizontal strip itself.
+    // scrollIntoView can move the page instead of the carousel on mobile.
+    const targetLeft = active.offsetLeft - (picker.clientWidth - active.offsetWidth) / 2;
+    picker.scrollTo({ left: Math.max(0, targetLeft), behavior: "smooth" });
   }, [activeBrand]);
 
   useEffect(() => {
