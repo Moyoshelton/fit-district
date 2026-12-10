@@ -614,11 +614,15 @@ revoke all on function public.finalize_ecocash_refund(uuid, text) from public, a
 grant execute on function public.finalize_ecocash_refund(uuid, text) to service_role;
 
 
+drop function if exists public.create_ecocash_refund_request(uuid, integer, text, uuid);
+
 create or replace function public.create_ecocash_refund_request(
   p_payment_id uuid,
   p_amount_cents integer,
   p_reason text,
-  p_admin_user_id uuid
+  p_admin_user_id uuid,
+  p_end_user_id text,
+  p_client_correlator text
 )
 returns jsonb
 language plpgsql
@@ -628,12 +632,16 @@ as $$
 declare
   v_payment public.payments%rowtype;
   v_refund_id uuid := gen_random_uuid();
+  v_reference_code text;
   v_reserved_total bigint;
 begin
   if p_amount_cents is null or p_amount_cents <= 0
      or p_reason is null or length(trim(p_reason)) < 5
-     or length(trim(p_reason)) > 500 then
-    raise exception 'Refund amount or reason is invalid.' using errcode = '22023';
+     or length(trim(p_reason)) > 500
+     or p_end_user_id is null or p_end_user_id !~ '^[0-9]{9}$'
+     or p_client_correlator is null or length(p_client_correlator) < 8
+     or length(p_client_correlator) > 64 then
+    raise exception 'Refund request details are invalid.' using errcode = '22023';
   end if;
 
   if not exists (
@@ -677,10 +685,27 @@ begin
     raise exception 'Refund exceeds the remaining refundable amount.' using errcode = '22000';
   end if;
 
+  v_reference_code := 'FD-REF-' || upper(substr(replace(v_refund_id::text, '-', ''), 1, 8));
+
   insert into public.refunds (
     id, payment_id, amount_cents, reason, status
   ) values (
     v_refund_id, p_payment_id, p_amount_cents, trim(p_reason), 'pending'
+  );
+
+  insert into public.payment_events (
+    payment_id, provider_event_id, event_type, payload
+  ) values (
+    p_payment_id,
+    'eip:refund-requested:' || v_refund_id::text,
+    'refund_requested',
+    jsonb_build_object(
+      'refundId', v_refund_id,
+      'clientCorrelator', p_client_correlator,
+      'endUserId', p_end_user_id,
+      'originalEcoCashReference', v_payment.provider_reference,
+      'referenceCode', v_reference_code
+    )
   );
 
   insert into public.admin_audit_logs (
@@ -697,9 +722,12 @@ begin
     )
   );
 
-  return jsonb_build_object('refund_id', v_refund_id, 'status', 'pending');
+  return jsonb_build_object(
+    'refund_id', v_refund_id,
+    'reference_code', v_reference_code,
+    'status', 'pending'
+  );
 end;
 $$;
-
-revoke all on function public.create_ecocash_refund_request(uuid, integer, text, uuid) from public, anon, authenticated;
-grant execute on function public.create_ecocash_refund_request(uuid, integer, text, uuid) to service_role;
+revoke all on function public.create_ecocash_refund_request(uuid, integer, text, uuid, text, text) from public, anon, authenticated;
+grant execute on function public.create_ecocash_refund_request(uuid, integer, text, uuid, text, text) to service_role;
