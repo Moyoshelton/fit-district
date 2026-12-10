@@ -541,7 +541,7 @@ export default function Home() {
         </div>
 
         <div className="mx-auto mt-8 max-w-[1500px] border-t border-neutral-200 pt-5 text-[8px] uppercase tracking-widest text-neutral-400">
-          © {new Date().getFullYear()} FIT DISTRICT
+          © 2026 FIT DISTRICT
         </div>
       </footer>
 
