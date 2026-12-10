@@ -1,15 +1,53 @@
 
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 const brands = [
-  "BRAND ONE",
-  "BRAND TWO",
-  "BRAND THREE",
-  "BRAND FOUR",
-  "BRAND FIVE",
-  "BRAND SIX",
+  {
+    id: "brand-one",
+    name: "BRAND ONE",
+    initials: "B1",
+    description: "Everyday pieces. Different energy.",
+    products: [
+      { name: "Essential Tee", price: "$25", image: "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=1000&q=85" },
+      { name: "Street Sneakers", price: "$65", image: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=1000&q=85" },
+      { name: "Everyday Bag", price: "$32", image: "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=1000&q=85" },
+    ],
+  },
+  {
+    id: "brand-two",
+    name: "BRAND TWO",
+    initials: "B2",
+    description: "New looks. No rules.",
+    products: [
+      { name: "Classic Sneakers", price: "$65", image: "https://images.unsplash.com/photo-1495555961986-6d4c1ecb7be3?w=1000&q=85" },
+      { name: "Minimal Tee", price: "$28", image: "https://images.unsplash.com/photo-1583743814966-8936f37f4678?w=1000&q=85" },
+      { name: "Crossbody Bag", price: "$38", image: "https://images.unsplash.com/photo-1548036328-c9fa89d128fa?w=1000&q=85" },
+    ],
+  },
+  {
+    id: "brand-three",
+    name: "BRAND THREE",
+    initials: "B3",
+    description: "Made to stand apart.",
+    products: [
+      { name: "Streetwear Collection", price: "$38", image: "https://images.unsplash.com/photo-1523398002811-999ca8dec234?w=1000&q=85" },
+      { name: "Everyday Trainers", price: "$58", image: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=1000&q=85" },
+      { name: "Essential Accessories", price: "$22", image: "https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?w=1000&q=85" },
+    ],
+  },
+  {
+    id: "brand-four",
+    name: "BRAND FOUR",
+    initials: "B4",
+    description: "Your next favourite fit.",
+    products: [
+      { name: "Daily Essentials", price: "$30", image: "https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?w=1000&q=85" },
+      { name: "Classic Footwear", price: "$55", image: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=1000&q=85" },
+      { name: "Carry All", price: "$35", image: "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=1000&q=85" },
+    ],
+  },
 ];
 
 const campaigns = [
@@ -127,6 +165,133 @@ function BrandLogo() {
         </span>
       </span>
     </a>
+  );
+}
+
+
+function BrandShowcase({
+  brand,
+  index,
+}: {
+  brand: (typeof brands)[number];
+  index: number;
+}) {
+  const [active, setActive] = useState(0);
+  const [showProducts, setShowProducts] = useState(false);
+  const [visible, setVisible] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const sectionRef = useRef<HTMLElement>(null);
+  const touchStart = useRef<number | null>(null);
+
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setVisible(entry.isIntersecting),
+      { threshold: 0.25 }
+    );
+    observer.observe(section);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!visible || paused || !showProducts) return;
+    const timer = window.setInterval(() => {
+      setActive((current) => (current + 1) % brand.products.length);
+    }, 4500);
+    return () => window.clearInterval(timer);
+  }, [visible, paused, showProducts, brand.products.length]);
+
+  useEffect(() => {
+    if (!visible || showProducts) return;
+    const timer = window.setTimeout(() => setShowProducts(true), 1500);
+    return () => window.clearTimeout(timer);
+  }, [visible, showProducts]);
+
+  const next = () => {
+    setShowProducts(true);
+    setActive((current) => (current + 1) % brand.products.length);
+  };
+
+  const previous = () => {
+    setShowProducts(true);
+    setActive((current) => (current - 1 + brand.products.length) % brand.products.length);
+  };
+
+  const currentProduct = brand.products[active];
+
+  return (
+    <section
+      ref={sectionRef}
+      id={brand.id}
+      className="brand-showcase scroll-mt-24 border-b border-neutral-200"
+      onTouchStart={(event) => { touchStart.current = event.touches[0].clientX; }}
+      onTouchEnd={(event) => {
+        if (touchStart.current === null) return;
+        const difference = event.changedTouches[0].clientX - touchStart.current;
+        if (Math.abs(difference) > 45) difference < 0 ? next() : previous();
+        touchStart.current = null;
+      }}
+    >
+      <div className="grid min-h-[430px] md:min-h-[560px] md:grid-cols-[0.85fr_1.15fr]">
+        <div className="relative flex min-h-[230px] flex-col justify-between overflow-hidden bg-neutral-100 p-6 sm:p-10 md:min-h-[560px]">
+          <span className="text-[9px] font-bold uppercase tracking-[0.2em] text-neutral-500">
+            DISTRICT BRAND / 0{index + 1}
+          </span>
+          <div className={`brand-intro-content ${showProducts ? "brand-intro-exit" : ""}`}>
+            <div className="mb-6 flex h-24 w-24 items-center justify-center border-[3px] border-black sm:h-32 sm:w-32">
+              <span className="text-4xl font-black tracking-tighter sm:text-5xl">{brand.initials}</span>
+            </div>
+            <h3 className="text-4xl font-black uppercase leading-[0.9] tracking-[-0.07em] sm:text-6xl">{brand.name}</h3>
+            <p className="mt-3 max-w-xs text-xs text-neutral-500">{brand.description}</p>
+          </div>
+          <div className="flex items-center justify-between">
+            <span className="text-[9px] font-bold uppercase tracking-widest">INDEPENDENT FASHION</span>
+            <a href="#shop" className="text-[9px] font-bold uppercase underline underline-offset-4">Visit store ↗</a>
+          </div>
+        </div>
+
+        <div
+          className="group relative min-h-[330px] overflow-hidden bg-neutral-200 md:min-h-[560px]"
+          onMouseEnter={() => setPaused(true)}
+          onMouseLeave={() => setPaused(false)}
+        >
+          {!showProducts ? (
+            <div className="absolute inset-0 flex items-center justify-center bg-black text-white">
+              <div className="text-center">
+                <p className="text-[9px] font-bold uppercase tracking-[0.3em] text-white/50">PRESENTING</p>
+                <h3 className="mt-3 text-4xl font-black uppercase tracking-[-0.07em] sm:text-6xl">{brand.name}</h3>
+                <div className="mx-auto mt-6 h-[2px] w-12 bg-white" />
+              </div>
+            </div>
+          ) : (
+            <>
+              <img key={currentProduct.image} src={currentProduct.image} alt={currentProduct.name} className="brand-product-image absolute inset-0 h-full w-full object-cover" />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/10" />
+              <div className="absolute left-5 top-5 text-[9px] font-bold uppercase tracking-widest text-white">{brand.name} / COLLECTION</div>
+              <div className="absolute bottom-6 left-5 right-5 flex items-end justify-between text-white sm:bottom-9 sm:left-9 sm:right-9">
+                <div>
+                  <p className="text-[9px] uppercase tracking-widest text-white/70">{currentProduct.price}</p>
+                  <h4 className="mt-1 text-2xl font-black uppercase tracking-tight sm:text-4xl">{currentProduct.name}</h4>
+                </div>
+                <div className="flex gap-2">
+                  <button onClick={previous} aria-label="Previous product" className="flex h-10 w-10 items-center justify-center border border-white/60 text-lg transition hover:bg-white hover:text-black">←</button>
+                  <button onClick={next} aria-label="Next product" className="flex h-10 w-10 items-center justify-center border border-white/60 text-lg transition hover:bg-white hover:text-black">→</button>
+                </div>
+              </div>
+              <div className="absolute right-5 top-5 flex gap-1.5">
+                {brand.products.map((product, productIndex) => (
+                  <button key={product.name} onClick={() => setActive(productIndex)} aria-label={`Show product ${productIndex + 1}`} className={`h-1.5 rounded-full transition-all ${active === productIndex ? "w-7 bg-white" : "w-2 bg-white/50"}`} />
+                ))}
+              </div>
+              <button onClick={() => setPaused((value) => !value)} className="absolute bottom-3 right-5 text-[8px] font-bold uppercase tracking-widest text-white/80">
+                {paused ? "Play slideshow" : "Pause slideshow"}
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -351,46 +516,27 @@ export default function Home() {
         </p>
       </section>
 
-      {/* BRAND DIRECTORY */}
-      <section
-        id="brands"
-        className="border-y border-neutral-200 bg-neutral-50"
-      >
-        <div className="mx-auto max-w-[1500px] px-4 py-10 sm:px-7 sm:py-14 lg:px-12">
-          <div className="mb-7 flex items-end justify-between">
-            <div>
-              <p className="mb-2 text-[9px] font-bold uppercase tracking-[0.2em] text-neutral-500">
-                MEET THE PEOPLE BEHIND THE FIT
-              </p>
-              <h2 className="text-2xl font-black uppercase tracking-[-0.06em] sm:text-4xl">
-                BRANDS ON THE DISTRICT.
-              </h2>
-            </div>
-            <span className="hidden text-[9px] font-bold uppercase tracking-widest sm:block">
-              VIEW ALL →
-            </span>
+      {/* BRAND DIRECTORY AND SHOWCASES */}
+      <section id="brands" className="bg-white">
+        <div className="mx-auto max-w-[1500px] px-4 pb-8 pt-10 sm:px-7 sm:pt-14 lg:px-12">
+          <div className="mb-6">
+            <p className="mb-2 text-[9px] font-bold uppercase tracking-[0.2em] text-neutral-500">THE PEOPLE BEHIND THE FIT</p>
+            <h2 className="text-3xl font-black uppercase tracking-[-0.07em] sm:text-5xl">MEET THE BRANDS.</h2>
+            <p className="mt-2 text-xs text-neutral-500">Find your favourites. Discover something new.</p>
           </div>
-
-          <div className="flex snap-x gap-3 overflow-x-auto pb-3 sm:grid sm:grid-cols-3 sm:overflow-visible lg:grid-cols-6">
-            {brands.map((brand, index) => (
-              <a
-                href="#discover"
-                key={brand}
-                className="group flex min-h-[125px] min-w-[135px] snap-start flex-col items-center justify-center border border-neutral-200 bg-white p-4 transition duration-300 hover:-translate-y-1 hover:border-black hover:bg-black hover:text-white sm:min-w-0 sm:min-h-[145px]"
-              >
-                <span className="text-2xl font-black tracking-[-0.1em] transition group-hover:scale-110 sm:text-3xl">
-                  {`0${index + 1}`}
-                </span>
-                <span className="mt-3 text-[9px] font-bold uppercase tracking-[0.13em]">
-                  {brand}
-                </span>
+          <div className="brand-rail -mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-4 sm:mx-0 sm:px-0">
+            {brands.map((brand) => (
+              <a key={brand.id} href={`#${brand.id}`} className="flex min-w-[112px] snap-start flex-col items-center gap-3 border border-neutral-200 bg-white p-3 transition hover:border-black sm:min-w-[140px] sm:p-4">
+                <span className="flex h-16 w-16 items-center justify-center border-2 border-black text-xl font-black tracking-tighter sm:h-20 sm:w-20 sm:text-2xl">{brand.initials}</span>
+                <span className="text-center text-[8px] font-bold uppercase tracking-wider sm:text-[9px]">{brand.name}</span>
+                <span className="text-[8px] uppercase tracking-widest text-neutral-400">Explore ↗</span>
               </a>
             ))}
           </div>
-
-          <p className="mt-3 text-[9px] text-neutral-400">
-            Brand placeholders. Replace with actual approved logos and names.
-          </p>
+          <p className="mt-2 text-[8px] uppercase tracking-widest text-neutral-400">Swipe to explore brands →</p>
+        </div>
+        <div>
+          {brands.map((brand, index) => <BrandShowcase key={brand.id} brand={brand} index={index} />)}
         </div>
       </section>
 
