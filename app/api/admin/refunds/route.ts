@@ -90,35 +90,6 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "This payment is not eligible for an EcoCash refund." }, { status: 409 });
     }
 
-    const { data: existingRefunds, error: refundsError } = await admin
-      .from("refunds")
-      .select("id, amount_cents, status")
-      .eq("payment_id", payment.id)
-      .in("status", ["pending", "approved", "processed"]);
-
-    if (refundsError) {
-      return NextResponse.json({ error: "Unable to inspect previous refunds." }, { status: 500 });
-    }
-
-    if ((existingRefunds ?? []).some((refund) => ["pending", "approved"].includes(refund.status))) {
-      return NextResponse.json(
-        { error: "A refund is already awaiting confirmation for this payment." },
-        { status: 409 },
-      );
-    }
-
-    const alreadyRefunded = (existingRefunds ?? [])
-      .filter((refund) => refund.status === "processed")
-      .reduce((total, refund) => total + refund.amount_cents, 0);
-    const remaining = payment.amount_cents - alreadyRefunded;
-
-    if (input.amountCents > remaining) {
-      return NextResponse.json(
-        { error: "The requested refund exceeds the remaining refundable balance.", remainingCents: remaining },
-        { status: 409 },
-      );
-    }
-
     const { data: chargeEvent, error: chargeEventError } = await admin
       .from("payment_events")
       .select("payload")
@@ -142,30 +113,45 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Original EcoCash customer number is invalid." }, { status: 409 });
     }
 
-    const { data: refund, error: refundInsertError } = await admin
-      .from("refunds")
-      .insert({
-        payment_id: payment.id,
-        amount_cents: input.amountCents,
-        reason: input.reason.trim(),
-        status: "pending",
-      })
-      .select("id")
-      .single();
+    const { data: refundResult, error: refundInsertError } = await admin.rpc(
+      "create_ecocash_refund_request",
+      {
+        p_payment_id: payment.id,
+        p_amount_cents: input.amountCents,
+        p_reason: input.reason.trim(),
+        p_admin_user_id: user.id,
+      },
+    );
 
-    if (refundInsertError || !refund) {
-      return NextResponse.json({ error: "Unable to create the refund request." }, { status: 500 });
+    if (refundInsertError || !refundResult || typeof refundResult !== "object") {
+      const code = refundInsertError?.code;
+      const status =
+        code === "42501" ? 403 :
+        code === "40001" || code === "55000" || code === "22000" ? 409 :
+        code === "22023" ? 400 : 500;
+      return NextResponse.json(
+        { error: status === 403 ? "Platform administrator access required." :
+          status === 409 ? "The payment cannot be refunded in its current state or the refundable balance is reserved." :
+          status === 400 ? "Refund details are invalid." :
+          "Unable to create the refund request." },
+        { status },
+      );
+    }
+
+    const refundId = (refundResult as { refund_id?: unknown }).refund_id;
+    if (typeof refundId !== "string") {
+      return NextResponse.json({ error: "Refund request could not be identified." }, { status: 500 });
     }
 
     const correlator = `FDR${Date.now()}${randomBytes(4).toString("hex")}`;
-    const referenceCode = `FD-REF-${refund.id.slice(0, 8).toUpperCase()}`;
+    const referenceCode = `FD-REF-${refundId.slice(0, 8).toUpperCase()}`;
 
     const { error: eventError } = await admin.from("payment_events").insert({
       payment_id: payment.id,
-      provider_event_id: `eip:refund-requested:${refund.id}`,
+      provider_event_id: `eip:refund-requested:${refundId}`,
       event_type: "refund_requested",
       payload: {
-        refundId: refund.id,
+        refundId: refundId,
         clientCorrelator: correlator,
         endUserId,
         originalEcoCashReference: payment.provider_reference,
@@ -174,7 +160,7 @@ export async function POST(request: Request) {
     });
 
     if (eventError) {
-      await admin.from("refunds").update({ status: "failed" }).eq("id", refund.id);
+      await admin.from("refunds").update({ status: "failed" }).eq("id", refundId);
       return NextResponse.json({ error: "Unable to prepare the EcoCash refund request." }, { status: 500 });
     }
 
@@ -190,7 +176,7 @@ export async function POST(request: Request) {
       });
     } catch {
       return NextResponse.json(
-        { refundId: refund.id, status: "pending", message: "EcoCash did not return a definitive refund result. Reconcile before retrying." },
+        { refundId: refundId, status: "pending", message: "EcoCash did not return a definitive refund result. Reconcile before retrying." },
         { status: 202 },
       );
     }
@@ -201,7 +187,7 @@ export async function POST(request: Request) {
     await admin.from("payment_events").upsert(
       {
         payment_id: payment.id,
-        provider_event_id: `eip:refund-response:${refund.id}:${safeResponse.responseCode ?? "unknown"}`,
+        provider_event_id: `eip:refund-response:${refundId}:${safeResponse.responseCode ?? "unknown"}`,
         event_type: "refund_response",
         payload: safeResponse,
         processed_at: new Date().toISOString(),
@@ -211,18 +197,18 @@ export async function POST(request: Request) {
 
     if (outcome === "succeeded") {
       const { error: finalizeError } = await admin.rpc("finalize_ecocash_refund", {
-        p_refund_id: refund.id,
+        p_refund_id: refundId,
         p_provider_reference: safeResponse.ecocashReference,
       });
 
       if (finalizeError) {
         return NextResponse.json(
-          { refundId: refund.id, status: "pending", message: "EcoCash refunded the payment, but local reconciliation is pending." },
+          { refundId: refundId, status: "pending", message: "EcoCash refunded the payment, but local reconciliation is pending." },
           { status: 202 },
         );
       }
     } else if (outcome === "failed") {
-      await admin.from("refunds").update({ status: "failed" }).eq("id", refund.id);
+      await admin.from("refunds").update({ status: "failed" }).eq("id", refundId);
     }
 
     if (outcome === "succeeded") {
@@ -230,7 +216,7 @@ export async function POST(request: Request) {
         admin_user_id: user.id,
         action: "ecocash_refund_processed",
         entity_type: "refund",
-        entity_id: refund.id,
+        entity_id: refundId,
         new_values: {
           payment_id: payment.id,
           amount_cents: input.amountCents,
@@ -241,7 +227,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json(
       {
-        refundId: refund.id,
+        refundId: refundId,
         status: outcome === "succeeded" ? "processed" : outcome === "failed" ? "failed" : "pending",
         ...safeResponse,
       },
