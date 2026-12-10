@@ -56,7 +56,8 @@ body {
   overscroll-behavior-x: contain;
   scrollbar-width: none;
   scroll-snap-type: x mandatory;
-  padding: .2rem 0 .35rem;
+  scroll-padding-inline: 50%;
+  padding: .2rem max(1rem, calc((100% - 1440px) / 2)) .35rem;
 }
 .brand-picker::-webkit-scrollbar { display: none; }
 .brand-picker-item {
@@ -69,7 +70,7 @@ body {
   border: 1px solid #e7e7e7;
   background: #fff;
   color: #222;
-  scroll-snap-align: start;
+  scroll-snap-align: center;
   transition: background .2s ease, color .2s ease, border-color .2s ease;
 }
 .brand-picker-item.is-active {
