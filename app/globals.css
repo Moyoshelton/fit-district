@@ -150,11 +150,17 @@ body {
   to { opacity: 1; transform: scale(1); }
 }
 @media (max-width: 640px) {
-  .brand-showcase-window { padding: .8rem 0 1rem; }
+  .brand-showcase-window {
+    padding: .8rem 0 1rem;
+    overflow: hidden;
+  }
   .brand-showcase-track {
     justify-content: flex-start;
     gap: .45rem;
     padding: .25rem .75rem;
+    width: max-content;
+    min-width: 100%;
+    transition: transform 900ms cubic-bezier(.22,1,.36,1);
   }
   .brand-showcase-card {
     width: 88px;
