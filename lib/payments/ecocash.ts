@@ -214,6 +214,9 @@ export function classifyEcoCashRefundOutcome(
     return "succeeded";
   }
 
+  // The lookup API's 888803 means no matching transaction was found. It is
+  // not proof that a refund failed, so keep the refund pending for manual review.
+  if (responseCode === "888803") return "pending";
   if (httpStatus >= 500) return "pending";
   if (httpStatus >= 400 || (responseCode !== "" && responseCode !== "00")) {
     return "failed";
