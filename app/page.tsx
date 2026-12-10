@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 const brands = [
   {
@@ -171,87 +171,87 @@ function BrandLogo() {
 
 function BrandExperience() {
   const [activeBrand, setActiveBrand] = useState(0);
-  const [activeProduct, setActiveProduct] = useState(0);
-  const [showProducts, setShowProducts] = useState(false);
+  // Phase 0 is the brand logo; phases 1–3 are its three featured products.
+  const [phase, setPhase] = useState(0);
   const [paused, setPaused] = useState(false);
   const brand = brands[activeBrand];
+  const activeProduct = Math.max(0, phase - 1);
   const product = brand.products[activeProduct];
 
   useEffect(() => {
-    setActiveProduct(0);
-    setShowProducts(false);
-    const timer = window.setTimeout(() => setShowProducts(true), 1300);
-    return () => window.clearTimeout(timer);
-  }, [activeBrand]);
-
-  useEffect(() => {
-    if (!showProducts || paused) return;
+    if (paused) return;
     const timer = window.setInterval(() => {
-      setActiveProduct((current) => (current + 1) % brand.products.length);
-    }, 4200);
+      setPhase((currentPhase) => {
+        if (currentPhase >= 3) {
+          setActiveBrand((currentBrand) => (currentBrand + 1) % brands.length);
+          return 0;
+        }
+        return currentPhase + 1;
+      });
+    }, 1500);
     return () => window.clearInterval(timer);
-  }, [showProducts, paused, brand.products.length]);
+  }, [paused]);
 
   const chooseBrand = (index: number) => {
     setActiveBrand(index);
+    setPhase(0);
     setPaused(false);
   };
 
-  const nextProduct = () => setActiveProduct((current) => (current + 1) % brand.products.length);
-  const previousProduct = () => setActiveProduct((current) => (current - 1 + brand.products.length) % brand.products.length);
+  const nextProduct = () => setPhase((current) => current === 0 || current >= 3 ? 1 : current + 1);
+  const previousProduct = () => setPhase((current) => current <= 1 ? 3 : current - 1);
 
   return (
     <section id="brands" className="brand-experience border-b border-neutral-200 bg-white">
       <div className="brand-logo-window border-b border-neutral-200">
         <div className="brand-logo-track">
-          {[...brands, ...brands, ...brands].map((item, index) => {
-            const brandIndex = index % brands.length;
-            return (
-              <button
-                key={`${item.id}-${index}`}
-                type="button"
-                onClick={() => chooseBrand(brandIndex)}
-                aria-pressed={activeBrand === brandIndex}
-                className={`brand-logo-chip ${activeBrand === brandIndex ? "brand-logo-chip-active" : ""}`}
-              >
-                <span className="brand-logo-mark">{item.initials}</span>
-                <span className="brand-logo-name">{item.name}</span>
-              </button>
-            );
-          })}
+          {brands.map((item, index) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => chooseBrand(index)}
+              aria-pressed={activeBrand === index}
+              className={`brand-logo-chip ${activeBrand === index ? "brand-logo-chip-active" : ""}`}
+            >
+              <span className="brand-logo-mark">{item.initials}</span>
+              <span className="brand-logo-name">{item.name}</span>
+            </button>
+          ))}
         </div>
       </div>
 
-      <div className="mx-auto max-w-[1500px] px-4 py-5 sm:px-7 sm:py-7 lg:px-12">
+      <div className="mx-auto max-w-[1500px] px-4 py-4 sm:px-7 sm:py-6 lg:px-12">
         <div className="mb-3 flex items-center justify-between">
           <div>
-            <p className="text-[8px] font-bold uppercase tracking-[0.2em] text-neutral-500">NOW SHOWING</p>
+            <p className="text-[8px] font-bold uppercase tracking-[0.2em] text-neutral-500">BRAND SPOTLIGHT</p>
             <h2 className="mt-1 text-lg font-black uppercase tracking-[-0.05em] sm:text-2xl">{brand.name}</h2>
           </div>
-          <a href="#discover" className="text-[8px] font-bold uppercase tracking-widest underline underline-offset-4">Explore brand ↗</a>
+          <div className="flex items-center gap-3">
+            <span className="text-[8px] font-bold uppercase tracking-widest text-neutral-400">6 SEC SPOTLIGHT</span>
+            <button type="button" onClick={() => setPaused((value) => !value)} className="border border-neutral-300 px-3 py-2 text-[8px] font-bold uppercase tracking-widest">
+              {paused ? "Play" : "Pause"}
+            </button>
+          </div>
         </div>
 
-        <div className="brand-feature relative overflow-hidden bg-neutral-100"
-          onMouseEnter={() => setPaused(true)}
-          onMouseLeave={() => setPaused(false)}
-          onTouchStart={() => setPaused(true)}
-          onTouchEnd={() => setPaused(false)}>
-          {!showProducts ? (
-            <div className="brand-logo-intro absolute inset-0 z-10 flex flex-col items-center justify-center bg-black text-white">
-              <span className="mb-4 flex h-24 w-24 items-center justify-center border-[3px] border-white text-4xl font-black tracking-tighter sm:h-32 sm:w-32 sm:text-5xl">{brand.initials}</span>
-              <h3 className="text-3xl font-black uppercase tracking-[-0.06em] sm:text-5xl">{brand.name}</h3>
+        <div className="brand-feature relative overflow-hidden bg-neutral-100">
+          {phase === 0 ? (
+            <div key={brand.id} className="brand-logo-intro absolute inset-0 z-10 flex flex-col items-center justify-center bg-black text-white">
+              <span className="mb-3 flex h-20 w-20 items-center justify-center border-[3px] border-white text-3xl font-black tracking-tighter sm:h-28 sm:w-28 sm:text-5xl">{brand.initials}</span>
+              <h3 className="text-2xl font-black uppercase tracking-[-0.06em] sm:text-5xl">{brand.name}</h3>
+              <p className="mt-2 text-[9px] font-semibold uppercase tracking-[0.2em] text-white/60">{brand.description}</p>
             </div>
           ) : (
-            <>
-              <img key={product.image} src={product.image} alt={product.name} className="brand-feature-image absolute inset-0 h-full w-full object-cover" />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/10" />
+            <div key={`${brand.id}-${product.name}`} className="absolute inset-0">
+              <img src={product.image} alt={product.name} className="brand-feature-image absolute inset-0 h-full w-full object-cover" />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/20" />
               <div className="absolute left-4 top-4 flex items-center gap-2 text-white sm:left-7 sm:top-7">
                 <span className="flex h-9 w-9 items-center justify-center border border-white text-xs font-black">{brand.initials}</span>
                 <span className="text-[9px] font-bold uppercase tracking-widest">{brand.name}</span>
               </div>
               <div className="absolute bottom-5 left-4 right-4 flex items-end justify-between text-white sm:bottom-7 sm:left-7 sm:right-7">
                 <div>
-                  <p className="text-[9px] font-bold uppercase tracking-widest text-white/70">{product.price}</p>
+                  <p className="text-[9px] font-bold uppercase tracking-widest text-white/70">FEATURED PIECE · {product.price}</p>
                   <h3 className="mt-1 text-2xl font-black uppercase tracking-[-0.05em] sm:text-4xl">{product.name}</h3>
                 </div>
                 <div className="flex gap-2">
@@ -261,12 +261,19 @@ function BrandExperience() {
               </div>
               <div className="absolute right-4 top-4 flex gap-1.5 sm:right-7 sm:top-7">
                 {brand.products.map((item, index) => (
-                  <button key={item.name} type="button" onClick={() => setActiveProduct(index)} aria-label={`Show ${item.name}`} className={`h-1.5 rounded-full transition-all ${activeProduct === index ? "w-7 bg-white" : "w-2 bg-white/60"}`} />
+                  <button key={item.name} type="button" onClick={() => setPhase(index + 1)} aria-label={`Show ${item.name}`} className={`h-1.5 rounded-full transition-all ${activeProduct === index ? "w-7 bg-white" : "w-2 bg-white/60"}`} />
                 ))}
               </div>
-              <button type="button" onClick={() => setPaused((value) => !value)} className="absolute bottom-2 right-4 text-[8px] font-bold uppercase tracking-widest text-white/80 sm:right-7">{paused ? "Play" : "Pause"}</button>
-            </>
+            </div>
           )}
+        </div>
+        <div className="mt-3 flex items-center justify-between">
+          <p className="text-[8px] font-bold uppercase tracking-widest text-neutral-400">{phase === 0 ? "BRAND INTRO" : `FEATURED PRODUCT ${phase} OF 3`}</p>
+          <div className="flex gap-1.5" aria-label="Spotlight progress">
+            {[0, 1, 2, 3].map((step) => (
+              <span key={step} className={`h-1 w-7 ${phase === step ? "bg-black" : "bg-neutral-200"}`} />
+            ))}
+          </div>
         </div>
       </div>
     </section>
