@@ -190,9 +190,27 @@ function shuffleProducts<T,>(items: T[]) {
   return shuffled;
 }
 
+function pickBrandPreviewPair(brandId: string, itemCount: number, decks: { current: Record<string, number[]> }) {
+  if (itemCount < 2) return [0, 0];
+  let deck = decks.current[brandId] || [];
+  if (deck.length < 2) {
+    deck = Array.from({ length: itemCount }, (_, index) => index);
+    for (let i = deck.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [deck[i], deck[j]] = [deck[j], deck[i]];
+    }
+  }
+  const pair = deck.slice(0, 2);
+  decks.current[brandId] = deck.slice(2);
+  return pair;
+}
+
 function BrandExperience() {
   const [activeBrand, setActiveBrand] = useState(0);
   const [activeProduct, setActiveProduct] = useState(0);
+  const [previewPair, setPreviewPair] = useState([0, 1]);
+  const rotationDecks = useRef<Record<string, number[]>>({});
+  const previousBrandPairs = useRef<Record<string, string>>({});
   const [userPaused, setUserPaused] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
   const [pageVisible, setPageVisible] = useState(true);
@@ -200,7 +218,7 @@ function BrandExperience() {
   const [showProducts, setShowProducts] = useState(false);
   const pickerRef = useRef<HTMLDivElement>(null);
   const brand = brands[activeBrand];
-  const product = brand.products[activeProduct];
+  const product = brand.products[previewPair[activeProduct] ?? 0];
 
   useEffect(() => {
     const updateVisibility = () => setPageVisible(document.visibilityState === "visible");
@@ -226,35 +244,45 @@ function BrandExperience() {
 
   useEffect(() => {
     setActiveProduct(0);
+    const nextPair = pickBrandPreviewPair(brand.id, brand.products.length, rotationDecks);
+    const key = nextPair.join(":");
+    const previous = previousBrandPairs.current[brand.id];
+    if (key === previous && brand.products.length > 2) {
+      rotationDecks.current[brand.id] = [];
+      const reshuffled = pickBrandPreviewPair(brand.id, brand.products.length, rotationDecks);
+      nextPair.splice(0, nextPair.length, ...reshuffled);
+    }
+    previousBrandPairs.current[brand.id] = nextPair.join(":");
+    setPreviewPair(nextPair);
     setShowProducts(false);
-    const reveal = window.setTimeout(() => setShowProducts(true), 700);
+    const reveal = window.setTimeout(() => setShowProducts(true), 420);
     return () => window.clearTimeout(reveal);
-  }, [activeBrand]);
+  }, [activeBrand, brand.id, brand.products.length]);
 
   useEffect(() => {
     if (paused) return;
     const timer = window.setInterval(() => {
       // Progress through the directory in its natural left-to-right order.
       setActiveBrand((current) => (current + 1) % brands.length);
-    }, 11000);
+    }, 6000);
     return () => window.clearInterval(timer);
   }, [paused]);
 
   useEffect(() => {
     if (paused || !showProducts) return;
     const timer = window.setInterval(() => {
-      setActiveProduct((current) => (current + 1) % brand.products.length);
-    }, 5600);
+      setActiveProduct((current) => (current + 1) % 2);
+    }, 3000);
     return () => window.clearInterval(timer);
   }, [activeBrand, paused, showProducts, brand.products.length]);
 
   useEffect(() => {
     if (!showProducts) return;
-    const next = brand.products[(activeProduct + 1) % brand.products.length];
+    const next = brand.products[previewPair[(activeProduct + 1) % 2] ?? 0];
     const preloadImage = new window.Image();
     preloadImage.decoding = "async";
     preloadImage.src = next.image;
-  }, [activeBrand, activeProduct, brand.products, showProducts]);
+  }, [activeBrand, activeProduct, brand.products, previewPair, showProducts]);
 
 
 
@@ -264,7 +292,7 @@ function BrandExperience() {
   };
 
   const changeProduct = (direction: number) => {
-    setActiveProduct((current) => (current + direction + brand.products.length) % brand.products.length);
+    setActiveProduct((current) => (current + direction + 2) % 2);
   };
 
   return (
@@ -307,15 +335,15 @@ function BrandExperience() {
           </div>
           <div className="brand-feature-controls">
             <button type="button" onClick={() => changeProduct(-1)} aria-label="Previous product" disabled={!showProducts}>←</button>
-            <div className="brand-feature-dots" aria-label={`Product ${activeProduct + 1} of ${brand.products.length}`}>
-              {brand.products.map((item, index) => (
-                <button key={item.name} type="button" onClick={() => setActiveProduct(index)} aria-label={`Show ${item.name}`} aria-current={activeProduct === index ? "true" : undefined} className={activeProduct === index ? "is-active" : ""} disabled={!showProducts} />
+            <div className="brand-feature-dots" aria-label={`Preview image ${activeProduct + 1} of 2`}>
+              {previewPair.map((productIndex, index) => (
+                <button key={brand.products[productIndex]?.name ?? index} type="button" onClick={() => setActiveProduct(index)} aria-label={`Show ${brand.products[productIndex]?.name ?? "preview"}`} aria-current={activeProduct === index ? "true" : undefined} className={activeProduct === index ? "is-active" : ""} disabled={!showProducts} />
               ))}
             </div>
             <button type="button" onClick={() => changeProduct(1)} aria-label="Next product" disabled={!showProducts}>→</button>
             <button type="button" className="brand-feature-play" onClick={() => setUserPaused((value) => !value)}>{paused ? "PLAY" : "PAUSE"}</button>
           </div>
-          <p className="brand-feature-count">{String(activeProduct + 1).padStart(2, "0")} / {String(brand.products.length).padStart(2, "0")}</p>
+          <p className="brand-feature-count">{String(activeProduct + 1).padStart(2, "0")} / 02</p>
         </div>
         <div className="brand-feature-visual">
           <div className="brand-feature-image-frame">
