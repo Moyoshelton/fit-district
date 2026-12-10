@@ -486,3 +486,46 @@ body {
     border-width: 2px;
   }
 }
+
+
+/* Strong, explicit responsive corrections requested in review. */
+@media screen and (max-width: 700px) {
+  .brand-feature .brand-feature-image-frame {
+    height: 250px !important;
+    max-height: 250px !important;
+  }
+  .brand-picker .brand-picker-item.is-active {
+    min-width: 142px !important;
+    padding: .55rem .85rem !important;
+    transform: scale(1.06) !important;
+    box-shadow: 0 8px 22px rgba(0,0,0,.16) !important;
+  }
+  .brand-picker .brand-picker-item.is-active .brand-picker-mark {
+    width: 48px !important;
+    height: 48px !important;
+    flex-basis: 48px !important;
+    font-size: 13px !important;
+    border-width: 2px !important;
+  }
+  .brand-picker .brand-picker-item.is-active .brand-picker-name {
+    font-size: 9px !important;
+    letter-spacing: .12em !important;
+  }
+}
+@media screen and (min-width: 701px) {
+  .brand-picker {
+    justify-content: center !important;
+    overflow-x: visible !important;
+  }
+  .brand-picker .brand-picker-item.is-active {
+    transform: scale(1.07) !important;
+    box-shadow: 0 12px 30px rgba(0,0,0,.17) !important;
+  }
+  .brand-picker .brand-picker-item.is-active .brand-picker-mark {
+    width: 58px !important;
+    height: 58px !important;
+    flex-basis: 58px !important;
+    font-size: 15px !important;
+    border-width: 2px !important;
+  }
+}
