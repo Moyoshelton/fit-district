@@ -28,117 +28,153 @@ body {
 
 
 
-/* FIT DISTRICT — MOVING BRAND + PRODUCT SHOWCASE */
-.brand-logo-window {
-  overflow: hidden;
+/* FIT DISTRICT — SEQUENTIAL LEFT-TO-RIGHT BRAND SHOWCASE */
+.brand-showcase-window {
   width: 100%;
-  background: #fff;
-}
-.brand-logo-track {
-  display: flex;
-  width: max-content;
-  align-items: stretch;
-  gap: 0.75rem;
-  padding: 0.65rem 0;
-  animation: brand-logo-marquee 34s linear infinite;
-}
-.brand-logo-window:hover .brand-logo-track,
-.brand-logo-window:focus-within .brand-logo-track {
-  animation-play-state: paused;
-}
-.brand-logo-chip {
-  display: flex;
-  width: 146px;
-  height: 94px;
-  flex: 0 0 146px;
   overflow: hidden;
+  background: #fff;
+  padding: 1.1rem 0 1.35rem;
+}
+.brand-showcase-track {
+  display: flex;
   align-items: center;
   justify-content: center;
+  gap: clamp(0.55rem, 1.4vw, 1.1rem);
+  width: 100%;
+  padding: 0.3rem 1rem;
+}
+.brand-showcase-card {
+  position: relative;
+  display: block;
+  width: clamp(118px, 17vw, 190px);
+  height: clamp(86px, 11vw, 120px);
+  flex: 0 1 clamp(118px, 17vw, 190px);
+  overflow: hidden;
   border: 1px solid #e5e5e5;
   background: #fff;
   color: #171717;
-  text-decoration: none;
+  opacity: 0.72;
+  transform: scale(0.88);
+  transition:
+    width 900ms cubic-bezier(.22,1,.36,1),
+    flex-basis 900ms cubic-bezier(.22,1,.36,1),
+    height 900ms cubic-bezier(.22,1,.36,1),
+    transform 900ms cubic-bezier(.22,1,.36,1),
+    opacity 700ms ease,
+    box-shadow 900ms ease;
 }
-.brand-tile-logo {
+.brand-showcase-card-active {
+  z-index: 2;
+  width: clamp(190px, 30vw, 330px);
+  height: clamp(132px, 19vw, 205px);
+  flex-basis: clamp(190px, 30vw, 330px);
+  opacity: 1;
+  transform: scale(1);
+  border-color: #171717;
+  box-shadow: 0 12px 32px rgba(0,0,0,.12);
+}
+.brand-showcase-logo {
   display: flex;
   width: 100%;
   height: 100%;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.35rem;
+  gap: 0.4rem;
   background: #fff;
   color: #171717;
+  animation: brand-showcase-fade 650ms ease both;
 }
-.brand-logo-mark {
-  display: flex;
-  width: 34px;
-  height: 34px;
-  align-items: center;
-  justify-content: center;
-  border: 1.5px solid currentColor;
-  font-size: 0.85rem;
-  font-weight: 900;
-  letter-spacing: -0.08em;
-}
-.brand-logo-name {
-  font-size: 8px;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-  white-space: nowrap;
-}
-.brand-tile-product {
-  position: relative;
-  display: block;
-  width: 100%;
-  height: 100%;
+.brand-showcase-card-active .brand-showcase-logo {
   background: #171717;
-  color: white;
+  color: #fff;
 }
-.brand-tile-product img {
+.brand-showcase-logo .brand-logo-mark {
+  width: 38px;
+  height: 38px;
+  font-size: 1rem;
+}
+.brand-showcase-card-active .brand-showcase-logo .brand-logo-mark {
+  width: 52px;
+  height: 52px;
+  font-size: 1.3rem;
+}
+.brand-showcase-logo .brand-logo-name {
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: .15em;
+}
+.brand-showcase-subtitle {
+  font-size: 8px;
+  letter-spacing: .08em;
+  opacity: .65;
+}
+.brand-showcase-product {
   position: absolute;
   inset: 0;
+  display: block;
+  animation: brand-showcase-fade 700ms ease both;
+}
+.brand-showcase-product img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  animation: brand-tile-image-enter 500ms ease both;
 }
-.brand-tile-product-info {
+.brand-showcase-caption {
   position: absolute;
   inset: auto 0 0;
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 1.4rem 0.55rem 0.45rem;
-  background: linear-gradient(transparent, rgba(0,0,0,.82));
+  padding: 2rem .75rem .65rem;
+  background: linear-gradient(transparent, rgba(0,0,0,.86));
   color: white;
+  text-align: left;
 }
-.brand-tile-product-name,
-.brand-tile-product-price {
-  overflow: hidden;
+.brand-showcase-caption span {
   font-size: 8px;
   font-weight: 800;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  letter-spacing: .13em;
 }
-.brand-tile-product-price {
-  font-size: 7px;
+.brand-showcase-caption strong {
+  font-size: clamp(10px, 1.1vw, 14px);
+  font-weight: 900;
+  text-transform: uppercase;
+}
+.brand-showcase-caption small {
+  font-size: 9px;
   opacity: .8;
 }
-@keyframes brand-logo-marquee {
-  from { transform: translateX(0); }
-  to { transform: translateX(-33.3333%); }
-}
-@keyframes brand-tile-image-enter {
-  from { opacity: .35; transform: scale(1.04); }
+@keyframes brand-showcase-fade {
+  from { opacity: 0; transform: scale(1.025); }
   to { opacity: 1; transform: scale(1); }
 }
 @media (max-width: 640px) {
-  .brand-logo-track { gap: 0.5rem; padding: 0.5rem 0; }
-  .brand-logo-chip { width: 126px; height: 86px; flex-basis: 126px; }
-  .brand-logo-mark { width: 30px; height: 30px; }
+  .brand-showcase-window { padding: .8rem 0 1rem; }
+  .brand-showcase-track {
+    justify-content: flex-start;
+    gap: .45rem;
+    padding: .25rem .75rem;
+  }
+  .brand-showcase-card {
+    width: 88px;
+    height: 76px;
+    flex: 0 0 88px;
+    transform: scale(.94);
+  }
+  .brand-showcase-card-active {
+    width: 158px;
+    height: 116px;
+    flex-basis: 158px;
+    transform: scale(1);
+  }
+  .brand-showcase-logo .brand-logo-mark { width: 28px; height: 28px; font-size: .75rem; }
+  .brand-showcase-card-active .brand-showcase-logo .brand-logo-mark { width: 38px; height: 38px; font-size: 1rem; }
+  .brand-showcase-logo .brand-logo-name { font-size: 7px; }
+  .brand-showcase-subtitle { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .brand-logo-track { animation: none; }
-  .brand-tile-product img { animation: none; }
+  .brand-showcase-card,
+  .brand-showcase-logo,
+  .brand-showcase-product { transition: none; animation: none; }
 }
