@@ -8,10 +8,7 @@ import {
   normalizeEcoCashNumber,
   safeEcoCashResponse,
 } from "../../../../lib/payments/ecocash";
-import {
-  applyEcoCashOutcome,
-  recordEcoCashEvent,
-} from "../../../../lib/payments/ecocash-persistence";
+import { applyEcoCashOutcome } from "../../../../lib/payments/ecocash-persistence";
 
 
 type ChargeBody = {
