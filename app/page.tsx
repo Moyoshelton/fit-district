@@ -169,124 +169,102 @@ function BrandLogo() {
 }
 
 
-function BrandShowcase({
-  brand,
-  index,
-}: {
-  brand: (typeof brands)[number];
-  index: number;
-}) {
-  const [active, setActive] = useState(0);
+function BrandExperience() {
+  const [activeBrand, setActiveBrand] = useState(0);
+  const [activeProduct, setActiveProduct] = useState(0);
   const [showProducts, setShowProducts] = useState(false);
-  const [visible, setVisible] = useState(false);
   const [paused, setPaused] = useState(false);
-  const sectionRef = useRef<HTMLElement>(null);
-  const touchStart = useRef<number | null>(null);
+  const brand = brands[activeBrand];
+  const product = brand.products[activeProduct];
 
   useEffect(() => {
-    const section = sectionRef.current;
-    if (!section) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => setVisible(entry.isIntersecting),
-      { threshold: 0.25 }
-    );
-    observer.observe(section);
-    return () => observer.disconnect();
-  }, []);
-
-  useEffect(() => {
-    if (!visible || paused || !showProducts) return;
-    const timer = window.setInterval(() => {
-      setActive((current) => (current + 1) % brand.products.length);
-    }, 4500);
-    return () => window.clearInterval(timer);
-  }, [visible, paused, showProducts, brand.products.length]);
-
-  useEffect(() => {
-    if (!visible || showProducts) return;
-    const timer = window.setTimeout(() => setShowProducts(true), 1500);
+    setActiveProduct(0);
+    setShowProducts(false);
+    const timer = window.setTimeout(() => setShowProducts(true), 1300);
     return () => window.clearTimeout(timer);
-  }, [visible, showProducts]);
+  }, [activeBrand]);
 
-  const next = () => {
-    setShowProducts(true);
-    setActive((current) => (current + 1) % brand.products.length);
+  useEffect(() => {
+    if (!showProducts || paused) return;
+    const timer = window.setInterval(() => {
+      setActiveProduct((current) => (current + 1) % brand.products.length);
+    }, 4200);
+    return () => window.clearInterval(timer);
+  }, [showProducts, paused, brand.products.length]);
+
+  const chooseBrand = (index: number) => {
+    setActiveBrand(index);
+    setPaused(false);
   };
 
-  const previous = () => {
-    setShowProducts(true);
-    setActive((current) => (current - 1 + brand.products.length) % brand.products.length);
-  };
-
-  const currentProduct = brand.products[active];
+  const nextProduct = () => setActiveProduct((current) => (current + 1) % brand.products.length);
+  const previousProduct = () => setActiveProduct((current) => (current - 1 + brand.products.length) % brand.products.length);
 
   return (
-    <section
-      ref={sectionRef}
-      id={brand.id}
-      className="brand-showcase scroll-mt-24 border-b border-neutral-200"
-      onTouchStart={(event) => { touchStart.current = event.touches[0].clientX; }}
-      onTouchEnd={(event) => {
-        if (touchStart.current === null) return;
-        const difference = event.changedTouches[0].clientX - touchStart.current;
-        if (Math.abs(difference) > 45) difference < 0 ? next() : previous();
-        touchStart.current = null;
-      }}
-    >
-      <div className="grid min-h-[430px] md:min-h-[560px] md:grid-cols-[0.85fr_1.15fr]">
-        <div className="relative flex min-h-[230px] flex-col justify-between overflow-hidden bg-neutral-100 p-6 sm:p-10 md:min-h-[560px]">
-          <span className="text-[9px] font-bold uppercase tracking-[0.2em] text-neutral-500">
-            DISTRICT BRAND / 0{index + 1}
-          </span>
-          <div className="brand-intro-content">
-            <div className="mb-6 flex h-24 w-24 items-center justify-center border-[3px] border-black sm:h-32 sm:w-32">
-              <span className="text-4xl font-black tracking-tighter sm:text-5xl">{brand.initials}</span>
-            </div>
-            <h3 className="text-4xl font-black uppercase leading-[0.9] tracking-[-0.07em] sm:text-6xl">{brand.name}</h3>
-            <p className="mt-3 max-w-xs text-xs text-neutral-500">{brand.description}</p>
+    <section id="brands" className="brand-experience border-b border-neutral-200 bg-white">
+      <div className="brand-logo-window border-b border-neutral-200">
+        <div className="brand-logo-track">
+          {[...brands, ...brands, ...brands].map((item, index) => {
+            const brandIndex = index % brands.length;
+            return (
+              <button
+                key={`${item.id}-${index}`}
+                type="button"
+                onClick={() => chooseBrand(brandIndex)}
+                aria-pressed={activeBrand === brandIndex}
+                className={`brand-logo-chip ${activeBrand === brandIndex ? "brand-logo-chip-active" : ""}`}
+              >
+                <span className="brand-logo-mark">{item.initials}</span>
+                <span className="brand-logo-name">{item.name}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="mx-auto max-w-[1500px] px-4 py-5 sm:px-7 sm:py-7 lg:px-12">
+        <div className="mb-3 flex items-center justify-between">
+          <div>
+            <p className="text-[8px] font-bold uppercase tracking-[0.2em] text-neutral-500">NOW SHOWING</p>
+            <h2 className="mt-1 text-lg font-black uppercase tracking-[-0.05em] sm:text-2xl">{brand.name}</h2>
           </div>
-          <div className="flex items-center justify-between">
-            <span className="text-[9px] font-bold uppercase tracking-widest">INDEPENDENT FASHION</span>
-            <a href="#shop" className="text-[9px] font-bold uppercase underline underline-offset-4">Visit store ↗</a>
-          </div>
+          <a href="#discover" className="text-[8px] font-bold uppercase tracking-widest underline underline-offset-4">Explore brand ↗</a>
         </div>
 
-        <div
-          className="group relative min-h-[330px] overflow-hidden bg-neutral-200 md:min-h-[560px]"
+        <div className="brand-feature relative overflow-hidden bg-neutral-100"
           onMouseEnter={() => setPaused(true)}
           onMouseLeave={() => setPaused(false)}
-        >
+          onTouchStart={() => setPaused(true)}
+          onTouchEnd={() => setPaused(false)}>
           {!showProducts ? (
-            <div className="absolute inset-0 flex items-center justify-center bg-black text-white">
-              <div className="text-center">
-                <p className="text-[9px] font-bold uppercase tracking-[0.3em] text-white/50">PRESENTING</p>
-                <h3 className="mt-3 text-4xl font-black uppercase tracking-[-0.07em] sm:text-6xl">{brand.name}</h3>
-                <div className="mx-auto mt-6 h-[2px] w-12 bg-white" />
-              </div>
+            <div className="brand-logo-intro absolute inset-0 z-10 flex flex-col items-center justify-center bg-black text-white">
+              <span className="mb-4 flex h-24 w-24 items-center justify-center border-[3px] border-white text-4xl font-black tracking-tighter sm:h-32 sm:w-32 sm:text-5xl">{brand.initials}</span>
+              <h3 className="text-3xl font-black uppercase tracking-[-0.06em] sm:text-5xl">{brand.name}</h3>
             </div>
           ) : (
             <>
-              <img key={currentProduct.image} src={currentProduct.image} alt={currentProduct.name} className="brand-product-image absolute inset-0 h-full w-full object-cover" />
+              <img key={product.image} src={product.image} alt={product.name} className="brand-feature-image absolute inset-0 h-full w-full object-cover" />
               <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/10" />
-              <div className="absolute left-5 top-5 text-[9px] font-bold uppercase tracking-widest text-white">{brand.name} / COLLECTION</div>
-              <div className="absolute bottom-6 left-5 right-5 flex items-end justify-between text-white sm:bottom-9 sm:left-9 sm:right-9">
+              <div className="absolute left-4 top-4 flex items-center gap-2 text-white sm:left-7 sm:top-7">
+                <span className="flex h-9 w-9 items-center justify-center border border-white text-xs font-black">{brand.initials}</span>
+                <span className="text-[9px] font-bold uppercase tracking-widest">{brand.name}</span>
+              </div>
+              <div className="absolute bottom-5 left-4 right-4 flex items-end justify-between text-white sm:bottom-7 sm:left-7 sm:right-7">
                 <div>
-                  <p className="text-[9px] uppercase tracking-widest text-white/70">{currentProduct.price}</p>
-                  <h4 className="mt-1 text-2xl font-black uppercase tracking-tight sm:text-4xl">{currentProduct.name}</h4>
+                  <p className="text-[9px] font-bold uppercase tracking-widest text-white/70">{product.price}</p>
+                  <h3 className="mt-1 text-2xl font-black uppercase tracking-[-0.05em] sm:text-4xl">{product.name}</h3>
                 </div>
                 <div className="flex gap-2">
-                  <button onClick={previous} aria-label="Previous product" className="flex h-10 w-10 items-center justify-center border border-white/60 text-lg transition hover:bg-white hover:text-black">←</button>
-                  <button onClick={next} aria-label="Next product" className="flex h-10 w-10 items-center justify-center border border-white/60 text-lg transition hover:bg-white hover:text-black">→</button>
+                  <button type="button" onClick={previousProduct} aria-label="Previous product" className="flex h-10 w-10 items-center justify-center border border-white/70 text-lg transition hover:bg-white hover:text-black">←</button>
+                  <button type="button" onClick={nextProduct} aria-label="Next product" className="flex h-10 w-10 items-center justify-center border border-white/70 text-lg transition hover:bg-white hover:text-black">→</button>
                 </div>
               </div>
-              <div className="absolute right-5 top-5 flex gap-1.5">
-                {brand.products.map((product, productIndex) => (
-                  <button key={product.name} onClick={() => setActive(productIndex)} aria-label={`Show product ${productIndex + 1}`} className={`h-1.5 rounded-full transition-all ${active === productIndex ? "w-7 bg-white" : "w-2 bg-white/50"}`} />
+              <div className="absolute right-4 top-4 flex gap-1.5 sm:right-7 sm:top-7">
+                {brand.products.map((item, index) => (
+                  <button key={item.name} type="button" onClick={() => setActiveProduct(index)} aria-label={`Show ${item.name}`} className={`h-1.5 rounded-full transition-all ${activeProduct === index ? "w-7 bg-white" : "w-2 bg-white/60"}`} />
                 ))}
               </div>
-              <button onClick={() => setPaused((value) => !value)} className="absolute bottom-3 right-5 text-[8px] font-bold uppercase tracking-widest text-white/80">
-                {paused ? "Play slideshow" : "Pause slideshow"}
-              </button>
+              <button type="button" onClick={() => setPaused((value) => !value)} className="absolute bottom-2 right-4 text-[8px] font-bold uppercase tracking-widest text-white/80 sm:right-7">{paused ? "Play" : "Pause"}</button>
             </>
           )}
         </div>
@@ -411,6 +389,9 @@ export default function Home() {
         )}
       </header>
 
+      {/* BRAND LOGO CAROUSEL — DIRECTLY UNDER HEADER */}
+      <BrandExperience />
+
       {/* INTRODUCTION */}
       <section className="mx-auto max-w-[1500px] px-4 pb-7 pt-9 sm:px-7 sm:pt-12 lg:px-12 lg:pt-16">
         <p className="mb-3 text-[9px] font-bold uppercase tracking-[0.22em] text-neutral-500 sm:text-[10px]">
@@ -514,30 +495,6 @@ export default function Home() {
           Campaign graphics are temporary placeholders for participating
           brands&apos; real advertising.
         </p>
-      </section>
-
-      {/* BRAND DIRECTORY AND SHOWCASES */}
-      <section id="brands" className="bg-white">
-        <div className="mx-auto max-w-[1500px] px-4 pb-8 pt-10 sm:px-7 sm:pt-14 lg:px-12">
-          <div className="mb-6">
-            <p className="mb-2 text-[9px] font-bold uppercase tracking-[0.2em] text-neutral-500">THE PEOPLE BEHIND THE FIT</p>
-            <h2 className="text-3xl font-black uppercase tracking-[-0.07em] sm:text-5xl">MEET THE BRANDS.</h2>
-            <p className="mt-2 text-xs text-neutral-500">Find your favourites. Discover something new.</p>
-          </div>
-          <div className="brand-rail -mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-4 sm:mx-0 sm:px-0">
-            {brands.map((brand) => (
-              <a key={brand.id} href={`#${brand.id}`} className="flex min-w-[112px] snap-start flex-col items-center gap-3 border border-neutral-200 bg-white p-3 transition hover:border-black sm:min-w-[140px] sm:p-4">
-                <span className="flex h-16 w-16 items-center justify-center border-2 border-black text-xl font-black tracking-tighter sm:h-20 sm:w-20 sm:text-2xl">{brand.initials}</span>
-                <span className="text-center text-[8px] font-bold uppercase tracking-wider sm:text-[9px]">{brand.name}</span>
-                <span className="text-[8px] uppercase tracking-widest text-neutral-400">Explore ↗</span>
-              </a>
-            ))}
-          </div>
-          <p className="mt-2 text-[8px] uppercase tracking-widest text-neutral-400">Swipe to explore brands →</p>
-        </div>
-        <div>
-          {brands.map((brand, index) => <BrandShowcase key={brand.id} brand={brand} index={index} />)}
-        </div>
       </section>
 
       {/* DISCOVERY */}
