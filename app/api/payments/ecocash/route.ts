@@ -99,17 +99,29 @@ export async function POST(request: Request) {
 
   const { data: previousPayments, error: previousError } = await admin
     .from("payments")
-    .select("id, status, idempotency_key, provider_reference")
+    .select("id, status, idempotency_key, provider_reference, created_at")
     .eq("order_id", order.id)
     .eq("provider", "ecocash_eip")
     .order("created_at", { ascending: false })
-    .limit(1);
+    .limit(20);
 
   if (previousError) {
     return NextResponse.json({ error: "Unable to inspect previous payment attempts." }, { status: 500 });
   }
 
   const previous = previousPayments?.[0];
+  const oneHourAgo = Date.now() - 60 * 60 * 1000;
+  const recentAttempts = (previousPayments ?? []).filter(
+    (attempt) => new Date(attempt.created_at).getTime() >= oneHourAgo,
+  ).length;
+
+  if (recentAttempts >= 5) {
+    return NextResponse.json(
+      { error: "Too many payment attempts for this order. Please wait before trying again." },
+      { status: 429 },
+    );
+  }
+
   if (previous?.status === "succeeded") {
     return NextResponse.json({
       status: "succeeded",
