@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 const brands = [
   {
@@ -190,25 +190,48 @@ function shuffleProducts<T,>(items: T[]) {
   return shuffled;
 }
 
-function BrandExperience({ onBrandVisit }: { onBrandVisit: (brandName: string) => void }) {
+function BrandExperience() {
   const [activeBrand, setActiveBrand] = useState(0);
   const [activeProduct, setActiveProduct] = useState(0);
-  const [paused, setPaused] = useState(false);
+  const [userPaused, setUserPaused] = useState(false);
+  const [isHovered, setIsHovered] = useState(false);
+  const paused = userPaused || isHovered;
+  const [showProducts, setShowProducts] = useState(false);
+  const pickerRef = useRef<HTMLDivElement>(null);
   const brand = brands[activeBrand];
   const product = brand.products[activeProduct];
 
   useEffect(() => {
+    const active = pickerRef.current?.querySelector<HTMLElement>("[aria-selected='true']");
+    active?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+  }, [activeBrand]);
+
+  useEffect(() => {
+    setActiveProduct(0);
+    setShowProducts(false);
+    const reveal = window.setTimeout(() => setShowProducts(true), 950);
+    return () => window.clearTimeout(reveal);
+  }, [activeBrand]);
+
+  useEffect(() => {
     if (paused) return;
+    const timer = window.setInterval(() => {
+      setActiveBrand((current) => (current + 1) % brands.length);
+    }, 8500);
+    return () => window.clearInterval(timer);
+  }, [paused]);
+
+  useEffect(() => {
+    if (paused || !showProducts) return;
     const timer = window.setInterval(() => {
       setActiveProduct((current) => (current + 1) % brand.products.length);
     }, 4200);
     return () => window.clearInterval(timer);
-  }, [activeBrand, paused, brand.products.length]);
+  }, [activeBrand, paused, showProducts, brand.products.length]);
 
   const chooseBrand = (index: number) => {
     setActiveBrand(index);
-    setActiveProduct(0);
-    onBrandVisit(brands[index].name);
+    setUserPaused(true);
   };
 
   const changeProduct = (direction: number) => {
@@ -216,13 +239,13 @@ function BrandExperience({ onBrandVisit }: { onBrandVisit: (brandName: string) =
   };
 
   return (
-    <section id="brands" className="brand-experience bg-white">
+    <section id="brands" className="brand-experience bg-white" onMouseEnter={() => setIsHovered(true)} onMouseLeave={() => setIsHovered(false)}>
       <div className="brand-picker-wrap">
         <div className="brand-picker-heading">
           <span>THE DISTRICT DIRECTORY</span>
           <span>MEET THE BRANDS</span>
         </div>
-        <div className="brand-picker" role="tablist" aria-label="Choose a brand">
+        <div className="brand-picker" ref={pickerRef} role="tablist" aria-label="Choose a brand">
           {brands.map((item, index) => (
             <button
               key={item.id}
@@ -239,7 +262,7 @@ function BrandExperience({ onBrandVisit }: { onBrandVisit: (brandName: string) =
         </div>
       </div>
 
-      <div className="brand-feature">
+      <div className={`brand-feature ${showProducts ? "is-revealed" : "is-intro"}`}>
         <div className="brand-feature-copy">
           <p className="brand-feature-eyebrow">BRAND SPOTLIGHT · {String(activeBrand + 1).padStart(2, "0")}</p>
           <div className="brand-feature-identity">
@@ -251,31 +274,26 @@ function BrandExperience({ onBrandVisit }: { onBrandVisit: (brandName: string) =
           </div>
           <div className="brand-feature-product-copy" aria-live="polite">
             <span>IN THE SPOTLIGHT</span>
-            <h3 key={product.name}>{product.name}</h3>
-            <strong>{product.price}</strong>
+            {showProducts ? <><h3 key={product.name}>{product.name}</h3><strong>{product.price}</strong></> : <p className="brand-feature-loading">THE BRAND. THE IDENTITY. THE COLLECTION.</p>}
           </div>
           <div className="brand-feature-controls">
-            <button type="button" onClick={() => changeProduct(-1)} aria-label="Previous product">←</button>
+            <button type="button" onClick={() => changeProduct(-1)} aria-label="Previous product" disabled={!showProducts}>←</button>
             <div className="brand-feature-dots" aria-label={`Product ${activeProduct + 1} of ${brand.products.length}`}>
               {brand.products.map((item, index) => (
-                <button key={item.name} type="button" onClick={() => setActiveProduct(index)} aria-label={`Show ${item.name}`} aria-current={activeProduct === index ? "true" : undefined} className={activeProduct === index ? "is-active" : ""} />
+                <button key={item.name} type="button" onClick={() => setActiveProduct(index)} aria-label={`Show ${item.name}`} aria-current={activeProduct === index ? "true" : undefined} className={activeProduct === index ? "is-active" : ""} disabled={!showProducts} />
               ))}
             </div>
-            <button type="button" onClick={() => changeProduct(1)} aria-label="Next product">→</button>
-            <button type="button" className="brand-feature-play" onClick={() => setPaused((value) => !value)}>{paused ? "PLAY" : "PAUSE"}</button>
+            <button type="button" onClick={() => changeProduct(1)} aria-label="Next product" disabled={!showProducts}>→</button>
+            <button type="button" className="brand-feature-play" onClick={() => setUserPaused((value) => !value)}>{paused ? "PLAY" : "PAUSE"}</button>
           </div>
           <p className="brand-feature-count">{String(activeProduct + 1).padStart(2, "0")} / {String(brand.products.length).padStart(2, "0")}</p>
         </div>
         <div className="brand-feature-visual">
           <div className="brand-feature-image-frame">
-            <img key={product.image} src={product.image} alt={product.name} />
-            <span className="brand-feature-image-label">THE LATEST FROM {brand.name}</span>
-            <span className="brand-feature-image-index">{String(activeProduct + 1).padStart(2, "0")}</span>
+            {showProducts ? <img key={product.image} src={product.image} alt={product.name} /> : <div className="brand-feature-brand-card"><span>{brand.initials}</span><strong>{brand.name}</strong><small>{brand.description}</small></div>}
+            {showProducts && <><span className="brand-feature-image-label">THE LATEST FROM {brand.name}</span><span className="brand-feature-image-index">{String(activeProduct + 1).padStart(2, "0")}</span></>}
           </div>
-          <div className="brand-feature-under-image">
-            <span>{product.name}</span>
-            <span>{product.price}</span>
-          </div>
+          {showProducts && <div className="brand-feature-under-image"><span>{product.name}</span><span>{product.price}</span></div>}
         </div>
       </div>
     </section>
@@ -453,10 +471,7 @@ export default function Home() {
       </header>
 
       {/* BRAND LOGO CAROUSEL — DIRECTLY UNDER HEADER */}
-      <BrandExperience onBrandVisit={(brandName) => {
-        setSelectedBrand(brandName);
-        window.setTimeout(() => document.getElementById("discover")?.scrollIntoView({ behavior: "smooth" }), 80);
-      }} />
+      <BrandExperience />
 
       {/* INTRODUCTION */}
       <section className="mx-auto max-w-[1500px] px-4 pb-7 pt-9 sm:px-7 sm:pt-12 lg:px-12 lg:pt-16">
