@@ -195,11 +195,19 @@ function BrandExperience() {
   const [activeProduct, setActiveProduct] = useState(0);
   const [userPaused, setUserPaused] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
-  const paused = userPaused || isHovered;
+  const [pageVisible, setPageVisible] = useState(true);
+  const paused = userPaused || isHovered || !pageVisible;
   const [showProducts, setShowProducts] = useState(false);
   const pickerRef = useRef<HTMLDivElement>(null);
   const brand = brands[activeBrand];
   const product = brand.products[activeProduct];
+
+  useEffect(() => {
+    const updateVisibility = () => setPageVisible(document.visibilityState === "visible");
+    updateVisibility();
+    document.addEventListener("visibilitychange", updateVisibility);
+    return () => document.removeEventListener("visibilitychange", updateVisibility);
+  }, []);
 
   useEffect(() => {
     const picker = pickerRef.current;
@@ -219,7 +227,7 @@ function BrandExperience() {
   useEffect(() => {
     setActiveProduct(0);
     setShowProducts(false);
-    const reveal = window.setTimeout(() => setShowProducts(true), 950);
+    const reveal = window.setTimeout(() => setShowProducts(true), 700);
     return () => window.clearTimeout(reveal);
   }, [activeBrand]);
 
@@ -228,7 +236,7 @@ function BrandExperience() {
     const timer = window.setInterval(() => {
       // Progress through the directory in its natural left-to-right order.
       setActiveBrand((current) => (current + 1) % brands.length);
-    }, 8500);
+    }, 11000);
     return () => window.clearInterval(timer);
   }, [paused]);
 
@@ -236,9 +244,19 @@ function BrandExperience() {
     if (paused || !showProducts) return;
     const timer = window.setInterval(() => {
       setActiveProduct((current) => (current + 1) % brand.products.length);
-    }, 4200);
+    }, 5600);
     return () => window.clearInterval(timer);
   }, [activeBrand, paused, showProducts, brand.products.length]);
+
+  useEffect(() => {
+    if (!showProducts) return;
+    const next = brand.products[(activeProduct + 1) % brand.products.length];
+    const preloadImage = new window.Image();
+    preloadImage.decoding = "async";
+    preloadImage.src = next.image;
+  }, [activeBrand, activeProduct, brand.products, showProducts]);
+
+
 
   const chooseBrand = (index: number) => {
     setActiveBrand(index);
@@ -301,7 +319,7 @@ function BrandExperience() {
         </div>
         <div className="brand-feature-visual">
           <div className="brand-feature-image-frame">
-            {showProducts ? <img key={product.image} src={product.image} alt={product.name} /> : <div key={brand.id} className="brand-feature-brand-card"><span>{brand.initials}</span><strong>{brand.name}</strong><small>{brand.description}</small></div>}
+            {showProducts ? <img key={product.image} src={product.image} alt={product.name} decoding="async" fetchPriority="high" /> : <div key={brand.id} className="brand-feature-brand-card"><span>{brand.initials}</span><strong>{brand.name}</strong><small>{brand.description}</small></div>}
             {showProducts && <><span className="brand-feature-image-label">THE LATEST FROM {brand.name}</span><span className="brand-feature-image-index">{String(activeProduct + 1).padStart(2, "0")}</span></>}
           </div>
           {showProducts && <div className="brand-feature-under-image"><span>{product.name}</span><span>{product.price}</span></div>}
