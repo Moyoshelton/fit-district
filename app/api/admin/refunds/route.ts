@@ -113,6 +113,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Original EcoCash customer number is invalid." }, { status: 409 });
     }
 
+    const correlator = `FDR${Date.now()}${randomBytes(4).toString("hex")}`;
     const { data: refundResult, error: refundInsertError } = await admin.rpc(
       "create_ecocash_refund_request",
       {
@@ -120,6 +121,8 @@ export async function POST(request: Request) {
         p_amount_cents: input.amountCents,
         p_reason: input.reason.trim(),
         p_admin_user_id: user.id,
+        p_end_user_id: endUserId,
+        p_client_correlator: correlator,
       },
     );
 
@@ -139,29 +142,9 @@ export async function POST(request: Request) {
     }
 
     const refundId = (refundResult as { refund_id?: unknown }).refund_id;
-    if (typeof refundId !== "string") {
+    const referenceCode = (refundResult as { reference_code?: unknown }).reference_code;
+    if (typeof refundId !== "string" || typeof referenceCode !== "string") {
       return NextResponse.json({ error: "Refund request could not be identified." }, { status: 500 });
-    }
-
-    const correlator = `FDR${Date.now()}${randomBytes(4).toString("hex")}`;
-    const referenceCode = `FD-REF-${refundId.slice(0, 8).toUpperCase()}`;
-
-    const { error: eventError } = await admin.from("payment_events").insert({
-      payment_id: payment.id,
-      provider_event_id: `eip:refund-requested:${refundId}`,
-      event_type: "refund_requested",
-      payload: {
-        refundId: refundId,
-        clientCorrelator: correlator,
-        endUserId,
-        originalEcoCashReference: payment.provider_reference,
-        referenceCode,
-      },
-    });
-
-    if (eventError) {
-      await admin.from("refunds").update({ status: "failed" }).eq("id", refundId);
-      return NextResponse.json({ error: "Unable to prepare the EcoCash refund request." }, { status: 500 });
     }
 
     let result;
