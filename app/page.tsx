@@ -369,6 +369,7 @@ export default function Home() {
             <a href="#brands" className="transition hover:opacity-50">
               Brands
             </a>
+            <a href="/creator" className="transition hover:opacity-50">Creators</a>
             <a href="#discover" className="transition hover:opacity-50">
               Discover
             </a>
@@ -436,6 +437,7 @@ export default function Home() {
               <a href="#brands" onClick={() => setMenuOpen(false)}>
                 Brands
               </a>
+              <a href="/creator" onClick={() => setMenuOpen(false)}>Creators</a>
               <a href="#discover" onClick={() => setMenuOpen(false)}>
                 Discover
               </a>
