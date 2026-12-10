@@ -15,6 +15,7 @@ set search_path = ''
 as $$
 declare
   v_cart_id uuid;
+  v_cart_currency text;
   v_existing_session public.checkout_sessions%rowtype;
   v_existing_order public.orders%rowtype;
   v_checkout_session_id uuid := gen_random_uuid();
@@ -54,8 +55,8 @@ begin
     raise exception 'Shipping address is incomplete.' using errcode = '22023';
   end if;
 
-  select c.id
-    into v_cart_id
+  select c.id, c.currency
+    into v_cart_id, v_cart_currency
     from public.carts c
    where c.user_id = p_user_id
    order by c.updated_at desc, c.created_at desc
@@ -64,6 +65,10 @@ begin
 
   if v_cart_id is null then
     raise exception 'Your shopping bag is empty.' using errcode = 'P0002';
+  end if;
+
+  if v_cart_currency <> 'USD' then
+    raise exception 'Only USD checkout is currently supported.' using errcode = '22023';
   end if;
 
   select *
