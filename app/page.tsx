@@ -285,6 +285,28 @@ export default function Home() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [selectedBrand, setSelectedBrand] = useState<string | null>(null);
   const [liveProducts, setLiveProducts] = useState<any[]>([]);
+  const [bag, setBag] = useState<any[]>([]);
+
+  useEffect(() => {
+    try { setBag(JSON.parse(window.localStorage.getItem("fit-district-bag") || "[]")); } catch { setBag([]); }
+  }, []);
+
+  const addToBag = (product: any) => {
+    const next = [...bag];
+    const found = next.find((item) => item.id === product.id);
+    if (found) found.quantity += 1;
+    else next.push({ ...product, quantity: 1 });
+    setBag(next);
+    window.localStorage.setItem("fit-district-bag", JSON.stringify(next));
+  };
+
+  const removeFromBag = (id: string | number) => {
+    const next = bag.filter((item) => item.id !== id);
+    setBag(next);
+    window.localStorage.setItem("fit-district-bag", JSON.stringify(next));
+  };
+
+  const bagCount = bag.reduce((sum, item) => sum + item.quantity, 0);
 
   useEffect(() => {
     const loadLiveProducts = async () => {
@@ -382,7 +404,7 @@ export default function Home() {
               </svg>
             </a>
 
-            <a href="#bag" aria-label="Shopping bag">
+            <a href="#bag" aria-label={`Shopping bag, ${bagCount} items`} className="relative">
               <svg
                 viewBox="0 0 24 24"
                 className="h-5 w-5"
@@ -393,6 +415,7 @@ export default function Home() {
                 <path d="M5 8h14l1 13H4L5 8Z" />
                 <path d="M9 9V6a3 3 0 0 1 6 0v3" />
               </svg>
+              {bagCount > 0 && <span className="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-black px-1 text-[8px] font-bold text-white">{bagCount}</span>}
             </a>
 
             <button
@@ -593,7 +616,7 @@ export default function Home() {
         <div className="grid grid-cols-2 gap-x-3 gap-y-7 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-4">
           {filteredProducts.map((product) => (
             <article key={product.id} className="group min-w-0">
-              <a href="#shop" className="block">
+              <div className="block">
                 <div className="relative aspect-[3/4] overflow-hidden bg-neutral-100">
                   <img
                     src={product.image}
@@ -619,7 +642,8 @@ export default function Home() {
                     {product.price}
                   </span>
                 </div>
-              </a>
+              </div>
+                <button type="button" onClick={() => addToBag(product)} className="mt-3 w-full border border-black px-3 py-3 text-[8px] font-bold uppercase tracking-widest transition hover:bg-black hover:text-white">Add to bag</button>
             </article>
           ))}
         </div>
@@ -643,6 +667,23 @@ export default function Home() {
             </button>
           </div>
         )}
+      </section>
+
+      {/* BAG */}
+      <section id="bag" className="mx-auto max-w-[1500px] px-4 py-12 sm:px-7 lg:px-12">
+        <div className="flex items-end justify-between border-b border-black pb-3">
+          <div><p className="text-[9px] font-bold uppercase tracking-[.2em] text-neutral-500">YOUR PICKS</p><h2 className="mt-1 text-2xl font-black uppercase">THE BAG ({bagCount})</h2></div>
+          {bag.length>0 && <button onClick={()=>{setBag([]);window.localStorage.removeItem("fit-district-bag");}} className="text-[9px] font-bold uppercase underline">Clear bag</button>}
+        </div>
+        {bag.length===0 ? <p className="py-8 text-sm text-neutral-500">Your bag is waiting for something good.</p> : <div className="mt-5 space-y-4">
+          {bag.map(item=><div key={item.id} className="flex items-center gap-4 border-b border-neutral-200 pb-4">
+            <img src={item.image} alt="" className="h-20 w-16 object-cover bg-neutral-100"/>
+            <div className="min-w-0 flex-1"><p className="truncate text-xs font-bold">{item.name}</p><p className="mt-1 text-[9px] uppercase text-neutral-500">{item.seller} · Qty {item.quantity}</p><p className="mt-1 text-xs font-bold">{item.price}</p></div>
+            <button onClick={()=>removeFromBag(item.id)} className="text-[9px] font-bold uppercase underline">Remove</button>
+          </div>)}
+          <p className="text-[9px] leading-5 text-neutral-500">Demo bag only. Live payment and order placement will be enabled after a Zimbabwe-compatible payment provider is connected.</p>
+          <a href="/login?next=/checkout" className="inline-flex bg-black px-6 py-4 text-[9px] font-bold uppercase tracking-widest text-white">Continue</a>
+        </div>}
       </section>
 
       {/* SHOPPING CTA */}
