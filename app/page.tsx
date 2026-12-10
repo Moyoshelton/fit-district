@@ -170,60 +170,77 @@ function BrandLogo() {
 
 
 function BrandExperience() {
+  const [activeBrand, setActiveBrand] = useState(0);
   const [phase, setPhase] = useState(0);
   const [paused, setPaused] = useState(false);
 
   useEffect(() => {
     if (paused) return;
-    const timer = window.setInterval(() => {
-      setPhase((current) => (current + 1) % 4);
+    const timer = window.setTimeout(() => {
+      if (phase >= 3) {
+        setActiveBrand((current) => (current + 1) % brands.length);
+        setPhase(0);
+      } else {
+        setPhase((current) => current + 1);
+      }
     }, 1500);
-    return () => window.clearInterval(timer);
-  }, [paused]);
+    return () => window.clearTimeout(timer);
+  }, [paused, phase]);
+
+  const chooseBrand = (index: number) => {
+    setActiveBrand(index);
+    setPhase(0);
+    setPaused(false);
+  };
 
   return (
     <section id="brands" className="brand-experience border-b border-neutral-200 bg-white">
-      <div
-        className="brand-logo-window"
-        onMouseEnter={() => setPaused(true)}
-        onMouseLeave={() => setPaused(false)}
-        onTouchStart={() => setPaused(true)}
-        onTouchEnd={() => setPaused(false)}
-      >
-        <div className="brand-logo-track">
-          {[...brands, ...brands, ...brands].map((brand, index) => {
+      <div className="brand-showcase-window">
+        <div className="brand-showcase-track">
+          {brands.map((brand, index) => {
+            const active = index === activeBrand;
             const product = brand.products[Math.max(0, phase - 1)];
             return (
-              <a
-                key={`${brand.id}-${index}`}
-                href="#discover"
-                className="brand-logo-chip"
-                aria-label={`Explore ${brand.name}`}
+              <button
+                key={brand.id}
+                type="button"
+                onClick={() => chooseBrand(index)}
+                aria-pressed={active}
+                aria-label={`Showcase ${brand.name}`}
+                className={`brand-showcase-card ${active ? "brand-showcase-card-active" : ""}`}
               >
-                {phase === 0 ? (
-                  <span className="brand-tile-logo">
-                    <span className="brand-logo-mark">{brand.initials}</span>
-                    <span className="brand-logo-name">{brand.name}</span>
-                  </span>
-                ) : (
-                  <span className="brand-tile-product">
-                    <img src={product.image} alt="" />
-                    <span className="brand-tile-product-info">
-                      <span className="brand-logo-name">{brand.name}</span>
-                      <span className="brand-tile-product-name">{product.name}</span>
-                      <span className="brand-tile-product-price">{product.price}</span>
+                {active && phase > 0 ? (
+                  <span key={`${brand.id}-${product.name}`} className="brand-showcase-product">
+                    <img src={product.image} alt={product.name} />
+                    <span className="brand-showcase-caption">
+                      <span>{brand.name}</span>
+                      <strong>{product.name}</strong>
+                      <small>{product.price}</small>
                     </span>
                   </span>
+                ) : (
+                  <span className="brand-showcase-logo">
+                    <span className="brand-logo-mark">{brand.initials}</span>
+                    <span className="brand-logo-name">{brand.name}</span>
+                    {active && <span className="brand-showcase-subtitle">{brand.description}</span>}
+                  </span>
                 )}
-              </a>
+              </button>
             );
           })}
         </div>
       </div>
       <div className="flex items-center justify-between px-4 py-2 sm:px-7 lg:px-12">
-        <p className="text-[8px] font-bold uppercase tracking-[0.18em] text-neutral-400">DISCOVER LOCAL BRANDS</p>
+        <div className="flex items-center gap-2">
+          <span className="text-[8px] font-bold uppercase tracking-[0.18em] text-neutral-400">BRAND {activeBrand + 1} / {brands.length}</span>
+          <div className="flex gap-1">
+            {brands.map((brand, index) => (
+              <span key={brand.id} className={`h-1 w-5 ${index === activeBrand ? "bg-black" : "bg-neutral-200"}`} />
+            ))}
+          </div>
+        </div>
         <button type="button" onClick={() => setPaused((value) => !value)} className="text-[8px] font-bold uppercase tracking-widest text-neutral-500">
-          {paused ? "Play slideshow" : "Pause slideshow"}
+          {paused ? "Play" : "Pause"}
         </button>
       </div>
     </section>
