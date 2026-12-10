@@ -12,10 +12,10 @@ Configure these in local `.env.local` and in Vercel for every environment that s
 - `ECOCASH_EIP_MERCHANT_CODE` — merchant code from the EIP credentials page.
 - `ECOCASH_EIP_MERCHANT_PIN` — merchant PIN. This is a server secret; never expose or log it.
 - `ECOCASH_EIP_MERCHANT_NUMBER` — exact merchant number issued for the environment.
-- `ECOCASH_EIP_TERMINAL_ID` — terminal identifier approved for the environment.
-- `ECOCASH_EIP_LOCATION` — registered merchant location.
-- `ECOCASH_EIP_SUPER_MERCHANT_NAME` — super-merchant name supplied by EcoCash.
-- `ECOCASH_EIP_MERCHANT_NAME` — merchant display name supplied/approved by EcoCash.
+- `ECOCASH_EIP_TERMINAL_ID` — terminal identifier approved for the environment. Sandbox documentation sample: `UAT00003`.
+- `ECOCASH_EIP_LOCATION` — registered merchant location. Sandbox documentation sample: `Harare`.
+- `ECOCASH_EIP_SUPER_MERCHANT_NAME` — super-merchant name supplied by EcoCash. Sandbox documentation sample: `ECOCASH`.
+- `ECOCASH_EIP_MERCHANT_NAME` — merchant display name supplied/approved by EcoCash. Sandbox documentation sample: `UAT STORE 3`.
 - `SUPABASE_SERVICE_ROLE_KEY` — server-only Supabase service key already used by trusted backend operations.
 
 Do not copy production credentials into preview or development environments. Do not commit real values.
@@ -37,7 +37,7 @@ Authenticated request body:
 
 The order must already exist, belong to the signed-in customer, be pending, and be denominated in USD. The server reads the amount from the order; it never trusts an amount supplied by the browser.
 
-The endpoint creates a payment row before contacting EcoCash. The app's deterministic per-order attempt key is stored in `payments.idempotency_key` to prevent concurrent duplicate charges. The EcoCash `clientCorrelator`, customer MSISDN and reference code are stored in the `charge_requested` payment event. The EcoCash `ecocashReference` is stored in `payments.provider_reference` when returned.
+The endpoint normalises Zimbabwean mobile numbers to the nine-digit local MSISDN format shown in EcoCash's EIP request example. The endpoint creates a payment row before contacting EcoCash. The app's deterministic per-order attempt key is stored in `payments.idempotency_key` to prevent concurrent duplicate charges. The EcoCash `clientCorrelator`, customer MSISDN and reference code are stored in the `charge_requested` payment event. The EcoCash `ecocashReference` is stored in `payments.provider_reference` when returned.
 
 ### Verify a charge
 
@@ -53,7 +53,7 @@ Authenticated request body:
 
 This calls the EIP transaction-lookup endpoint using the original customer number and correlator. A pending result remains processing. Only a final `Charged` / `SUCCESS` result confirms the order.
 
-The current integration uses transaction lookup rather than `notifyUrl` callbacks. EcoCash's public documentation does not specify the callback payload, signature header, secret provisioning, or retry guarantees. Do not enable callbacks until EcoCash provides those details; never trust an unverified callback to confirm an order.
+The current integration uses transaction lookup rather than `notifyUrl` callbacks. Although the EIP docs say `notifyUrl` is optional, they do not specify the callback payload, signature header, secret provisioning, or retry guarantees. Do not enable callbacks until EcoCash provides those details; never trust an unverified callback to confirm an order.
 
 ## Important behaviour
 
