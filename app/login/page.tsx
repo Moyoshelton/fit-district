@@ -20,10 +20,19 @@ export default function LoginPage() {
       if (mode === "signup") {
         const { data, error } = await supabase.auth.signUp({ email, password, options: { data: { full_name: name }, emailRedirectTo: `${window.location.origin}/auth/callback?next=/seller` } });
         if (error) throw error;
-        if (data.user) {
-          await supabase.from("profiles").upsert({ id: data.user.id, full_name: name, email });
+        if (data.user && data.session) {
+          const { error: profileError } = await supabase.from("profiles").upsert({
+            id: data.user.id,
+            full_name: name,
+            email,
+          });
+          if (profileError) throw profileError;
         }
-        setMessage("Account created. Check your email if confirmation is required, then sign in.");
+        setMessage(
+          data.session
+            ? "Account created. You can now sign in."
+            : "Account created. Check your email to confirm your account, then sign in."
+        );
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
