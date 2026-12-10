@@ -76,29 +76,33 @@ export function classifyEcoCashOutcome(
     body.transactionOperationStatus ?? body.status ?? body.statusMessage ?? body.text ?? "",
   ).toLowerCase();
   const responseCode = String(body.responseCode ?? body.statusCode ?? "").trim();
-
-  if (
-    operationStatus === "charged" ||
-    operationStatus === "success" ||
-    (operationStatus.includes("success") && responseCode === "00")
-  ) {
-    return "succeeded";
-  }
+  const hasProviderReference =
+    (typeof body.ecocashReference === "string" && body.ecocashReference.trim().length > 0) ||
+    (typeof body.transactionId === "string" && body.transactionId.trim().length > 0);
 
   if (
     operationStatus.includes("fail") ||
     operationStatus.includes("declin") ||
     operationStatus.includes("reject") ||
-    operationStatus.includes("insufficient") ||
-    (responseCode !== "" && responseCode !== "00" && responseCode !== "200")
+    operationStatus.includes("insufficient")
   ) {
     return "failed";
   }
 
-  // A server-side error can happen after EcoCash has accepted the charge.
-  // Keep it unresolved and require transaction lookup before another attempt.
+  // A 5xx response may follow an accepted charge. Never invite a second charge
+  // until transaction lookup has established the provider's final outcome.
   if (httpStatus >= 500) return "pending";
   if (httpStatus >= 400) return "failed";
+
+  const isFinalSuccess =
+    operationStatus === "charged" || operationStatus === "success";
+  const hasSuccessCode = responseCode === "00" || responseCode === "200";
+
+  if (isFinalSuccess && hasSuccessCode && hasProviderReference) {
+    return "succeeded";
+  }
+
+  if (responseCode !== "" && !hasSuccessCode) return "failed";
 
   return "pending";
 }
