@@ -48,49 +48,33 @@ export async function applyEcoCashOutcome(
     eventType: string;
   },
 ) {
-  const now = new Date().toISOString();
-  const update: Record<string, unknown> = {
-    status:
-      input.outcome === "succeeded"
-        ? "succeeded"
-        : input.outcome === "failed"
-          ? "failed"
-          : "processing",
-    updated_at: now,
-  };
-
   const ecoCashReference = getEcoCashReference(input.body);
-  if (ecoCashReference) update.provider_reference = ecoCashReference;
-  if (input.outcome === "succeeded") update.paid_at = now;
 
-  const { error: paymentError } = await admin
-    .from("payments")
-    .update(update)
-    .eq("id", input.paymentId);
-
-  if (paymentError) throw new Error("Unable to update the payment record.");
-
-  let orderConfirmed = false;
   if (input.outcome === "succeeded") {
-    const { data, error: orderError } = await admin
-      .from("orders")
-      .update({ status: "confirmed", updated_at: now })
-      .eq("id", input.orderId)
-      .eq("status", "pending")
-      .select("id")
-      .maybeSingle();
-
-    if (orderError) throw new Error("Payment succeeded, but order confirmation needs reconciliation.");
-    orderConfirmed = Boolean(data);
-
-    if (!orderConfirmed) {
-      const { data: existingOrder } = await admin
-        .from("orders")
-        .select("status")
-        .eq("id", input.orderId)
-        .maybeSingle();
-      orderConfirmed = existingOrder?.status === "confirmed";
+    if (!ecoCashReference) {
+      throw new Error("EcoCash success response did not include a transaction reference.");
     }
+
+    const { error } = await admin.rpc("finalize_paid_ecocash_order", {
+      p_payment_id: input.paymentId,
+      p_order_id: input.orderId,
+      p_provider_reference: ecoCashReference,
+    });
+
+    if (error) {
+      throw new Error("Unable to atomically finalise the paid order.");
+    }
+  } else {
+    const { error } = await admin
+      .from("payments")
+      .update({
+        status: input.outcome === "failed" ? "failed" : "processing",
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", input.paymentId)
+      .in("status", ["pending", "processing"]);
+
+    if (error) throw new Error("Unable to update the payment record.");
   }
 
   await recordEcoCashEvent(admin, {
@@ -100,5 +84,5 @@ export async function applyEcoCashOutcome(
     body: input.body,
   });
 
-  return { orderConfirmed, ecoCashReference };
+  return { orderConfirmed: input.outcome === "succeeded", ecoCashReference };
 }
