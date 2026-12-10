@@ -13,8 +13,6 @@ import {
   recordEcoCashEvent,
 } from "../../../../lib/payments/ecocash-persistence";
 
-export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
 
 type ChargeBody = {
   orderId?: unknown;
