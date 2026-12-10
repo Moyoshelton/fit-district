@@ -238,7 +238,7 @@ function BrandShowcase({
           <span className="text-[9px] font-bold uppercase tracking-[0.2em] text-neutral-500">
             DISTRICT BRAND / 0{index + 1}
           </span>
-          <div className={`brand-intro-content ${showProducts ? "brand-intro-exit" : ""}`}>
+          <div className="brand-intro-content">
             <div className="mb-6 flex h-24 w-24 items-center justify-center border-[3px] border-black sm:h-32 sm:w-32">
               <span className="text-4xl font-black tracking-tighter sm:text-5xl">{brand.initials}</span>
             </div>
