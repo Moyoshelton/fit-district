@@ -86,7 +86,6 @@ export function classifyEcoCashOutcome(
   }
 
   if (
-    httpStatus >= 400 ||
     operationStatus.includes("fail") ||
     operationStatus.includes("declin") ||
     operationStatus.includes("reject") ||
@@ -95,6 +94,11 @@ export function classifyEcoCashOutcome(
   ) {
     return "failed";
   }
+
+  // A server-side error can happen after EcoCash has accepted the charge.
+  // Keep it unresolved and require transaction lookup before another attempt.
+  if (httpStatus >= 500) return "pending";
+  if (httpStatus >= 400) return "failed";
 
   return "pending";
 }
