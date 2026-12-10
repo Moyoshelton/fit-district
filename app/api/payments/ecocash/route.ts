@@ -54,7 +54,7 @@ export async function POST(request: Request) {
   const admin = createAdminClient();
   const { data: order, error: orderError } = await admin
     .from("orders")
-    .select("id, order_number, user_id, status, currency, total_cents")
+    .select("id, order_number, user_id, checkout_session_id, status, currency, total_cents")
     .eq("id", input.orderId)
     .eq("user_id", user.id)
     .maybeSingle();
@@ -68,6 +68,30 @@ export async function POST(request: Request) {
   }
   if (order.status !== "pending") {
     return NextResponse.json({ error: "This order is not payable." }, { status: 409 });
+  }
+
+  if (!order.checkout_session_id) {
+    return NextResponse.json({ error: "This order has no active checkout session." }, { status: 409 });
+  }
+
+  const { data: checkoutSession, error: checkoutSessionError } = await admin
+    .from("checkout_sessions")
+    .select("status, expires_at")
+    .eq("id", order.checkout_session_id)
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  if (
+    checkoutSessionError ||
+    !checkoutSession ||
+    checkoutSession.status !== "pending" ||
+    !checkoutSession.expires_at ||
+    new Date(checkoutSession.expires_at).getTime() <= Date.now()
+  ) {
+    return NextResponse.json(
+      { error: "This checkout session has expired. Please create a new order." },
+      { status: 409 },
+    );
   }
   if (order.currency !== "USD" || !Number.isSafeInteger(order.total_cents) || order.total_cents <= 0) {
     return NextResponse.json({ error: "This order has an unsupported payment amount or currency." }, { status: 400 });
