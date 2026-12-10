@@ -226,7 +226,9 @@ function BrandExperience() {
   useEffect(() => {
     if (paused) return;
     const timer = window.setInterval(() => {
-      setActiveBrand((current) => (current + 1) % brands.length);
+      // Move the logo rail visually from left to right as each next brand
+      // takes the spotlight; wrap smoothly from the first brand to the last.
+      setActiveBrand((current) => (current - 1 + brands.length) % brands.length);
     }, 8500);
     return () => window.clearInterval(timer);
   }, [paused]);
@@ -275,7 +277,7 @@ function BrandExperience() {
       <div className={`brand-feature ${showProducts ? "is-revealed" : "is-intro"}`}>
         <div className="brand-feature-copy">
           <p className="brand-feature-eyebrow">BRAND SPOTLIGHT · {String(activeBrand + 1).padStart(2, "0")}</p>
-          <div className="brand-feature-identity">
+          <div key={brand.id} className="brand-feature-identity">
             <span className="brand-feature-monogram">{brand.initials}</span>
             <div>
               <h2>{brand.name}</h2>
@@ -284,7 +286,7 @@ function BrandExperience() {
           </div>
           <div className="brand-feature-product-copy" aria-live="polite">
             <span>IN THE SPOTLIGHT</span>
-            {showProducts ? <><h3 key={product.name}>{product.name}</h3><strong>{product.price}</strong></> : <p className="brand-feature-loading">THE BRAND. THE IDENTITY. THE COLLECTION.</p>}
+            {showProducts ? <><h3 key={`${brand.id}-${product.name}`}>{product.name}</h3><strong>{product.price}</strong></> : <p className="brand-feature-loading">THE BRAND. THE IDENTITY. THE COLLECTION.</p>}
           </div>
           <div className="brand-feature-controls">
             <button type="button" onClick={() => changeProduct(-1)} aria-label="Previous product" disabled={!showProducts}>←</button>
@@ -300,7 +302,7 @@ function BrandExperience() {
         </div>
         <div className="brand-feature-visual">
           <div className="brand-feature-image-frame">
-            {showProducts ? <img key={product.image} src={product.image} alt={product.name} /> : <div className="brand-feature-brand-card"><span>{brand.initials}</span><strong>{brand.name}</strong><small>{brand.description}</small></div>}
+            {showProducts ? <img key={product.image} src={product.image} alt={product.name} /> : <div key={brand.id} className="brand-feature-brand-card"><span>{brand.initials}</span><strong>{brand.name}</strong><small>{brand.description}</small></div>}
             {showProducts && <><span className="brand-feature-image-label">THE LATEST FROM {brand.name}</span><span className="brand-feature-image-index">{String(activeProduct + 1).padStart(2, "0")}</span></>}
           </div>
           {showProducts && <div className="brand-feature-under-image"><span>{product.name}</span><span>{product.price}</span></div>}
