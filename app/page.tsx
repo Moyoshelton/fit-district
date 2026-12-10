@@ -193,7 +193,9 @@ function shuffleProducts<T,>(items: T[]) {
 function BrandExperience() {
   const [activeBrand, setActiveBrand] = useState(0);
   const [activeProduct, setActiveProduct] = useState(0);
-  const [paused, setPaused] = useState(false);
+  const [userPaused, setUserPaused] = useState(false);
+  const [isHovered, setIsHovered] = useState(false);
+  const paused = userPaused || isHovered;
   const [showProducts, setShowProducts] = useState(false);
   const pickerRef = useRef<HTMLDivElement>(null);
   const brand = brands[activeBrand];
@@ -229,7 +231,7 @@ function BrandExperience() {
 
   const chooseBrand = (index: number) => {
     setActiveBrand(index);
-    setPaused(true);
+    setUserPaused(true);
   };
 
   const changeProduct = (direction: number) => {
@@ -237,7 +239,7 @@ function BrandExperience() {
   };
 
   return (
-    <section id="brands" className="brand-experience bg-white" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
+    <section id="brands" className="brand-experience bg-white" onMouseEnter={() => setIsHovered(true)} onMouseLeave={() => setIsHovered(false)}>
       <div className="brand-picker-wrap">
         <div className="brand-picker-heading">
           <span>THE DISTRICT DIRECTORY</span>
@@ -282,7 +284,7 @@ function BrandExperience() {
               ))}
             </div>
             <button type="button" onClick={() => changeProduct(1)} aria-label="Next product" disabled={!showProducts}>→</button>
-            <button type="button" className="brand-feature-play" onClick={() => setPaused((value) => !value)}>{paused ? "PLAY" : "PAUSE"}</button>
+            <button type="button" className="brand-feature-play" onClick={() => setUserPaused((value) => !value)}>{paused ? "PLAY" : "PAUSE"}</button>
           </div>
           <p className="brand-feature-count">{String(activeProduct + 1).padStart(2, "0")} / {String(brand.products.length).padStart(2, "0")}</p>
         </div>
