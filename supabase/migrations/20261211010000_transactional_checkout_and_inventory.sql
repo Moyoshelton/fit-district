@@ -26,6 +26,8 @@ declare
   v_subtotal bigint := 0;
   v_total bigint;
   v_item_total bigint;
+  v_cart_item_count integer := 0;
+  v_processed_items integer := 0;
   v_now timestamptz := now();
 begin
   if p_user_id is null then
@@ -93,7 +95,12 @@ begin
     raise exception 'Your shopping bag is empty.' using errcode = 'P0002';
   end if;
 
-  if not exists (select 1 from public.cart_items ci where ci.cart_id = v_cart_id) then
+  select count(*)::integer
+    into v_cart_item_count
+    from public.cart_items ci
+   where ci.cart_id = v_cart_id;
+
+  if v_cart_item_count = 0 then
     raise exception 'Your shopping bag is empty.' using errcode = 'P0002';
   end if;
 
@@ -126,8 +133,10 @@ begin
       on i.variant_id = v.id
     where ci.cart_id = v_cart_id
     order by ci.variant_id
-    for update of i
+    for update of i, p, v, s
   loop
+    v_processed_items := v_processed_items + 1;
+
     if v_item.quantity < 1 or v_item.quantity > 25 then
       raise exception 'A cart item quantity is invalid.' using errcode = '22023';
     end if;
@@ -148,6 +157,10 @@ begin
            updated_at = v_now
      where variant_id = v_item.variant_id;
   end loop;
+
+  if v_processed_items <> v_cart_item_count then
+    raise exception 'One or more items are no longer available for purchase.' using errcode = 'P0001';
+  end if;
 
   if v_subtotal <= 0 or v_subtotal > 2147483647 then
     raise exception 'Order subtotal is outside the supported range.' using errcode = '22003';
