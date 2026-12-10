@@ -529,3 +529,88 @@ body {
     border-width: 2px !important;
   }
 }
+
+
+/* Brand carousel: left-to-right progression with a soft editorial crossfade. */
+.brand-picker {
+  scroll-behavior: smooth !important;
+  scroll-snap-type: x mandatory;
+}
+.brand-picker-item {
+  transition:
+    transform .95s cubic-bezier(.22,1,.36,1),
+    min-width .8s cubic-bezier(.22,1,.36,1),
+    padding .8s cubic-bezier(.22,1,.36,1),
+    background-color .75s ease,
+    color .75s ease,
+    border-color .75s ease,
+    box-shadow .9s cubic-bezier(.22,1,.36,1),
+    opacity .75s ease !important;
+}
+.brand-picker-item.is-active {
+  opacity: 1;
+  transform: scale(1.09) !important;
+  z-index: 2;
+}
+.brand-picker-item:not(.is-active) {
+  opacity: .76;
+}
+.brand-feature-identity,
+.brand-feature-brand-card,
+.brand-feature-product-copy h3,
+.brand-feature-image-frame img {
+  animation: brand-crossfade-in 1.15s cubic-bezier(.22,1,.36,1) both !important;
+}
+.brand-feature.is-intro .brand-feature-identity,
+.brand-feature.is-intro .brand-feature-visual {
+  animation: brand-crossfade-in 1.1s cubic-bezier(.22,1,.36,1) both;
+}
+.brand-feature-image-frame img {
+  animation-duration: 1.35s !important;
+}
+@keyframes brand-crossfade-in {
+  0% {
+    opacity: 0;
+    filter: blur(7px);
+    transform: translateX(18px) scale(1.025);
+  }
+  55% {
+    opacity: .58;
+    filter: blur(2px);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateX(0) scale(1);
+  }
+}
+@media screen and (max-width: 700px) {
+  .brand-picker .brand-picker-item.is-active .brand-picker-mark {
+    width: 56px !important;
+    height: 56px !important;
+    flex-basis: 56px !important;
+    font-size: 15px !important;
+  }
+  .brand-picker .brand-picker-item.is-active {
+    min-width: 154px !important;
+    transform: scale(1.08) !important;
+  }
+}
+@media screen and (min-width: 701px) {
+  .brand-picker .brand-picker-item.is-active .brand-picker-mark {
+    width: 66px !important;
+    height: 66px !important;
+    flex-basis: 66px !important;
+    font-size: 17px !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .brand-picker-item,
+  .brand-feature-identity,
+  .brand-feature-brand-card,
+  .brand-feature-product-copy h3,
+  .brand-feature-image-frame img {
+    animation: none !important;
+    transition: none !important;
+  }
+}
