@@ -28,7 +28,7 @@ body {
 
 
 
-/* FIT DISTRICT — TOP BRAND LOGO CAROUSEL */
+/* FIT DISTRICT — MOVING BRAND + PRODUCT SHOWCASE */
 .brand-logo-window {
   overflow: hidden;
   width: 100%;
@@ -36,30 +36,39 @@ body {
 }
 .brand-logo-track {
   display: flex;
-  width: 100%;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 0.6rem;
-  padding: 0.7rem 0.75rem;
+  width: max-content;
+  align-items: stretch;
+  gap: 0.75rem;
+  padding: 0.65rem 0;
+  animation: brand-logo-marquee 34s linear infinite;
+}
+.brand-logo-window:hover .brand-logo-track,
+.brand-logo-window:focus-within .brand-logo-track {
+  animation-play-state: paused;
 }
 .brand-logo-chip {
   display: flex;
-  min-width: 116px;
+  width: 146px;
+  height: 94px;
+  flex: 0 0 146px;
+  overflow: hidden;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #e5e5e5;
+  background: #fff;
+  color: #171717;
+  text-decoration: none;
+}
+.brand-tile-logo {
+  display: flex;
+  width: 100%;
+  height: 100%;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 0.35rem;
-  border: 1px solid #e5e5e5;
-  padding: 0.55rem 0.75rem;
   background: #fff;
   color: #171717;
-  transition: border-color 180ms ease, background 180ms ease, color 180ms ease;
-}
-.brand-logo-chip-active {
-  border-color: #171717;
-  background: #171717;
-  color: #fff;
 }
 .brand-logo-mark {
   display: flex;
@@ -78,31 +87,58 @@ body {
   letter-spacing: 0.12em;
   white-space: nowrap;
 }
-.brand-feature {
-  height: clamp(270px, 58vw, 560px);
-  min-height: 270px;
+.brand-tile-product {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: #171717;
+  color: white;
 }
-.brand-feature-image {
-  animation: brand-feature-enter 650ms ease both;
+.brand-tile-product img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: brand-tile-image-enter 500ms ease both;
 }
-.brand-logo-intro {
-  animation: brand-logo-reveal 1.2s ease both;
+.brand-tile-product-info {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 1.4rem 0.55rem 0.45rem;
+  background: linear-gradient(transparent, rgba(0,0,0,.82));
+  color: white;
 }
-@keyframes brand-feature-enter {
-  from { opacity: 0; transform: scale(1.035); }
+.brand-tile-product-name,
+.brand-tile-product-price {
+  overflow: hidden;
+  font-size: 8px;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.brand-tile-product-price {
+  font-size: 7px;
+  opacity: .8;
+}
+@keyframes brand-logo-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-33.3333%); }
+}
+@keyframes brand-tile-image-enter {
+  from { opacity: .35; transform: scale(1.04); }
   to { opacity: 1; transform: scale(1); }
 }
-@keyframes brand-logo-reveal {
-  0% { opacity: 0; transform: scale(0.96); }
-  20%, 80% { opacity: 1; transform: scale(1); }
-  100% { opacity: 0; transform: scale(1.02); }
-}
 @media (max-width: 640px) {
-  .brand-logo-track { justify-content: flex-start; flex-wrap: nowrap; gap: 0.5rem; padding: 0.55rem 0.75rem; overflow-x: auto; scrollbar-width: none; }
-  .brand-logo-track::-webkit-scrollbar { display: none; }
-  .brand-logo-chip { min-width: 100px; padding: 0.45rem 0.55rem; }
+  .brand-logo-track { gap: 0.5rem; padding: 0.5rem 0; }
+  .brand-logo-chip { width: 126px; height: 86px; flex-basis: 126px; }
   .brand-logo-mark { width: 30px; height: 30px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .brand-feature-image, .brand-logo-intro { animation: none; }
+  .brand-logo-track { animation: none; }
+  .brand-tile-product img { animation: none; }
 }
