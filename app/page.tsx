@@ -169,7 +169,7 @@ function BrandLogo() {
 }
 
 
-function BrandExperience() {
+function BrandExperience({ onBrandVisit }: { onBrandVisit: (brandName: string) => void }) {
   const [activeBrand, setActiveBrand] = useState(0);
   const [phase, setPhase] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -187,26 +187,30 @@ function BrandExperience() {
     return () => window.clearTimeout(timer);
   }, [paused, phase]);
 
-  const chooseBrand = (index: number) => {
+  const chooseBrand = (index: number, brandName: string) => {
     setActiveBrand(index);
     setPhase(0);
-    setPaused(false);
+    setPaused(true);
+    onBrandVisit(brandName);
   };
+
+  const orderedBrands = [...brands.slice(activeBrand), ...brands.slice(0, activeBrand)];
 
   return (
     <section id="brands" className="brand-experience border-b border-neutral-200 bg-white">
       <div className="brand-showcase-window">
         <div className="brand-showcase-track">
-          {brands.map((brand, index) => {
-            const active = index === activeBrand;
+          {orderedBrands.map((brand, position) => {
+            const index = brands.findIndex((item) => item.id === brand.id);
+            const active = position === 0;
             const product = brand.products[Math.max(0, phase - 1)];
             return (
               <button
                 key={brand.id}
                 type="button"
-                onClick={() => chooseBrand(index)}
+                onClick={() => chooseBrand(index, brand.name)}
                 aria-pressed={active}
-                aria-label={`Showcase ${brand.name}`}
+                aria-label={`Visit ${brand.name}`}
                 className={`brand-showcase-card ${active ? "brand-showcase-card-active" : ""}`}
               >
                 {active && phase > 0 ? (
@@ -251,6 +255,7 @@ export default function Home() {
   const [activeCategory, setActiveCategory] = useState("Everything");
   const [search, setSearch] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
+  const [selectedBrand, setSelectedBrand] = useState<string | null>(null);
 
   const filteredProducts = useMemo(() => {
     return products.filter((product) => {
@@ -266,9 +271,10 @@ export default function Home() {
         product.seller.toLowerCase().includes(query) ||
         product.category.toLowerCase().includes(query);
 
-      return matchesCategory && matchesSearch;
+      const matchesBrand = !selectedBrand || product.seller === selectedBrand;
+      return matchesCategory && matchesSearch && matchesBrand;
     });
-  }, [activeCategory, search]);
+  }, [activeCategory, search, selectedBrand]);
 
   return (
     <main id="home" className="min-h-screen overflow-hidden bg-white text-black">
@@ -364,7 +370,10 @@ export default function Home() {
       </header>
 
       {/* BRAND LOGO CAROUSEL — DIRECTLY UNDER HEADER */}
-      <BrandExperience />
+      <BrandExperience onBrandVisit={(brandName) => {
+        setSelectedBrand(brandName);
+        window.setTimeout(() => document.getElementById("discover")?.scrollIntoView({ behavior: "smooth" }), 80);
+      }} />
 
       {/* INTRODUCTION */}
       <section className="mx-auto max-w-[1500px] px-4 pb-7 pt-9 sm:px-7 sm:pt-12 lg:px-12 lg:pt-16">
@@ -570,6 +579,7 @@ export default function Home() {
               onClick={() => {
                 setSearch("");
                 setActiveCategory("Everything");
+                setSelectedBrand(null);
               }}
               className="mt-4 text-[10px] font-bold uppercase underline underline-offset-4"
             >
