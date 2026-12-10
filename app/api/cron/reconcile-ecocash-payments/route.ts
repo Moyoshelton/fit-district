@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
-import { createAdminClient } from "../../../../../lib/supabase/admin";
+import { createAdminClient } from "../../../../lib/supabase/admin";
 import {
   classifyEcoCashOutcome,
   lookupEcoCashTransaction,
-} from "../../../../../lib/payments/ecocash";
-import { applyEcoCashOutcome } from "../../../../../lib/payments/ecocash-persistence";
+} from "../../../../lib/payments/ecocash";
+import { applyEcoCashOutcome } from "../../../../lib/payments/ecocash-persistence";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
