@@ -284,9 +284,36 @@ export default function Home() {
   const [search, setSearch] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const [selectedBrand, setSelectedBrand] = useState<string | null>(null);
+  const [liveProducts, setLiveProducts] = useState<any[]>([]);
 
+  useEffect(() => {
+    const loadLiveProducts = async () => {
+      try {
+        const { createClient } = await import("../lib/supabase/client");
+        const supabase = createClient();
+        const { data, error } = await supabase
+          .from("products")
+          .select("id,name,description,price_cents,brand_name,seller_stores!inner(name,status),product_images(image_url,is_primary,display_order),categories(name)")
+          .eq("status", "published")
+          .eq("seller_stores.status", "approved")
+          .order("created_at", { ascending: false })
+          .limit(48);
+        if (error) throw error;
+        const mapped = (data || []).map((row: any) => {
+          const store = Array.isArray(row.seller_stores) ? row.seller_stores[0] : row.seller_stores;
+          const images = [...(row.product_images || [])].sort((a: any,b: any) => Number(b.is_primary)-Number(a.is_primary) || a.display_order-b.display_order);
+          const category = Array.isArray(row.categories) ? row.categories[0] : row.categories;
+          return { id: row.id, name: row.name, seller: store?.name || row.brand_name || "LOCAL BRAND", category: category?.name || "Clothing", type: "PRODUCT", price: `${(row.price_cents / 100).toFixed(2)}`, image: images[0]?.image_url || "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=700&q=85", description: row.description };
+        });
+        setLiveProducts(mapped);
+      } catch (error) { console.error("Could not load live catalogue", error); }
+    };
+    void loadLiveProducts();
+  }, []);
+
+  const catalogProducts = liveProducts.length ? liveProducts : products;
   const filteredProducts = useMemo(() => {
-    return products.filter((product) => {
+    return catalogProducts.filter((product) => {
       const matchesCategory =
         activeCategory === "Everything" ||
         product.category === activeCategory;
@@ -302,7 +329,7 @@ export default function Home() {
       const matchesBrand = !selectedBrand || product.seller === selectedBrand;
       return matchesCategory && matchesSearch && matchesBrand;
     });
-  }, [activeCategory, search, selectedBrand]);
+  }, [activeCategory, search, selectedBrand, liveProducts]);
 
   return (
     <main id="home" className="min-h-screen overflow-hidden bg-white text-black">
@@ -342,7 +369,7 @@ export default function Home() {
               </svg>
             </a>
 
-            <a href="#account" aria-label="Account">
+            <a href="/login" aria-label="Account">
               <svg
                 viewBox="0 0 24 24"
                 className="h-5 w-5"
@@ -389,7 +416,7 @@ export default function Home() {
               <a href="#discover" onClick={() => setMenuOpen(false)}>
                 Discover
               </a>
-              <a href="#shop" onClick={() => setMenuOpen(false)}>
+              <a href="/seller" onClick={() => setMenuOpen(false)}>
                 Shop
               </a>
             </div>
@@ -562,6 +589,7 @@ export default function Home() {
           ))}
         </div>
 
+        <div className="mb-3 flex items-center justify-between"><p className="text-[9px] font-bold uppercase tracking-widest text-neutral-400">{liveProducts.length ? "LIVE FROM APPROVED STORES" : "DEMO PICKS · SAMPLE CATALOGUE"}</p><a href="/sell" className="text-[9px] font-bold uppercase tracking-widest underline">Sell with us</a></div>
         <div className="grid grid-cols-2 gap-x-3 gap-y-7 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-4">
           {filteredProducts.map((product) => (
             <article key={product.id} className="group min-w-0">
