@@ -255,7 +255,7 @@ function BrandExperience() {
     previousBrandPairs.current[brand.id] = nextPair.join(":");
     setPreviewPair(nextPair);
     setShowProducts(false);
-    const reveal = window.setTimeout(() => setShowProducts(true), 420);
+    const reveal = window.setTimeout(() => setShowProducts(true), 2000);
     return () => window.clearTimeout(reveal);
   }, [activeBrand, brand.id, brand.products.length]);
 
@@ -264,7 +264,7 @@ function BrandExperience() {
     const timer = window.setInterval(() => {
       // Progress through the directory in its natural left-to-right order.
       setActiveBrand((current) => (current + 1) % brands.length);
-    }, 6000);
+    }, 8000);
     return () => window.clearInterval(timer);
   }, [paused]);
 
