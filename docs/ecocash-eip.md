@@ -64,3 +64,44 @@ The current integration uses transaction lookup rather than `notifyUrl` callback
 - The current routes confirm the order after verified payment. Inventory reservation/consumption and seller settlement are separate workflows and must be completed before public launch.
 - Refunds require the original EcoCash reference and an authorised admin workflow. No customer-facing refund endpoint is exposed.
 - Sandbox transactions are simulated and do not move real money.
+
+
+## Transactional checkout API
+
+### Create an order from the authenticated customer's cart
+
+`POST /api/checkout`
+
+Required header: `Idempotency-Key` (16–128 URL-safe characters). Reuse the same key when retrying the same checkout request. Do not generate a new key after a timeout until the original result has been checked.
+
+Request body:
+
+```json
+{
+  "shippingAddress": {
+    "full_name": "Customer Name",
+    "phone": "+263771234567",
+    "address_line1": "Example Street",
+    "address_line2": "Optional",
+    "city": "Harare",
+    "province": "Harare",
+    "postal_code": "",
+    "country": "Zimbabwe"
+  }
+}
+```
+
+The endpoint requires a signed-in customer. It calculates prices from the database, verifies every product is published in an approved store, locks inventory rows, reserves stock, snapshots the order lines, creates seller-specific fulfilment orders, and empties the cart in one database transaction. It does not accept product prices or totals from the browser.
+
+Configure `FIT_DISTRICT_DELIVERY_FEE_CENTS` as a server-only integer in USD cents. This is a temporary fixed delivery fee; replace it with a verified delivery-zone pricing service before production if fees vary by location.
+
+### Inventory lifecycle
+
+- Checkout reserves stock for 30 minutes.
+- A verified EcoCash payment calls `finalize_paid_ecocash_order`, which atomically marks the payment succeeded, confirms the order, converts reserved stock into a sale, completes the checkout session and records a payment event.
+- `release_expired_checkout_reservations()` releases stock and cancels unpaid orders whose checkout session expired and which have no pending/processing payment.
+- The expiry function must be invoked by a trusted scheduled worker. It is not scheduled automatically by this migration. Until a scheduler is configured and monitored, expired reservations require manual reconciliation.
+
+### Migration deployment
+
+The SQL migration `supabase/migrations/20261211010000_transactional_checkout_and_inventory.sql` creates the transactional functions. They are executable only by `service_role`; the app calls them from server routes after authenticating the customer. Apply the migration to a non-production database first, run checkout/payment/expiry tests, then promote it through the reviewed migration process. Do not run it directly against production before the full test plan passes.
