@@ -436,9 +436,14 @@ begin
       perform 1 from public.inventory i where i.variant_id = v_item.variant_id for update;
 
       update public.inventory
-         set quantity_reserved = greatest(0, quantity_reserved - v_item.quantity),
+         set quantity_reserved = quantity_reserved - v_item.quantity,
              updated_at = now()
-       where variant_id = v_item.variant_id;
+       where variant_id = v_item.variant_id
+         and quantity_reserved >= v_item.quantity;
+
+      if not found then
+        raise exception 'Reserved inventory is inconsistent for variant %.', v_item.variant_id using errcode = '55000';
+      end if;
 
       insert into public.inventory_movements (
         variant_id, movement_type, quantity_change, reference, notes
@@ -466,3 +471,12 @@ $$;
 
 revoke all on function public.release_expired_checkout_reservations() from public, anon, authenticated;
 grant execute on function public.release_expired_checkout_reservations() to service_role;
+
+
+-- Supporting indexes for the payment reconciliation and order lookup paths.
+create index if not exists payments_provider_status_created_at_idx
+  on public.payments (provider, status, created_at);
+create index if not exists payment_events_payment_event_created_at_idx
+  on public.payment_events (payment_id, event_type, created_at);
+create index if not exists orders_checkout_session_id_idx
+  on public.orders (checkout_session_id);
