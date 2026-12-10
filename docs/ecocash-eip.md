@@ -37,7 +37,7 @@ Authenticated request body:
 
 The order must already exist, belong to the signed-in customer, be pending, and be denominated in USD. The server reads the amount from the order; it never trusts an amount supplied by the browser.
 
-The endpoint creates a payment row before contacting EcoCash. The EcoCash `clientCorrelator` is stored in `payments.idempotency_key`; the customer's MSISDN and reference code are stored in the `charge_requested` payment event. The EcoCash `ecocashReference` is stored in `payments.provider_reference` when returned.
+The endpoint creates a payment row before contacting EcoCash. The app's deterministic per-order attempt key is stored in `payments.idempotency_key` to prevent concurrent duplicate charges. The EcoCash `clientCorrelator`, customer MSISDN and reference code are stored in the `charge_requested` payment event. The EcoCash `ecocashReference` is stored in `payments.provider_reference` when returned.
 
 ### Verify a charge
 
