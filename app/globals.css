@@ -382,3 +382,74 @@ body {
   .brand-feature-image-frame img, .brand-feature-brand-card, .brand-feature-product-copy h3,
   .brand-feature-loading, .brand-feature-under-image { animation: none !important; transition: none !important; filter: none !important; transform: none !important; }
 }
+
+
+/* Refinement pass: slightly larger brand marks and a clearer desktop composition. */
+.brand-picker-item {
+  min-width: 136px;
+  padding: .65rem .9rem;
+  gap: .7rem;
+}
+.brand-picker-mark {
+  width: 36px;
+  height: 36px;
+  flex-basis: 36px;
+  font-size: 10px;
+}
+.brand-picker-name {
+  font-size: 9px;
+}
+@media (min-width: 701px) {
+  .brand-picker-wrap {
+    padding: 1.35rem clamp(1.5rem, 4vw, 3.5rem) 1.1rem;
+  }
+  .brand-picker-heading {
+    margin-bottom: .9rem;
+    font-size: 9px;
+  }
+  .brand-picker {
+    gap: .85rem;
+    padding-top: .45rem;
+    padding-bottom: .55rem;
+  }
+  .brand-picker-item {
+    min-width: 154px;
+    padding: .8rem 1rem;
+  }
+  .brand-picker-mark {
+    width: 42px;
+    height: 42px;
+    flex-basis: 42px;
+    font-size: 11px;
+  }
+  .brand-picker-name {
+    font-size: 10px;
+    letter-spacing: .12em;
+  }
+  .brand-feature {
+    grid-template-columns: minmax(300px, .68fr) minmax(0, 1.32fr);
+    gap: clamp(2.5rem, 6vw, 6rem);
+    padding: clamp(2.5rem, 5vw, 4.5rem) clamp(2rem, 5vw, 4.5rem);
+  }
+  .brand-feature-image-frame {
+    height: clamp(430px, 43vw, 590px);
+  }
+  .brand-feature-identity {
+    margin-bottom: 3.5rem;
+  }
+}
+@media (max-width: 700px) {
+  .brand-picker-item {
+    min-width: 112px;
+    padding: .5rem .65rem;
+  }
+  .brand-picker-mark {
+    width: 30px;
+    height: 30px;
+    flex-basis: 30px;
+    font-size: 9px;
+  }
+  .brand-picker-name {
+    font-size: 8px;
+  }
+}
