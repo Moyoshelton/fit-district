@@ -199,6 +199,74 @@ export async function lookupEcoCashTransaction(input: {
   );
 }
 
+export function classifyEcoCashRefundOutcome(
+  httpStatus: number,
+  body: Record<string, unknown>,
+): EcoCashOutcome {
+  const operationStatus = String(
+    body.transactionOperationStatus ?? body.status ?? body.statusMessage ?? "",
+  ).toLowerCase();
+  const responseCode = String(body.responseCode ?? body.statusCode ?? "").trim();
+  const refundReference =
+    typeof body.ecocashReference === "string" && body.ecocashReference.trim().length > 0;
+
+  if (operationStatus === "refunded" && responseCode === "00" && refundReference) {
+    return "succeeded";
+  }
+
+  if (httpStatus >= 500) return "pending";
+  if (httpStatus >= 400 || (responseCode !== "" && responseCode !== "00")) {
+    return "failed";
+  }
+
+  if (operationStatus.includes("fail") || operationStatus.includes("reject")) {
+    return "failed";
+  }
+
+  return "pending";
+}
+
+export async function initiateEcoCashRefund(input: {
+  clientCorrelator: string;
+  referenceCode: string;
+  endUserId: string;
+  originalEcoCashReference: string;
+  amountCents: number;
+  currency: "USD";
+}) {
+  const credentials = getEcoCashCredentials();
+  const amount = centsToAmount(input.amountCents);
+
+  const payload = {
+    clientCorrelator: input.clientCorrelator,
+    referenceCode: input.referenceCode,
+    tranType: "REF",
+    endUserId: input.endUserId,
+    originalEcocashReference: input.originalEcoCashReference,
+    paymentAmount: {
+      charginginformation: {
+        amount,
+        currency: input.currency,
+        description: `FIT DISTRICT refund ${input.referenceCode}`,
+      },
+      chargeMetaData: { channel: "WEB" },
+    },
+    merchantCode: credentials.merchantCode,
+    merchantPin: credentials.merchantPin,
+    merchantNumber: credentials.merchantNumber,
+    countryCode: "ZW",
+    terminalID: credentials.terminalId,
+    location: credentials.location,
+    superMerchantName: credentials.superMerchantName,
+    merchantName: credentials.merchantName,
+  };
+
+  return requestEcoCash("/transactions/refund/", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
 export function getEcoCashReference(body: Record<string, unknown>) {
   const reference = body.ecocashReference ?? body.transactionId;
   return typeof reference === "string" && reference.trim() ? reference.trim() : null;
