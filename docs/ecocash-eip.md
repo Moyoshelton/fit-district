@@ -105,3 +105,13 @@ Configure `FIT_DISTRICT_DELIVERY_FEE_CENTS` as a server-only integer in USD cent
 ### Migration deployment
 
 The SQL migration `supabase/migrations/20261211010000_transactional_checkout_and_inventory.sql` creates the transactional functions. They are executable only by `service_role`; the app calls them from server routes after authenticating the customer. Apply the migration to a non-production database first, run checkout/payment/expiry tests, then promote it through the reviewed migration process. Do not run it directly against production before the full test plan passes.
+
+
+## Scheduled reliability workers
+
+Two server-only maintenance endpoints are available and require `Authorization: Bearer <CRON_SECRET>`:
+
+- `GET /api/cron/reconcile-ecocash-payments` checks up to 20 pending/processing EcoCash attempts older than 60 seconds using EIP transaction lookup. Verified success atomically finalises inventory and order state.
+- `GET /api/cron/release-expired-checkouts` releases expired stock reservations for unpaid orders that have no pending/processing payment.
+
+Set a high-entropy `CRON_SECRET` in the hosting environment and invoke both endpoints from a trusted scheduler. Do not expose these endpoints to browser clients. Configure the scheduler only after the transactional migration has been applied and tested in a non-production environment. Monitor worker response codes and the returned counters; failed or unresolved payment attempts must be reconciled rather than charged again.
