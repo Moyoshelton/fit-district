@@ -11,7 +11,7 @@ const brands = [
     description: "Everyday pieces. Different energy.",
     products: [
       { name: "Essential Tee", price: "$25", image: "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=1000&q=85" },
-      { name: "Street Sneakers", price: "$65", image: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=1000&q=85" },
+      { name: "Street Sneakers", price: "$65", image: "https://images.unsplash.com/photo-1522897355400-c4fdec73d979?auto=format&fit=crop&fm=jpg&q=85&w=1200" },
       { name: "Everyday Bag", price: "$32", image: "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=1000&q=85" },
       { name: "Relaxed Streetwear", price: "$42", image: "https://images.unsplash.com/photo-1523398002811-999ca8dec234?w=1000&q=85" },
       { name: "Weekend Fit", price: "$48", image: "https://images.unsplash.com/photo-1483985988355-763728e1935b?w=1000&q=85" },
@@ -24,8 +24,8 @@ const brands = [
     initials: "B2",
     description: "New looks. No rules.",
     products: [
-      { name: "Classic Sneakers", price: "$65", image: "https://images.unsplash.com/photo-1495555961986-6d4c1ecb7be3?w=1000&q=85" },
-      { name: "Minimal Tee", price: "$28", image: "https://images.unsplash.com/photo-1583743814966-8936f37f4678?w=1000&q=85" },
+      { name: "Classic Sneakers", price: "$65", image: "https://images.unsplash.com/photo-1771919383240-d0a30993fc38?auto=format&fit=crop&fm=jpg&q=85&w=1200" },
+      { name: "Minimal Tee", price: "$28", image: "https://images.unsplash.com/photo-1698961854563-ba2ad6e17dc5?auto=format&fit=crop&fm=jpg&q=85&w=1200" },
       { name: "Crossbody Bag", price: "$38", image: "https://images.unsplash.com/photo-1548036328-c9fa89d128fa?w=1000&q=85" },
       { name: "Casual Outfit", price: "$45", image: "https://images.unsplash.com/photo-1529139574466-a303027c1d8b?w=1000&q=85" },
       { name: "Graphic Streetwear", price: "$34", image: "https://images.unsplash.com/photo-1551028719-00167b16eac5?w=1000&q=85" },
