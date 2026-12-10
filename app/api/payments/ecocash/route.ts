@@ -110,18 +110,6 @@ export async function POST(request: Request) {
   }
 
   const previous = previousPayments?.[0];
-  const oneHourAgo = Date.now() - 60 * 60 * 1000;
-  const recentAttempts = (previousPayments ?? []).filter(
-    (attempt) => new Date(attempt.created_at).getTime() >= oneHourAgo,
-  ).length;
-
-  if (recentAttempts >= 5) {
-    return NextResponse.json(
-      { error: "Too many payment attempts for this order. Please wait before trying again." },
-      { status: 429 },
-    );
-  }
-
   if (previous?.status === "succeeded") {
     return NextResponse.json({
       status: "succeeded",
@@ -132,6 +120,18 @@ export async function POST(request: Request) {
     return NextResponse.json(
       { status: previous.status, message: "A payment attempt is already in progress. Verify its status before retrying." },
       { status: 202 },
+    );
+  }
+
+  const oneHourAgo = Date.now() - 60 * 60 * 1000;
+  const recentAttempts = (previousPayments ?? []).filter(
+    (attempt) => new Date(attempt.created_at).getTime() >= oneHourAgo,
+  ).length;
+
+  if (recentAttempts >= 5) {
+    return NextResponse.json(
+      { error: "Too many payment attempts for this order. Please wait before trying again." },
+      { status: 429 },
     );
   }
 
