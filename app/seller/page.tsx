@@ -86,8 +86,8 @@ export default function SellerPage() {
 
   async function publish(id:string) {
     if(!store) return;
-    const {error}=await supabase.from("products").update({status:"published"}).eq("id",id).eq("store_id",store.id);
-    setMessage(error ? error.message : "Product published.");
+    const {error}=await supabase.from("products").update({status:"pending"}).eq("id",id).eq("store_id",store.id);
+    setMessage(error ? error.message : "Product submitted for review. It will appear publicly after approval.");
     await loadProducts(store.id);
   }
 
@@ -114,7 +114,7 @@ export default function SellerPage() {
         <button disabled={busy||store.status!=="approved"} className="w-full bg-black p-4 text-[9px] font-bold uppercase tracking-widest text-white disabled:opacity-40">{busy?"Saving...":"Save product draft"}</button>
         {message&&<p role="status" className="text-xs text-neutral-600">{message}</p>}
       </form>
-      <div className="border border-neutral-200 bg-white p-5"><h2 className="text-sm font-black uppercase">Your catalogue ({items.length})</h2><div className="mt-4 space-y-3">{items.map(item=><div key={item.id} className="flex items-center gap-3 border-b border-neutral-100 pb-3"><div className="h-16 w-14 overflow-hidden bg-neutral-100">{item.product_images?.[0]?.image_url&&<img src={item.product_images[0].image_url} alt="" className="h-full w-full object-cover"/>}</div><div className="min-w-0 flex-1"><p className="truncate text-xs font-bold">{item.name}</p><p className="mt-1 text-[9px] uppercase text-neutral-500">${(item.price_cents/100).toFixed(2)} · {item.status}</p></div>{item.status==="draft"&&store.status==="approved"&&<button onClick={()=>publish(item.id)} className="text-[8px] font-bold uppercase underline">Publish</button>}</div>)}</div></div>
+      <div className="border border-neutral-200 bg-white p-5"><h2 className="text-sm font-black uppercase">Your catalogue ({items.length})</h2><div className="mt-4 space-y-3">{items.map(item=><div key={item.id} className="flex items-center gap-3 border-b border-neutral-100 pb-3"><div className="h-16 w-14 overflow-hidden bg-neutral-100">{item.product_images?.[0]?.image_url&&<img src={item.product_images[0].image_url} alt="" className="h-full w-full object-cover"/>}</div><div className="min-w-0 flex-1"><p className="truncate text-xs font-bold">{item.name}</p><p className="mt-1 text-[9px] uppercase text-neutral-500">${(item.price_cents/100).toFixed(2)} · {item.status}</p></div>{item.status==="draft"&&store.status==="approved"&&<button onClick={()=>publish(item.id)} className="text-[8px] font-bold uppercase underline">Submit for review</button>}</div>)}</div></div>
     </div></>}
   </div></main>;
 }
