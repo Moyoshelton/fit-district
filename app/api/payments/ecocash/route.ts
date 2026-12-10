@@ -63,10 +63,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Order not found." }, { status: 404 });
   }
 
-  if (order.status === "confirmed") {
-    return NextResponse.json({ status: "succeeded", message: "This order is already paid." });
-  }
-  if (order.status !== "pending") {
+  if (!["pending", "confirmed"].includes(order.status)) {
     return NextResponse.json({ error: "This order is not payable." }, { status: 409 });
   }
 
@@ -74,24 +71,26 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "This order has no active checkout session." }, { status: 409 });
   }
 
-  const { data: checkoutSession, error: checkoutSessionError } = await admin
-    .from("checkout_sessions")
-    .select("status, expires_at")
-    .eq("id", order.checkout_session_id)
-    .eq("user_id", user.id)
-    .maybeSingle();
+  if (order.status === "pending") {
+    const { data: checkoutSession, error: checkoutSessionError } = await admin
+      .from("checkout_sessions")
+      .select("status, expires_at")
+      .eq("id", order.checkout_session_id)
+      .eq("user_id", user.id)
+      .maybeSingle();
 
-  if (
-    checkoutSessionError ||
-    !checkoutSession ||
-    checkoutSession.status !== "pending" ||
-    !checkoutSession.expires_at ||
-    new Date(checkoutSession.expires_at).getTime() <= Date.now()
-  ) {
-    return NextResponse.json(
-      { error: "This checkout session has expired. Please create a new order." },
-      { status: 409 },
-    );
+    if (
+      checkoutSessionError ||
+      !checkoutSession ||
+      checkoutSession.status !== "pending" ||
+      !checkoutSession.expires_at ||
+      new Date(checkoutSession.expires_at).getTime() <= Date.now()
+    ) {
+      return NextResponse.json(
+        { error: "This checkout session has expired. Please create a new order." },
+        { status: 409 },
+      );
+    }
   }
   if (order.currency !== "USD" || !Number.isSafeInteger(order.total_cents) || order.total_cents <= 0) {
     return NextResponse.json({ error: "This order has an unsupported payment amount or currency." }, { status: 400 });
@@ -115,6 +114,9 @@ export async function POST(request: Request) {
       status: "succeeded",
       ecoCashReference: previous.provider_reference,
     });
+  }
+  if (order.status !== "pending") {
+    return NextResponse.json({ error: "This order is already closed and has no successful EcoCash payment." }, { status: 409 });
   }
   if (previous && ["pending", "processing"].includes(previous.status)) {
     return NextResponse.json(
