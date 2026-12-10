@@ -35,6 +35,9 @@ export function getEcoCashCredentials(): EcoCashCredentials {
     throw new Error("EcoCash EIP must use an HTTPS base URL.");
   }
 
+  const isSandbox =
+    parsedBaseUrl.hostname === "developers.ecocash.co.zw" &&
+    parsedBaseUrl.pathname.startsWith("/sandbox/");
   const username = requiredEnv("ECOCASH_EIP_USERNAME");
   const password = requiredEnv("ECOCASH_EIP_PASSWORD");
 
@@ -44,17 +47,17 @@ export function getEcoCashCredentials(): EcoCashCredentials {
     merchantCode: requiredEnv("ECOCASH_EIP_MERCHANT_CODE"),
     merchantPin: requiredEnv("ECOCASH_EIP_MERCHANT_PIN"),
     merchantNumber: requiredEnv("ECOCASH_EIP_MERCHANT_NUMBER"),
-    terminalId: requiredEnv("ECOCASH_EIP_TERMINAL_ID"),
-    location: requiredEnv("ECOCASH_EIP_LOCATION"),
-    superMerchantName: requiredEnv("ECOCASH_EIP_SUPER_MERCHANT_NAME"),
-    merchantName: requiredEnv("ECOCASH_EIP_MERCHANT_NAME"),
+    terminalId: process.env.ECOCASH_EIP_TERMINAL_ID?.trim() || (isSandbox ? "UAT00003" : requiredEnv("ECOCASH_EIP_TERMINAL_ID")),
+    location: process.env.ECOCASH_EIP_LOCATION?.trim() || (isSandbox ? "Harare" : requiredEnv("ECOCASH_EIP_LOCATION")),
+    superMerchantName: process.env.ECOCASH_EIP_SUPER_MERCHANT_NAME?.trim() || (isSandbox ? "ECOCASH" : requiredEnv("ECOCASH_EIP_SUPER_MERCHANT_NAME")),
+    merchantName: process.env.ECOCASH_EIP_MERCHANT_NAME?.trim() || (isSandbox ? "UAT STORE 3" : requiredEnv("ECOCASH_EIP_MERCHANT_NAME")),
   };
 }
 
 export function normalizeEcoCashNumber(value: string) {
   const digits = value.replace(/[^0-9]/g, "");
 
-  if (/^2637\d{8}$/.test(digits)) return digits;
+  if (/^2637\d{8}$/.test(digits)) return digits.slice(3);
   if (/^07\d{8}$/.test(digits)) return digits.slice(1);
   if (/^7\d{8}$/.test(digits)) return digits;
 
@@ -65,7 +68,7 @@ export function centsToAmount(cents: number) {
   if (!Number.isSafeInteger(cents) || cents <= 0) {
     throw new Error("Payment amount must be a positive whole number of cents.");
   }
-  return (cents / 100).toFixed(2);
+  return Number((cents / 100).toFixed(2));
 }
 
 export function classifyEcoCashOutcome(
@@ -158,8 +161,6 @@ export async function initiateEcoCashCharge(input: {
     referenceCode: input.referenceCode,
     tranType: "MER",
     endUserId: input.endUserId,
-    remarks: `FIT DISTRICT order ${input.referenceCode}`,
-    transactionOperationStatus: "Charged",
     paymentAmount: {
       charginginformation: {
         amount,
