@@ -22,6 +22,7 @@ declare
   v_order_number text;
   v_item record;
   v_store record;
+  v_seller_order_id uuid;
   v_subtotal bigint := 0;
   v_total bigint;
   v_item_total bigint;
@@ -230,21 +231,16 @@ begin
       'FD-SO-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 10)),
       'pending', v_store.seller_subtotal
     )
-    returning id into v_cart_id;
+    returning id into v_seller_order_id;
 
     insert into public.seller_order_items (seller_order_id, order_item_id)
-    select v_cart_id, oi.id
+    select v_seller_order_id, oi.id
       from public.order_items oi
      where oi.order_id = v_order_id
        and oi.store_id = v_store.store_id;
   end loop;
 
   delete from public.cart_items where cart_id = v_cart_id;
-  -- v_cart_id is reused above for seller_order id, so clear the actual cart by user.
-  delete from public.cart_items ci
-   using public.carts c
-   where ci.cart_id = c.id
-     and c.user_id = p_user_id;
 
   return jsonb_build_object(
     'order_id', v_order_id,
