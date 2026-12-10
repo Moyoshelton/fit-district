@@ -8,8 +8,6 @@ import {
 } from "../../../../../lib/payments/ecocash";
 import { applyEcoCashOutcome } from "../../../../../lib/payments/ecocash-persistence";
 
-export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
 
 type VerifyBody = {
   orderId?: unknown;
