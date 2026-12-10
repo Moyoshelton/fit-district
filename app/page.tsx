@@ -264,7 +264,7 @@ function BrandExperience() {
     const timer = window.setInterval(() => {
       // Progress through the directory in its natural left-to-right order.
       setActiveBrand((current) => (current + 1) % brands.length);
-    }, 8000);
+    }, 10000);
     return () => window.clearInterval(timer);
   }, [paused]);
 
@@ -272,7 +272,7 @@ function BrandExperience() {
     if (paused || !showProducts) return;
     const timer = window.setInterval(() => {
       setActiveProduct((current) => (current + 1) % 2);
-    }, 3000);
+    }, 4000);
     return () => window.clearInterval(timer);
   }, [activeBrand, paused, showProducts, brand.products.length]);
 
