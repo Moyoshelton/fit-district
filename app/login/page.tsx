@@ -27,7 +27,8 @@ export default function LoginPage() {
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
-        window.location.href = "/seller";
+        const nextPath = new URLSearchParams(window.location.search).get("next") || "/";
+        window.location.href = nextPath.startsWith("/") ? nextPath : "/";
       }
     } catch (error) { setMessage(error instanceof Error ? error.message : "Something went wrong."); }
     finally { setBusy(false); }
