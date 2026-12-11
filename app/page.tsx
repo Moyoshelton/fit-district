@@ -196,7 +196,7 @@ function CampaignCard({ campaign, featured = false }: { campaign: any; featured?
       {campaign.image_url && <img src={campaign.image_url} alt="" className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105" loading="lazy" />}
       {campaign.image_url && <div className="absolute inset-0 bg-black/45" />}
       <div className={`relative z-10 flex w-full flex-col justify-between p-5 sm:p-8 ${campaign.image_url ? "text-white" : ""}`}>
-        <span className="text-[8px] font-bold uppercase tracking-[0.17em]">{String(campaign.campaign_type || "campaign").replaceAll("_", " ")}</span>
+        <span className="text-[8px] font-bold uppercase tracking-[0.17em]">{String(campaign.campaign_type || "campaign").replace(/_/g, " ")}</span>
         <div>
           {storeName && <p className="mb-2 text-[9px] font-bold uppercase tracking-widest opacity-70">{storeName}</p>}
           <h3 className={`max-w-xl font-black uppercase leading-[0.9] tracking-[-0.06em] ${featured ? "text-4xl sm:text-6xl" : "text-2xl sm:text-3xl"}`}>{campaign.title}</h3>
