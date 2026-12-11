@@ -3,163 +3,6 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 
-const brands = [
-  {
-    id: "brand-one",
-    name: "BRAND ONE",
-    initials: "B1",
-    description: "Everyday pieces. Different energy.",
-    products: [
-      { name: "Essential Tee", price: "$25", image: "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=1000&q=85" },
-      { name: "Street Sneakers", price: "$65", image: "https://images.unsplash.com/photo-1522897355400-c4fdec73d979?auto=format&fit=crop&fm=jpg&q=85&w=1200" },
-      { name: "Everyday Bag", price: "$32", image: "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=1000&q=85" },
-      { name: "Relaxed Streetwear", price: "$42", image: "https://images.unsplash.com/photo-1523398002811-999ca8dec234?w=1000&q=85" },
-      { name: "Weekend Fit", price: "$48", image: "https://images.unsplash.com/photo-1483985988355-763728e1935b?w=1000&q=85" },
-      { name: "Everyday Layers", price: "$36", image: "https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?w=1000&q=85" },
-    ],
-  },
-  {
-    id: "brand-two",
-    name: "BRAND TWO",
-    initials: "B2",
-    description: "New looks. No rules.",
-    products: [
-      { name: "Classic Sneakers", price: "$65", image: "https://images.unsplash.com/photo-1771919383240-d0a30993fc38?auto=format&fit=crop&fm=jpg&q=85&w=1200" },
-      { name: "Minimal Tee", price: "$28", image: "https://images.unsplash.com/photo-1698961854563-ba2ad6e17dc5?auto=format&fit=crop&fm=jpg&q=85&w=1200" },
-      { name: "Crossbody Bag", price: "$38", image: "https://images.unsplash.com/photo-1548036328-c9fa89d128fa?w=1000&q=85" },
-      { name: "Casual Outfit", price: "$45", image: "https://images.unsplash.com/photo-1529139574466-a303027c1d8b?w=1000&q=85" },
-      { name: "Graphic Streetwear", price: "$34", image: "https://images.unsplash.com/photo-1551028719-00167b16eac5?w=1000&q=85" },
-      { name: "Daily Essentials", price: "$30", image: "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=1000&q=85" },
-    ],
-  },
-  {
-    id: "brand-three",
-    name: "BRAND THREE",
-    initials: "B3",
-    description: "Made to stand apart.",
-    products: [
-      { name: "Streetwear Collection", price: "$38", image: "https://images.unsplash.com/photo-1523398002811-999ca8dec234?w=1000&q=85" },
-      { name: "Everyday Trainers", price: "$58", image: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=1000&q=85" },
-      { name: "Essential Accessories", price: "$22", image: "https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?w=1000&q=85" },
-      { name: "Modern Layers", price: "$44", image: "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=1000&q=85" },
-      { name: "Weekend Street Fit", price: "$52", image: "https://images.unsplash.com/photo-1509631179647-0177331693ae?w=1000&q=85" },
-      { name: "Statement Look", price: "$40", image: "https://images.unsplash.com/photo-1485230895905-ec40ba36b9bc?w=1000&q=85" },
-    ],
-  },
-  {
-    id: "brand-four",
-    name: "BRAND FOUR",
-    initials: "B4",
-    description: "Your next favourite fit.",
-    products: [
-      { name: "Daily Essentials", price: "$30", image: "https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?w=1000&q=85" },
-      { name: "Classic Footwear", price: "$55", image: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=1000&q=85" },
-      { name: "Carry All", price: "$35", image: "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=1000&q=85" },
-      { name: "Urban Collection", price: "$46", image: "https://images.unsplash.com/photo-1529139574466-a303027c1d8b?w=1000&q=85" },
-      { name: "Fresh Fit", price: "$39", image: "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=1000&q=85" },
-      { name: "Layered Look", price: "$43", image: "https://images.unsplash.com/photo-1483985988355-763728e1935b?w=1000&q=85" },
-    ],
-  },
-];
-
-const campaigns = [
-  {
-    label: "FEATURED BRAND",
-    name: "BRAND ONE",
-    headline: "YOUR STYLE.\nYOUR RULES.",
-    sub: "Discover the latest collection.",
-    theme: "bg-black text-white",
-    decoration: "01",
-  },
-  {
-    label: "NEW COLLECTION",
-    name: "BRAND TWO",
-    headline: "FRESH FITS.\nNEW ENERGY.",
-    sub: "Explore what's new.",
-    theme: "bg-neutral-100 text-black",
-    decoration: "02",
-  },
-  {
-    label: "BRAND SPOTLIGHT",
-    name: "BRAND THREE",
-    headline: "STAND OUT.\nBE YOURSELF.",
-    sub: "Meet the independent brands.",
-    theme: "bg-neutral-800 text-white",
-    decoration: "03",
-  },
-];
-
-const products = [
-  {
-    id: 1,
-    name: "Everyday Essentials",
-    seller: "BRAND ONE",
-    category: "Clothing",
-    type: "PRODUCT",
-    price: "$25.00",
-    image:
-      "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=700&q=85",
-  },
-  {
-    id: 2,
-    name: "The Weekend Look",
-    seller: "CREATOR COLLECTION",
-    category: "Outfits",
-    type: "OUTFIT",
-    price: "VIEW LOOK",
-    image:
-      "https://images.unsplash.com/photo-1523381210434-271e8be1f52b?w=700&q=85",
-  },
-  {
-    id: 3,
-    name: "Everyday Sneakers",
-    seller: "BRAND TWO",
-    category: "Shoes",
-    type: "PRODUCT",
-    price: "$65.00",
-    image:
-      "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=700&q=85",
-  },
-  {
-    id: 4,
-    name: "The Essential Bag",
-    seller: "BRAND THREE",
-    category: "Accessories",
-    type: "PRODUCT",
-    price: "$32.00",
-    image:
-      "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=700&q=85",
-  },
-  {
-    id: 5,
-    name: "Casual Collection",
-    seller: "CREATOR COLLECTION",
-    category: "Outfits",
-    type: "OUTFIT",
-    price: "VIEW LOOK",
-    image:
-      "https://images.unsplash.com/photo-1483985988355-763728e1935b?w=700&q=85",
-  },
-  {
-    id: 6,
-    name: "Classic Streetwear",
-    seller: "BRAND FOUR",
-    category: "Clothing",
-    type: "PRODUCT",
-    price: "$38.00",
-    image:
-      "https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?w=700&q=85",
-  },
-];
-
-const categories = [
-  "Everything",
-  "Outfits",
-  "Clothing",
-  "Shoes",
-  "Accessories",
-];
-
 function BrandLogo() {
   return (
     <a
@@ -190,44 +33,102 @@ function shuffleProducts<T,>(items: T[]) {
   return shuffled;
 }
 
-function BrandExperience() {
+function pickBrandPreviewPair(brandId: string, itemCount: number, decks: { current: Record<string, number[]> }) {
+  if (itemCount < 2) return [0, 0];
+  let deck = decks.current[brandId] || [];
+  if (deck.length < 2) {
+    deck = Array.from({ length: itemCount }, (_, index) => index);
+    for (let i = deck.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [deck[i], deck[j]] = [deck[j], deck[i]];
+    }
+  }
+  const pair = deck.slice(0, 2);
+  decks.current[brandId] = deck.slice(2);
+  return pair;
+}
+
+function BrandExperience({ brands }: { brands: any[] }) {
   const [activeBrand, setActiveBrand] = useState(0);
   const [activeProduct, setActiveProduct] = useState(0);
+  const [previewPair, setPreviewPair] = useState<number[]>([0]);
+  const rotationDecks = useRef<Record<string, number[]>>({});
+  const previousBrandPairs = useRef<Record<string, string>>({});
   const [userPaused, setUserPaused] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
-  const paused = userPaused || isHovered;
+  const [pageVisible, setPageVisible] = useState(true);
+  const paused = userPaused || isHovered || !pageVisible;
   const [showProducts, setShowProducts] = useState(false);
   const pickerRef = useRef<HTMLDivElement>(null);
   const brand = brands[activeBrand];
-  const product = brand.products[activeProduct];
+  const productCount = brand ? Math.min(2, brand.products.length) : 0;
+  const product = brand?.products[previewPair[activeProduct] ?? 0];
 
   useEffect(() => {
-    const active = pickerRef.current?.querySelector<HTMLElement>("[aria-selected='true']");
-    active?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
-  }, [activeBrand]);
+    const updateVisibility = () => setPageVisible(document.visibilityState === "visible");
+    updateVisibility();
+    document.addEventListener("visibilitychange", updateVisibility);
+    return () => document.removeEventListener("visibilitychange", updateVisibility);
+  }, []);
 
   useEffect(() => {
+    const picker = pickerRef.current;
+    if (!picker || !brand) return;
+    const active = picker.querySelector<HTMLElement>("[aria-selected='true']");
+    if (!active) return;
+    const pickerRect = picker.getBoundingClientRect();
+    const activeRect = active.getBoundingClientRect();
+    const activeLeftInStrip = picker.scrollLeft + activeRect.left - pickerRect.left;
+    const targetLeft = activeLeftInStrip - (picker.clientWidth - active.offsetWidth) / 2;
+    picker.scrollTo({ left: Math.max(0, targetLeft), behavior: "smooth" });
+  }, [activeBrand, brand?.id]);
+
+  useEffect(() => {
+    if (!brand || brand.products.length === 0) {
+      setShowProducts(false);
+      return;
+    }
     setActiveProduct(0);
+    const nextPair = pickBrandPreviewPair(brand.id, brand.products.length, rotationDecks);
+    const key = nextPair.join(":");
+    const previous = previousBrandPairs.current[brand.id];
+    if (key === previous && brand.products.length > 2) {
+      rotationDecks.current[brand.id] = [];
+      const reshuffled = pickBrandPreviewPair(brand.id, brand.products.length, rotationDecks);
+      nextPair.splice(0, nextPair.length, ...reshuffled);
+    }
+    previousBrandPairs.current[brand.id] = nextPair.join(":");
+    setPreviewPair(nextPair);
     setShowProducts(false);
-    const reveal = window.setTimeout(() => setShowProducts(true), 950);
+    const reveal = window.setTimeout(() => setShowProducts(true), 3000);
     return () => window.clearTimeout(reveal);
-  }, [activeBrand]);
+  }, [activeBrand, brand?.id, brand?.products?.length]);
 
   useEffect(() => {
-    if (paused) return;
-    const timer = window.setInterval(() => {
+    if (paused || !brand || brands.length < 2) return;
+    const cycleDuration = 3000 + productCount * 6000;
+    const timer = window.setTimeout(() => {
       setActiveBrand((current) => (current + 1) % brands.length);
-    }, 8500);
-    return () => window.clearInterval(timer);
-  }, [paused]);
+    }, cycleDuration);
+    return () => window.clearTimeout(timer);
+  }, [activeBrand, brands.length, brand?.id, productCount, paused]);
 
   useEffect(() => {
-    if (paused || !showProducts) return;
+    if (paused || !showProducts || productCount < 2) return;
     const timer = window.setInterval(() => {
-      setActiveProduct((current) => (current + 1) % brand.products.length);
-    }, 4200);
+      setActiveProduct((current) => (current + 1) % productCount);
+    }, 6000);
     return () => window.clearInterval(timer);
-  }, [activeBrand, paused, showProducts, brand.products.length]);
+  }, [activeBrand, paused, showProducts, productCount]);
+
+  useEffect(() => {
+    if (!showProducts || !brand || productCount < 2) return;
+    const next = brand.products[previewPair[(activeProduct + 1) % productCount] ?? 0];
+    if (!next?.image) return;
+    const preloadImage = new window.Image();
+    preloadImage.decoding = "async";
+    preloadImage.src = next.image;
+  }, [activeBrand, activeProduct, brand, previewPair, productCount, showProducts]);
 
   const chooseBrand = (index: number) => {
     setActiveBrand(index);
@@ -235,68 +136,76 @@ function BrandExperience() {
   };
 
   const changeProduct = (direction: number) => {
-    setActiveProduct((current) => (current + direction + brand.products.length) % brand.products.length);
+    if (productCount < 2) return;
+    setActiveProduct((current) => (current + direction + productCount) % productCount);
   };
+
+  if (!brand || brands.length === 0) return null;
 
   return (
     <section id="brands" className="brand-experience bg-white" onMouseEnter={() => setIsHovered(true)} onMouseLeave={() => setIsHovered(false)}>
       <div className="brand-picker-wrap">
-        <div className="brand-picker-heading">
-          <span>THE DISTRICT DIRECTORY</span>
-          <span>MEET THE BRANDS</span>
-        </div>
+        <div className="brand-picker-heading"><span>THE DISTRICT DIRECTORY</span><span>MEET THE BRANDS</span></div>
         <div className="brand-picker" ref={pickerRef} role="tablist" aria-label="Choose a brand">
           {brands.map((item, index) => (
-            <button
-              key={item.id}
-              type="button"
-              role="tab"
-              aria-selected={activeBrand === index}
-              onClick={() => chooseBrand(index)}
-              className={`brand-picker-item ${activeBrand === index ? "is-active" : ""}`}
-            >
-              <span className="brand-picker-mark">{item.initials}</span>
+            <button key={item.id} type="button" role="tab" aria-selected={activeBrand === index} onClick={() => chooseBrand(index)} className={`brand-picker-item ${activeBrand === index ? "is-active" : ""}`}>
+              {item.logoUrl ? <img src={item.logoUrl} alt="" className="brand-picker-mark brand-picker-logo" loading="lazy" /> : <span className="brand-picker-mark">{item.initials}</span>}
               <span className="brand-picker-name">{item.name}</span>
             </button>
           ))}
         </div>
       </div>
-
       <div className={`brand-feature ${showProducts ? "is-revealed" : "is-intro"}`}>
         <div className="brand-feature-copy">
           <p className="brand-feature-eyebrow">BRAND SPOTLIGHT · {String(activeBrand + 1).padStart(2, "0")}</p>
-          <div className="brand-feature-identity">
-            <span className="brand-feature-monogram">{brand.initials}</span>
-            <div>
-              <h2>{brand.name}</h2>
-              <p>{brand.description}</p>
-            </div>
+          <div key={brand.id} className="brand-feature-identity">
+            {brand.logoUrl ? <img src={brand.logoUrl} alt={brand.name} className="brand-feature-monogram brand-feature-logo" /> : <span className="brand-feature-monogram">{brand.initials}</span>}
+            <div><h2>{brand.name}</h2>{brand.description && <p>{brand.description}</p>}</div>
           </div>
           <div className="brand-feature-product-copy" aria-live="polite">
             <span>IN THE SPOTLIGHT</span>
-            {showProducts ? <><h3 key={product.name}>{product.name}</h3><strong>{product.price}</strong></> : <p className="brand-feature-loading">THE BRAND. THE IDENTITY. THE COLLECTION.</p>}
+            {showProducts && product ? <><h3 key={`${brand.id}-${product.id}`}>{product.name}</h3><strong>{product.price}</strong></> : <p className="brand-feature-loading">THE BRAND. THE IDENTITY. THE COLLECTION.</p>}
           </div>
           <div className="brand-feature-controls">
-            <button type="button" onClick={() => changeProduct(-1)} aria-label="Previous product" disabled={!showProducts}>←</button>
-            <div className="brand-feature-dots" aria-label={`Product ${activeProduct + 1} of ${brand.products.length}`}>
-              {brand.products.map((item, index) => (
-                <button key={item.name} type="button" onClick={() => setActiveProduct(index)} aria-label={`Show ${item.name}`} aria-current={activeProduct === index ? "true" : undefined} className={activeProduct === index ? "is-active" : ""} disabled={!showProducts} />
-              ))}
-            </div>
-            <button type="button" onClick={() => changeProduct(1)} aria-label="Next product" disabled={!showProducts}>→</button>
+            <button type="button" onClick={() => changeProduct(-1)} aria-label="Previous product" disabled={!showProducts || productCount < 2}>←</button>
+            {productCount > 1 && <div className="brand-feature-dots" aria-label={`Preview image ${activeProduct + 1} of ${productCount}`}>
+              {previewPair.map((productIndex, index) => <button key={brand.products[productIndex]?.id ?? index} type="button" onClick={() => setActiveProduct(index)} aria-label={`Show ${brand.products[productIndex]?.name ?? "product"}`} aria-current={activeProduct === index ? "true" : undefined} className={activeProduct === index ? "is-active" : ""} disabled={!showProducts} />)}
+            </div>}
+            <button type="button" onClick={() => changeProduct(1)} aria-label="Next product" disabled={!showProducts || productCount < 2}>→</button>
             <button type="button" className="brand-feature-play" onClick={() => setUserPaused((value) => !value)}>{paused ? "PLAY" : "PAUSE"}</button>
           </div>
-          <p className="brand-feature-count">{String(activeProduct + 1).padStart(2, "0")} / {String(brand.products.length).padStart(2, "0")}</p>
+          <p className="brand-feature-count">{productCount ? `${String(activeProduct + 1).padStart(2, "0")} / ${String(productCount).padStart(2, "0")}` : "NO PRODUCTS"}</p>
         </div>
         <div className="brand-feature-visual">
           <div className="brand-feature-image-frame">
-            {showProducts ? <img key={product.image} src={product.image} alt={product.name} /> : <div className="brand-feature-brand-card"><span>{brand.initials}</span><strong>{brand.name}</strong><small>{brand.description}</small></div>}
-            {showProducts && <><span className="brand-feature-image-label">THE LATEST FROM {brand.name}</span><span className="brand-feature-image-index">{String(activeProduct + 1).padStart(2, "0")}</span></>}
+            {showProducts && product ? (product.image ? <img key={product.image} src={product.image} alt={product.name} decoding="async" fetchPriority="high" /> : <div className="brand-feature-brand-card"><strong>{product.name}</strong><small>Product image not provided</small></div>) : <div key={brand.id} className="brand-feature-brand-card">{brand.logoUrl ? <img src={brand.logoUrl} alt={brand.name} /> : <span>{brand.initials}</span>}<strong>{brand.name}</strong>{brand.description && <small>{brand.description}</small>}</div>}
+            {showProducts && product && <><span className="brand-feature-image-label">THE LATEST FROM {brand.name}</span><span className="brand-feature-image-index">{String(activeProduct + 1).padStart(2, "0")}</span></>}
           </div>
-          {showProducts && <div className="brand-feature-under-image"><span>{product.name}</span><span>{product.price}</span></div>}
+          {showProducts && product && <div className="brand-feature-under-image"><span>{product.name}</span><span>{product.price}</span></div>}
         </div>
       </div>
     </section>
+  );
+}
+
+function CampaignCard({ campaign, featured = false }: { campaign: any; featured?: boolean }) {
+  const href = campaign.destination_url || "#brands";
+  const storeName = campaign.store?.name;
+  return (
+    <a href={href} className={`group relative flex min-h-[220px] overflow-hidden ${featured ? "min-h-[330px] bg-black text-white sm:min-h-[440px] md:min-h-[520px]" : "bg-neutral-100 text-black sm:min-h-[250px]"}`}>
+      {campaign.image_url && <img src={campaign.image_url} alt="" className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105" loading="lazy" />}
+      {campaign.image_url && <div className="absolute inset-0 bg-black/45" />}
+      <div className={`relative z-10 flex w-full flex-col justify-between p-5 sm:p-8 ${campaign.image_url ? "text-white" : ""}`}>
+        <span className="text-[8px] font-bold uppercase tracking-[0.17em]">{String(campaign.campaign_type || "campaign").replace(/_/g, " ")}</span>
+        <div>
+          {storeName && <p className="mb-2 text-[9px] font-bold uppercase tracking-widest opacity-70">{storeName}</p>}
+          <h3 className={`max-w-xl font-black uppercase leading-[0.9] tracking-[-0.06em] ${featured ? "text-4xl sm:text-6xl" : "text-2xl sm:text-3xl"}`}>{campaign.title}</h3>
+          {campaign.subtitle && <p className="mt-3 max-w-md text-xs opacity-75">{campaign.subtitle}</p>}
+          {campaign.description && featured && <p className="mt-2 max-w-md text-xs opacity-75">{campaign.description}</p>}
+          <span className="mt-5 inline-flex border-b border-current pb-2 text-[9px] font-bold uppercase tracking-[0.17em]">Explore campaign <span className="ml-4 text-base">→</span></span>
+        </div>
+      </div>
+    </a>
   );
 }
 
@@ -306,6 +215,10 @@ export default function Home() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [selectedBrand, setSelectedBrand] = useState<string | null>(null);
   const [liveProducts, setLiveProducts] = useState<any[]>([]);
+  const [liveBrands, setLiveBrands] = useState<any[]>([]);
+  const [liveCampaigns, setLiveCampaigns] = useState<any[]>([]);
+  const [liveOutfits, setLiveOutfits] = useState<any[]>([]);
+  const [liveCategories, setLiveCategories] = useState<string[]>([]);
   const [bag, setBag] = useState<any[]>([]);
 
   useEffect(() => {
@@ -330,31 +243,70 @@ export default function Home() {
   const bagCount = bag.reduce((sum, item) => sum + item.quantity, 0);
 
   useEffect(() => {
-    const loadLiveProducts = async () => {
+    let cancelled = false;
+    const loadMarketplaceContent = async () => {
       try {
         const { createClient } = await import("../lib/supabase/client");
         const supabase = createClient();
-        const { data, error } = await supabase
-          .from("products")
-          .select("id,name,description,price_cents,brand_name,seller_stores!inner(name,status),product_images(image_url,is_primary,display_order),categories(name)")
-          .eq("status", "published")
-          .eq("seller_stores.status", "approved")
-          .order("created_at", { ascending: false })
-          .limit(48);
-        if (error) throw error;
-        const mapped = (data || []).map((row: any) => {
+        const [storesResult, productsResult, campaignsResult, outfitsResult, categoriesResult] = await Promise.all([
+          supabase.from("seller_stores").select("id,name,slug,description,logo_url,status").eq("status", "approved").order("name", { ascending: true }),
+          supabase.from("products").select("id,store_id,name,description,price_cents,status,created_at,seller_stores!inner(id,name,slug,logo_url,status),product_images(image_url,alt_text,is_primary,display_order),categories(name)").eq("status", "published").eq("seller_stores.status", "approved").order("created_at", { ascending: false }).limit(96),
+          supabase.from("brand_campaigns").select("id,store_id,title,subtitle,description,image_url,mobile_image_url,destination_url,campaign_type,display_order,starts_at,ends_at,seller_stores(name,slug,logo_url,status)").eq("status", "active").order("display_order", { ascending: true }).limit(12),
+          supabase.from("outfits").select("id,title,description,cover_image_url,published_at,creator_profiles!inner(display_name,status)").eq("status", "published").order("published_at", { ascending: false }).limit(48),
+          supabase.from("categories").select("name").eq("is_active", true).order("display_order", { ascending: true })
+        ]);
+        if (storesResult.error) throw storesResult.error;
+        if (productsResult.error) throw productsResult.error;
+        if (campaignsResult.error) throw campaignsResult.error;
+        if (outfitsResult.error) throw outfitsResult.error;
+        if (categoriesResult.error) throw categoriesResult.error;
+
+        const mappedProducts = (productsResult.data || []).map((row: any) => {
           const store = Array.isArray(row.seller_stores) ? row.seller_stores[0] : row.seller_stores;
-          const images = [...(row.product_images || [])].sort((a: any,b: any) => Number(b.is_primary)-Number(a.is_primary) || a.display_order-b.display_order);
+          const images = [...(row.product_images || [])].sort((a: any, b: any) => Number(b.is_primary) - Number(a.is_primary) || a.display_order - b.display_order);
           const category = Array.isArray(row.categories) ? row.categories[0] : row.categories;
-          return { id: row.id, name: row.name, seller: store?.name || row.brand_name || "LOCAL BRAND", category: category?.name || "Clothing", type: "PRODUCT", price: `${(row.price_cents / 100).toFixed(2)}`, image: images[0]?.image_url || "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=700&q=85", description: row.description };
+          return { id: row.id, storeId: row.store_id, name: row.name, seller: store?.name || "", category: category?.name || "Clothing", type: "PRODUCT", price: `$${(Number(row.price_cents) / 100).toFixed(2)}`, image: images[0]?.image_url || null, description: row.description };
         });
-        setLiveProducts(mapped);
-      } catch (error) { console.error("Could not load live catalogue", error); }
+
+        const productsByStore = new Map<string, any[]>();
+        for (const product of mappedProducts) {
+          const list = productsByStore.get(product.storeId) || [];
+          list.push(product);
+          productsByStore.set(product.storeId, list);
+        }
+
+        const mappedBrands = (storesResult.data || []).map((store: any) => ({
+          id: store.id, name: store.name, slug: store.slug, description: store.description || "", logoUrl: store.logo_url || null,
+          initials: String(store.name || "").trim().split(/\s+/).slice(0, 2).map((part: string) => part[0]).join("").toUpperCase(),
+          products: productsByStore.get(store.id) || []
+        })).filter((store: any) => store.products.length > 0);
+
+        const mappedCampaigns = (campaignsResult.data || [])
+          .filter((campaign: any) => !campaign.store_id || (Array.isArray(campaign.seller_stores) ? campaign.seller_stores[0]?.status === "approved" : campaign.seller_stores?.status === "approved"))
+          .map((campaign: any) => ({ ...campaign, store: Array.isArray(campaign.seller_stores) ? campaign.seller_stores[0] : campaign.seller_stores }));
+
+        const mappedOutfits = (outfitsResult.data || []).map((row: any) => {
+          const creator = Array.isArray(row.creator_profiles) ? row.creator_profiles[0] : row.creator_profiles;
+          return { id: `outfit-${row.id}`, name: row.title, seller: creator?.display_name || "", category: "Outfits", type: "OUTFIT", price: "VIEW LOOK", image: row.cover_image_url || null, description: row.description };
+        });
+
+        if (!cancelled) {
+          setLiveProducts(mappedProducts);
+          setLiveBrands(mappedBrands);
+          setLiveCampaigns(mappedCampaigns);
+          setLiveOutfits(mappedOutfits);
+          setLiveCategories((categoriesResult.data || []).map((category: any) => category.name));
+        }
+      } catch (error) {
+        console.error("Could not load live marketplace content", error);
+      }
     };
-    void loadLiveProducts();
+    void loadMarketplaceContent();
+    return () => { cancelled = true; };
   }, []);
 
-  const catalogProducts = liveProducts.length ? liveProducts : products;
+  const catalogProducts = [...liveOutfits, ...liveProducts];
+  const categoryOptions = ["Everything", ...liveCategories];
   const filteredProducts = useMemo(() => {
     return catalogProducts.filter((product) => {
       const matchesCategory =
@@ -372,7 +324,7 @@ export default function Home() {
       const matchesBrand = !selectedBrand || product.seller === selectedBrand;
       return matchesCategory && matchesSearch && matchesBrand;
     });
-  }, [activeCategory, search, selectedBrand, liveProducts]);
+  }, [activeCategory, search, selectedBrand, liveProducts, liveOutfits]);
 
   return (
     <main id="home" className="min-h-screen overflow-hidden bg-white text-black">
@@ -471,7 +423,7 @@ export default function Home() {
       </header>
 
       {/* BRAND LOGO CAROUSEL — DIRECTLY UNDER HEADER */}
-      <BrandExperience />
+      <BrandExperience brands={liveBrands} />
 
       {/* INTRODUCTION */}
       <section className="mx-auto max-w-[1500px] px-4 pb-7 pt-9 sm:px-7 sm:pt-12 lg:px-12 lg:pt-16">
@@ -492,91 +444,19 @@ export default function Home() {
         </div>
       </section>
 
-      {/* BRAND CAMPAIGNS */}
-      <section className="mx-auto max-w-[1500px] px-4 pb-12 sm:px-7 lg:px-12">
-        <div className="mb-4 flex items-center justify-between">
-          <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-neutral-500">
-            ON THE DISTRICT
-          </p>
-          <p className="text-[9px] text-neutral-400">01 — 03</p>
-        </div>
-
-        <div className="grid gap-3 md:grid-cols-[1.65fr_1fr]">
-          <a
-            href="#brands"
-            className="group relative flex min-h-[330px] overflow-hidden bg-black text-white sm:min-h-[440px] md:min-h-[520px]"
-          >
-            <div className="absolute -right-10 top-10 h-64 w-64 rounded-full border border-white/20 transition duration-700 group-hover:scale-125 sm:h-96 sm:w-96" />
-            <div className="absolute -right-3 top-24 h-48 w-48 rounded-full border border-white/15 sm:h-72 sm:w-72" />
-            <div className="absolute bottom-0 right-0 select-none text-[150px] font-black leading-none tracking-tighter text-white/[0.06] sm:text-[230px]">
-              01
-            </div>
-
-            <div className="relative z-10 flex w-full flex-col justify-between p-6 sm:p-9">
-              <div>
-                <span className="inline-block border border-white/50 px-3 py-2 text-[8px] font-bold uppercase tracking-[0.17em]">
-                  FEATURED BRAND
-                </span>
-              </div>
-
-              <div>
-                <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.2em] text-white/60">
-                  BRAND ONE
-                </p>
-                <h2 className="max-w-xl text-5xl font-black uppercase leading-[0.86] tracking-[-0.07em] sm:text-7xl">
-                  YOUR STYLE.
-                  <br />
-                  YOUR RULES.
-                </h2>
-                <p className="mt-4 text-xs text-white/65">
-                  Discover the latest collection.
-                </p>
-                <span className="mt-7 inline-flex border-b border-white pb-2 text-[9px] font-bold uppercase tracking-[0.17em]">
-                  Explore brand <span className="ml-4 text-base">→</span>
-                </span>
-              </div>
-            </div>
-          </a>
-
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-1">
-            {campaigns.slice(1).map((campaign) => (
-              <a
-                href="#brands"
-                key={campaign.decoration}
-                className={`group relative flex min-h-[210px] overflow-hidden ${campaign.theme} sm:min-h-[250px] md:min-h-0`}
-              >
-                <div className="absolute -right-7 -top-8 h-40 w-40 rounded-full border border-current/20 transition duration-700 group-hover:scale-125 sm:h-56 sm:w-56" />
-                <div className="absolute bottom-0 right-2 text-[100px] font-black leading-none tracking-tighter opacity-[0.06] sm:text-[150px]">
-                  {campaign.decoration}
-                </div>
-
-                <div className="relative z-10 flex w-full flex-col justify-between p-4 sm:p-7">
-                  <span className="text-[7px] font-bold uppercase tracking-[0.16em] sm:text-[9px]">
-                    {campaign.label}
-                  </span>
-                  <div>
-                    <p className="mb-2 text-[8px] font-bold uppercase tracking-widest opacity-60">
-                      {campaign.name}
-                    </p>
-                    <h3 className="whitespace-pre-line text-xl font-black uppercase leading-[0.9] tracking-[-0.06em] sm:text-3xl">
-                      {campaign.headline}
-                    </h3>
-                    <p className="mt-3 text-[9px] opacity-65">
-                      {campaign.sub}
-                    </p>
-                    <span className="mt-3 inline-block text-xs">↗</span>
-                  </div>
-                </div>
-              </a>
-            ))}
+      {/* LIVE BRAND CAMPAIGNS */}
+      {liveCampaigns.length > 0 && (
+        <section className="mx-auto max-w-[1500px] px-4 pb-12 sm:px-7 lg:px-12">
+          <div className="mb-4 flex items-center justify-between">
+            <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-neutral-500">ON THE DISTRICT</p>
+            <p className="text-[9px] text-neutral-400">{String(liveCampaigns.length).padStart(2, "0")} ACTIVE</p>
           </div>
-        </div>
-
-        <p className="mt-3 text-[9px] text-neutral-400">
-          Campaign graphics are temporary placeholders for participating
-          brands&apos; real advertising.
-        </p>
-      </section>
+          <div className="grid gap-3 md:grid-cols-[1.65fr_1fr]">
+            <CampaignCard campaign={liveCampaigns[0]} featured />
+            {liveCampaigns.length > 1 && <div className="grid grid-cols-2 gap-3 md:grid-cols-1">{liveCampaigns.slice(1, 3).map((campaign: any) => <CampaignCard key={campaign.id} campaign={campaign} />)}</div>}
+          </div>
+        </section>
+      )}
 
       {/* DISCOVERY */}
       <section
@@ -616,7 +496,7 @@ export default function Home() {
         </div>
 
         <div className="mb-7 flex snap-x gap-2 overflow-x-auto pb-2">
-          {categories.map((category) => (
+          {categoryOptions.map((category) => (
             <button
               key={category}
               type="button"
@@ -632,18 +512,13 @@ export default function Home() {
           ))}
         </div>
 
-        <div className="mb-3 flex items-center justify-between"><p className="text-[9px] font-bold uppercase tracking-widest text-neutral-400">{liveProducts.length ? "LIVE FROM APPROVED STORES" : "DEMO PICKS · SAMPLE CATALOGUE"}</p><a href="/sell" className="text-[9px] font-bold uppercase tracking-widest underline">Sell with us</a></div>
+        <div className="mb-3 flex items-center justify-between"><p className="text-[9px] font-bold uppercase tracking-widest text-neutral-400">LIVE FROM APPROVED STORES & CREATORS</p><a href="/sell" className="text-[9px] font-bold uppercase tracking-widest underline">Sell with us</a></div>
         <div className="grid grid-cols-2 gap-x-3 gap-y-7 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-4">
           {filteredProducts.map((product) => (
             <article key={product.id} className="group min-w-0">
               <div className="block">
                 <div className="relative aspect-[3/4] overflow-hidden bg-neutral-100">
-                  <img
-                    src={product.image}
-                    alt={product.name}
-                    loading="lazy"
-                    className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
-                  />
+                  {product.image ? <img src={product.image} alt={product.name} loading="lazy" className="h-full w-full object-cover transition duration-700 group-hover:scale-105" /> : <div className="flex h-full w-full items-center justify-center bg-neutral-100 px-3 text-center text-[8px] font-bold uppercase tracking-widest text-neutral-400">Image not provided</div>}
                   <span className="absolute left-2 top-2 bg-white px-2 py-1.5 text-[7px] font-bold uppercase tracking-widest sm:left-3 sm:top-3 sm:text-[8px]">
                     {product.type}
                   </span>
@@ -663,7 +538,7 @@ export default function Home() {
                   </span>
                 </div>
               </div>
-                <button type="button" onClick={() => addToBag(product)} className="mt-3 w-full border border-black px-3 py-3 text-[8px] font-bold uppercase tracking-widest transition hover:bg-black hover:text-white">Add to bag</button>
+                {product.type === "PRODUCT" && <button type="button" onClick={() => addToBag(product)} className="mt-3 w-full border border-black px-3 py-3 text-[8px] font-bold uppercase tracking-widest transition hover:bg-black hover:text-white">Add to bag</button>}
             </article>
           ))}
         </div>
