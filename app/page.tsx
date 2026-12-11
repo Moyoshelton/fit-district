@@ -3,14 +3,6 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 
-const categories = [
-  "Everything",
-  "Outfits",
-  "Clothing",
-  "Shoes",
-  "Accessories",
-];
-
 function BrandLogo() {
   return (
     <a
@@ -226,6 +218,7 @@ export default function Home() {
   const [liveBrands, setLiveBrands] = useState<any[]>([]);
   const [liveCampaigns, setLiveCampaigns] = useState<any[]>([]);
   const [liveOutfits, setLiveOutfits] = useState<any[]>([]);
+  const [liveCategories, setLiveCategories] = useState<string[]>([]);
   const [bag, setBag] = useState<any[]>([]);
 
   useEffect(() => {
@@ -255,22 +248,24 @@ export default function Home() {
       try {
         const { createClient } = await import("../lib/supabase/client");
         const supabase = createClient();
-        const [storesResult, productsResult, campaignsResult, outfitsResult] = await Promise.all([
+        const [storesResult, productsResult, campaignsResult, outfitsResult, categoriesResult] = await Promise.all([
           supabase.from("seller_stores").select("id,name,slug,description,logo_url,status").eq("status", "approved").order("name", { ascending: true }),
           supabase.from("products").select("id,store_id,name,description,price_cents,status,created_at,seller_stores!inner(id,name,slug,logo_url,status),product_images(image_url,alt_text,is_primary,display_order),categories(name)").eq("status", "published").eq("seller_stores.status", "approved").order("created_at", { ascending: false }).limit(96),
           supabase.from("brand_campaigns").select("id,store_id,title,subtitle,description,image_url,mobile_image_url,destination_url,campaign_type,display_order,starts_at,ends_at,seller_stores(name,slug,logo_url,status)").eq("status", "active").order("display_order", { ascending: true }).limit(12),
-          supabase.from("outfits").select("id,title,description,cover_image_url,published_at,creator_profiles!inner(display_name,status)").eq("status", "published").order("published_at", { ascending: false }).limit(48)
+          supabase.from("outfits").select("id,title,description,cover_image_url,published_at,creator_profiles!inner(display_name,status)").eq("status", "published").order("published_at", { ascending: false }).limit(48),
+          supabase.from("categories").select("name").eq("is_active", true).order("display_order", { ascending: true })
         ]);
         if (storesResult.error) throw storesResult.error;
         if (productsResult.error) throw productsResult.error;
         if (campaignsResult.error) throw campaignsResult.error;
         if (outfitsResult.error) throw outfitsResult.error;
+        if (categoriesResult.error) throw categoriesResult.error;
 
         const mappedProducts = (productsResult.data || []).map((row: any) => {
           const store = Array.isArray(row.seller_stores) ? row.seller_stores[0] : row.seller_stores;
           const images = [...(row.product_images || [])].sort((a: any, b: any) => Number(b.is_primary) - Number(a.is_primary) || a.display_order - b.display_order);
           const category = Array.isArray(row.categories) ? row.categories[0] : row.categories;
-          return { id: row.id, storeId: row.store_id, name: row.name, seller: store?.name || "LOCAL BRAND", category: category?.name || "Clothing", type: "PRODUCT", price: `$${(Number(row.price_cents) / 100).toFixed(2)}`, image: images[0]?.image_url || null, description: row.description };
+          return { id: row.id, storeId: row.store_id, name: row.name, seller: store?.name || "", category: category?.name || "Clothing", type: "PRODUCT", price: `$${(Number(row.price_cents) / 100).toFixed(2)}`, image: images[0]?.image_url || null, description: row.description };
         });
 
         const productsByStore = new Map<string, any[]>();
@@ -282,7 +277,7 @@ export default function Home() {
 
         const mappedBrands = (storesResult.data || []).map((store: any) => ({
           id: store.id, name: store.name, slug: store.slug, description: store.description || "", logoUrl: store.logo_url || null,
-          initials: String(store.name || "FD").trim().split(/\s+/).slice(0, 2).map((part: string) => part[0]).join("").toUpperCase(),
+          initials: String(store.name || "").trim().split(/\s+/).slice(0, 2).map((part: string) => part[0]).join("").toUpperCase(),
           products: productsByStore.get(store.id) || []
         })).filter((store: any) => store.products.length > 0);
 
@@ -292,7 +287,7 @@ export default function Home() {
 
         const mappedOutfits = (outfitsResult.data || []).map((row: any) => {
           const creator = Array.isArray(row.creator_profiles) ? row.creator_profiles[0] : row.creator_profiles;
-          return { id: `outfit-${row.id}`, name: row.title, seller: creator?.display_name || "CREATOR", category: "Outfits", type: "OUTFIT", price: "VIEW LOOK", image: row.cover_image_url || null, description: row.description };
+          return { id: `outfit-${row.id}`, name: row.title, seller: creator?.display_name || "", category: "Outfits", type: "OUTFIT", price: "VIEW LOOK", image: row.cover_image_url || null, description: row.description };
         });
 
         if (!cancelled) {
@@ -300,6 +295,7 @@ export default function Home() {
           setLiveBrands(mappedBrands);
           setLiveCampaigns(mappedCampaigns);
           setLiveOutfits(mappedOutfits);
+          setLiveCategories((categoriesResult.data || []).map((category: any) => category.name));
         }
       } catch (error) {
         console.error("Could not load live marketplace content", error);
@@ -310,6 +306,7 @@ export default function Home() {
   }, []);
 
   const catalogProducts = [...liveOutfits, ...liveProducts];
+  const categoryOptions = ["Everything", ...liveCategories];
   const filteredProducts = useMemo(() => {
     return catalogProducts.filter((product) => {
       const matchesCategory =
@@ -499,7 +496,7 @@ export default function Home() {
         </div>
 
         <div className="mb-7 flex snap-x gap-2 overflow-x-auto pb-2">
-          {categories.map((category) => (
+          {categoryOptions.map((category) => (
             <button
               key={category}
               type="button"
