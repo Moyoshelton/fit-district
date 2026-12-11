@@ -156,14 +156,14 @@ function BrandExperience({ brands }: { brands: any[] }) {
         <div className="brand-picker-heading"><span>THE DISTRICT DIRECTORY</span><span>MEET THE BRANDS</span></div>
         <div className="brand-picker" ref={pickerRef} role="tablist" aria-label="Choose a brand">
           {brands.map((item, index) => (
-            <button key={item.id} type="button" role="tab" aria-selected={activeBrand === index} onClick={() => chooseBrand(index)} className={\`brand-picker-item \${activeBrand === index ? "is-active" : ""}\`}>
+            <button key={item.id} type="button" role="tab" aria-selected={activeBrand === index} onClick={() => chooseBrand(index)} className={`brand-picker-item ${activeBrand === index ? "is-active" : ""}`}>
               {item.logoUrl ? <img src={item.logoUrl} alt="" className="brand-picker-mark brand-picker-logo" loading="lazy" /> : <span className="brand-picker-mark">{item.initials}</span>}
               <span className="brand-picker-name">{item.name}</span>
             </button>
           ))}
         </div>
       </div>
-      <div className={\`brand-feature \${showProducts ? "is-revealed" : "is-intro"}\`}>
+      <div className={`brand-feature ${showProducts ? "is-revealed" : "is-intro"}`}>
         <div className="brand-feature-copy">
           <p className="brand-feature-eyebrow">BRAND SPOTLIGHT · {String(activeBrand + 1).padStart(2, "0")}</p>
           <div key={brand.id} className="brand-feature-identity">
@@ -172,17 +172,17 @@ function BrandExperience({ brands }: { brands: any[] }) {
           </div>
           <div className="brand-feature-product-copy" aria-live="polite">
             <span>IN THE SPOTLIGHT</span>
-            {showProducts && product ? <><h3 key={\`\${brand.id}-\${product.id}\`}>{product.name}</h3><strong>{product.price}</strong></> : <p className="brand-feature-loading">THE BRAND. THE IDENTITY. THE COLLECTION.</p>}
+            {showProducts && product ? <><h3 key={`${brand.id}-${product.id}`}>{product.name}</h3><strong>{product.price}</strong></> : <p className="brand-feature-loading">THE BRAND. THE IDENTITY. THE COLLECTION.</p>}
           </div>
           <div className="brand-feature-controls">
             <button type="button" onClick={() => changeProduct(-1)} aria-label="Previous product" disabled={!showProducts || productCount < 2}>←</button>
-            {productCount > 1 && <div className="brand-feature-dots" aria-label={\`Preview image \${activeProduct + 1} of \${productCount}\`}>
-              {previewPair.map((productIndex, index) => <button key={brand.products[productIndex]?.id ?? index} type="button" onClick={() => setActiveProduct(index)} aria-label={\`Show \${brand.products[productIndex]?.name ?? "product"}\`} aria-current={activeProduct === index ? "true" : undefined} className={activeProduct === index ? "is-active" : ""} disabled={!showProducts} />)}
+            {productCount > 1 && <div className="brand-feature-dots" aria-label={`Preview image ${activeProduct + 1} of ${productCount}`}>
+              {previewPair.map((productIndex, index) => <button key={brand.products[productIndex]?.id ?? index} type="button" onClick={() => setActiveProduct(index)} aria-label={`Show ${brand.products[productIndex]?.name ?? "product"}`} aria-current={activeProduct === index ? "true" : undefined} className={activeProduct === index ? "is-active" : ""} disabled={!showProducts} />)}
             </div>}
             <button type="button" onClick={() => changeProduct(1)} aria-label="Next product" disabled={!showProducts || productCount < 2}>→</button>
             <button type="button" className="brand-feature-play" onClick={() => setUserPaused((value) => !value)}>{paused ? "PLAY" : "PAUSE"}</button>
           </div>
-          <p className="brand-feature-count">{productCount ? \`\${String(activeProduct + 1).padStart(2, "0")} / \${String(productCount).padStart(2, "0")}\` : "NO PRODUCTS"}</p>
+          <p className="brand-feature-count">{productCount ? `${String(activeProduct + 1).padStart(2, "0")} / ${String(productCount).padStart(2, "0")}` : "NO PRODUCTS"}</p>
         </div>
         <div className="brand-feature-visual">
           <div className="brand-feature-image-frame">
@@ -200,14 +200,14 @@ function CampaignCard({ campaign, featured = false }: { campaign: any; featured?
   const href = campaign.destination_url || "#brands";
   const storeName = campaign.store?.name;
   return (
-    <a href={href} className={\`group relative flex min-h-[220px] overflow-hidden \${featured ? "min-h-[330px] bg-black text-white sm:min-h-[440px] md:min-h-[520px]" : "bg-neutral-100 text-black sm:min-h-[250px]"}\`}>
+    <a href={href} className={`group relative flex min-h-[220px] overflow-hidden ${featured ? "min-h-[330px] bg-black text-white sm:min-h-[440px] md:min-h-[520px]" : "bg-neutral-100 text-black sm:min-h-[250px]"}`}>
       {campaign.image_url && <img src={campaign.image_url} alt="" className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105" loading="lazy" />}
       {campaign.image_url && <div className="absolute inset-0 bg-black/45" />}
-      <div className={\`relative z-10 flex w-full flex-col justify-between p-5 sm:p-8 \${campaign.image_url ? "text-white" : ""}\`}>
+      <div className={`relative z-10 flex w-full flex-col justify-between p-5 sm:p-8 ${campaign.image_url ? "text-white" : ""}`}>
         <span className="text-[8px] font-bold uppercase tracking-[0.17em]">{String(campaign.campaign_type || "campaign").replaceAll("_", " ")}</span>
         <div>
           {storeName && <p className="mb-2 text-[9px] font-bold uppercase tracking-widest opacity-70">{storeName}</p>}
-          <h3 className={\`max-w-xl font-black uppercase leading-[0.9] tracking-[-0.06em] \${featured ? "text-4xl sm:text-6xl" : "text-2xl sm:text-3xl"}\`}>{campaign.title}</h3>
+          <h3 className={`max-w-xl font-black uppercase leading-[0.9] tracking-[-0.06em] ${featured ? "text-4xl sm:text-6xl" : "text-2xl sm:text-3xl"}`}>{campaign.title}</h3>
           {campaign.subtitle && <p className="mt-3 max-w-md text-xs opacity-75">{campaign.subtitle}</p>}
           {campaign.description && featured && <p className="mt-2 max-w-md text-xs opacity-75">{campaign.description}</p>}
           <span className="mt-5 inline-flex border-b border-current pb-2 text-[9px] font-bold uppercase tracking-[0.17em]">Explore campaign <span className="ml-4 text-base">→</span></span>
@@ -270,7 +270,7 @@ export default function Home() {
           const store = Array.isArray(row.seller_stores) ? row.seller_stores[0] : row.seller_stores;
           const images = [...(row.product_images || [])].sort((a: any, b: any) => Number(b.is_primary) - Number(a.is_primary) || a.display_order - b.display_order);
           const category = Array.isArray(row.categories) ? row.categories[0] : row.categories;
-          return { id: row.id, storeId: row.store_id, name: row.name, seller: store?.name || "LOCAL BRAND", category: category?.name || "Clothing", type: "PRODUCT", price: \`$\${(Number(row.price_cents) / 100).toFixed(2)}\`, image: images[0]?.image_url || null, description: row.description };
+          return { id: row.id, storeId: row.store_id, name: row.name, seller: store?.name || "LOCAL BRAND", category: category?.name || "Clothing", type: "PRODUCT", price: `$${(Number(row.price_cents) / 100).toFixed(2)}`, image: images[0]?.image_url || null, description: row.description };
         });
 
         const productsByStore = new Map<string, any[]>();
@@ -292,7 +292,7 @@ export default function Home() {
 
         const mappedOutfits = (outfitsResult.data || []).map((row: any) => {
           const creator = Array.isArray(row.creator_profiles) ? row.creator_profiles[0] : row.creator_profiles;
-          return { id: \`outfit-\${row.id}\`, name: row.title, seller: creator?.display_name || "CREATOR", category: "Outfits", type: "OUTFIT", price: "VIEW LOOK", image: row.cover_image_url || null, description: row.description };
+          return { id: `outfit-${row.id}`, name: row.title, seller: creator?.display_name || "CREATOR", category: "Outfits", type: "OUTFIT", price: "VIEW LOOK", image: row.cover_image_url || null, description: row.description };
         });
 
         if (!cancelled) {
