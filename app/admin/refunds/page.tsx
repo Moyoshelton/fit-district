@@ -91,7 +91,7 @@ export default function AdminRefundsPage() {
         body: JSON.stringify({ paymentId: payment.id, amountCents, reason }),
       });
       const result = await response.json();
-      if (!response.ok && response.status !== 202) throw new Error(result.error ?? "Refund request failed.");
+      if (!response.ok && ![202, 402].includes(response.status)) throw new Error(result.error ?? "Refund request failed.");
       setNotice(
         result.status === "processed"
           ? `Refund processed for ${orderNumber(payment.orders)}.`
