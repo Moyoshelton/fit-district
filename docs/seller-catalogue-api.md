@@ -128,7 +128,7 @@ Removes an image only after verifying that the product belongs to one of the cal
 
 ### POST /api/admin/products/:productId/review
 
-Platform-admin-only moderation endpoint. Requires an authenticated user who also has an active `platform_admins` record.
+The platform review dashboard is available at `/admin/products`. Its queue endpoint lists pending submissions only for authenticated users with an active `platform_admins` record. The review endpoint is also platform-admin-only and requires the same active administrator check.
 
 Approve request: `{ "decision": "approve" }`.
 
