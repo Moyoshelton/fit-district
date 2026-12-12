@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { createClient } from "../../lib/supabase/client";
 
 type Store = { id: string; name: string; status: string; accessRole?: string };
 type Category = { id: string; name: string; slug?: string };
@@ -16,6 +17,7 @@ type Variant = {
 type Product = {
   id: string;
   store_id: string;
+  category_id: string | null;
   name: string;
   description: string | null;
   price_cents: number | null;
@@ -34,6 +36,7 @@ const moneyToCents = (value: string) => value.trim() === "" ? null : Math.round(
 const inventoryFor = (variant: Variant) => Array.isArray(variant.inventory) ? variant.inventory[0] : variant.inventory;
 
 export default function SellerPage() {
+  const supabase = createClient();
   const [stores, setStores] = useState<Store[]>([]);
   const [storeId, setStoreId] = useState("");
   const [categories, setCategories] = useState<Category[]>([]);
@@ -108,7 +111,7 @@ export default function SellerPage() {
     setEditingId(product.id);
     setName(product.name);
     setDescription(product.description ?? "");
-    setCategoryId("");
+    setCategoryId(product.category_id ?? "");
     setPricingMode(product.pricing_mode);
     setCurrency(product.currency);
     setPrice(product.price_cents === null ? "" : (product.price_cents / 100).toFixed(2));
@@ -200,7 +203,7 @@ export default function SellerPage() {
   }
 
   async function signOut() {
-    await fetch("/api/auth/signout", { method: "POST" }).catch(() => undefined);
+    await supabase.auth.signOut();
     window.location.href = "/";
   }
 
