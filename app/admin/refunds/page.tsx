@@ -138,7 +138,8 @@ export default function AdminRefundsPage() {
                 const refunds = payment.refunds ?? [];
                 const reserved = reservedRefundCents(refunds);
                 const remaining = Math.max(0, payment.amount_cents - reserved);
-                const canRefund = ["succeeded", "partially_refunded"].includes(payment.status) && remaining > 0;
+                const refundAwaitingConfirmation = refunds.some((refund) => ["pending", "approved"].includes(refund.status));
+                const canRefund = ["succeeded", "partially_refunded"].includes(payment.status) && remaining > 0 && !refundAwaitingConfirmation;
                 return (
                   <article key={payment.id} className="border border-neutral-200 bg-white p-5 sm:p-6">
                     <div className="flex flex-wrap items-start justify-between gap-3">
@@ -183,7 +184,7 @@ export default function AdminRefundsPage() {
                           {busyPaymentId === payment.id ? "Submitting..." : "Request refund"}
                         </button>
                       </div>
-                    ) : <p className="mt-4 text-[9px] text-neutral-500">No refundable balance remains or the payment is not eligible for a new refund.</p>}
+                    ) : <p className="mt-4 text-[9px] text-neutral-500">{refundAwaitingConfirmation ? "A refund is already awaiting EcoCash confirmation." : "No refundable balance remains or the payment is not eligible for a new refund."}</p>}
                   </article>
                 );
               })}
