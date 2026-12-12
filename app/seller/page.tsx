@@ -300,7 +300,7 @@ export default function SellerPage() {
       <div className="mx-auto max-w-6xl">
         <div className="flex items-center justify-between">
           <Link href="/" className="text-xs font-black tracking-widest">FIT DISTRICT</Link>
-          <div className="flex items-center gap-4"><Link href="/seller/orders" className="text-[9px] font-bold uppercase tracking-widest underline">Order desk</Link><Link href="/seller/sales" className="text-[9px] font-bold uppercase tracking-widest underline">Sales</Link><button onClick={signOut} className="text-[9px] font-bold uppercase tracking-widest underline">Sign out</button></div>
+          <div className="flex items-center gap-4"><Link href="/seller/orders" className="text-[9px] font-bold uppercase tracking-widest underline">Order desk</Link><Link href="/seller/sales" className="text-[9px] font-bold uppercase tracking-widest underline">Sales</Link><Link href="/seller/finance" className="text-[9px] font-bold uppercase tracking-widest underline">Finance</Link><button onClick={signOut} className="text-[9px] font-bold uppercase tracking-widest underline">Sign out</button></div>
         </div>
         <div className="mt-10">
           <p className="text-[9px] font-bold uppercase tracking-[.2em] text-neutral-500">Seller space</p>
