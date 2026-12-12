@@ -115,7 +115,7 @@ Two server-only maintenance endpoints are available and require `Authorization: 
 - `GET /api/cron/reconcile-ecocash-payments` checks up to 20 pending/processing EcoCash attempts older than 60 seconds using EIP transaction lookup. Verified success atomically finalises inventory and order state.
 - `GET /api/cron/release-expired-checkouts` releases expired stock reservations for unpaid orders that have no pending/processing payment.
 
-The migration `20261212150000_schedule_reliability_workers.sql` configures both jobs on the existing Supabase Postgres scheduler (`pg_cron`), once per minute. It also enables `pg_net` so Postgres can invoke the existing protected Vercel reconciliation route. This avoids adding a separate paid scheduler or infrastructure service.
+The migration `20261212150000_schedule_reliability_workers.sql` enables Supabase Vault, `pg_cron` and `pg_net`, then configures both jobs on the existing Postgres scheduler once per minute. `pg_net` lets Postgres invoke the existing protected Vercel reconciliation route, while Vault keeps the shared cron token encrypted. This avoids adding a separate paid scheduler or infrastructure service.
 
 Before this migration is applied during final database integration:
 
