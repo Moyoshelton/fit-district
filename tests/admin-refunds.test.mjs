@@ -31,5 +31,6 @@ test("refund submissions validate amount and reason before calling the protected
   assert.match(refundPage, /reason\.length < 5/);
   assert.match(refundPage, /amountCents > remaining/);
   assert.match(refundPage, /fetch\("\/api\/admin\/refunds"/);
+  assert.match(refundPage, /window\.confirm/);
   assert.match(refundPage, /\[202, 402\]\.includes\(response\.status\)/);
 });
