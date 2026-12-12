@@ -65,7 +65,7 @@ export default function AdminFinancePage() {
             <button type="button" disabled={busy} onClick={() => void save()} className="mt-5 bg-black px-5 py-3 text-[9px] font-bold uppercase tracking-widest text-white disabled:opacity-40">{busy ? "Saving..." : "Save commission rate"}</button>
           </section>
         )}
-        <Link href="/admin/payouts" className="mt-5 inline-block text-[9px] font-bold uppercase underline">Open payout queue</Link>
+        <div className="mt-5 flex gap-4 text-[9px] font-bold uppercase underline"><Link href="/admin/settlements">Seller settlements</Link><Link href="/admin/payouts">Payout queue</Link></div>
       </div>
     </main>
   );
