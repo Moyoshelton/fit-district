@@ -60,7 +60,7 @@ The scheduling migration enables the existing Supabase Postgres `pg_cron`, `pg_n
 
 Only after all code and CI checks are green:
 
-1. Review the recovered baseline and all four pending migrations as one ordered chain.
+1. Review the recovered baseline and all five incremental migrations as one ordered chain.
 2. Confirm the Vault secret and Vercel `CRON_SECRET` are configured.
 3. Apply the reviewed migrations to the existing Supabase project.
 4. Run controlled integration tests using clearly identified synthetic accounts and records.
