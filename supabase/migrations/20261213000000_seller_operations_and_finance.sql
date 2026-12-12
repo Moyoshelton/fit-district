@@ -133,10 +133,10 @@ begin
     and c.is_generated = 'NEVER'
     and c.is_identity = 'NO';
 
-  if not ('"owner_id"' = any(v_columns))
-     or not ('"name"' = any(v_columns))
-     or not ('"slug"' = any(v_columns))
-     or not ('"status"' = any(v_columns)) then
+  if not ('owner_id' = any(v_columns))
+     or not ('name' = any(v_columns))
+     or not ('slug' = any(v_columns))
+     or not ('status' = any(v_columns)) then
     raise exception 'Seller store baseline is missing owner_id, name, slug or status.';
   end if;
 
@@ -168,8 +168,8 @@ begin
     and c.is_generated = 'NEVER'
     and c.is_identity = 'NO';
 
-  if not ('"store_id"' = any(v_membership_columns))
-     or not ('"user_id"' = any(v_membership_columns)) then
+  if not ('store_id' = any(v_membership_columns))
+     or not ('user_id' = any(v_membership_columns)) then
     raise exception 'Seller membership baseline is missing store_id or user_id.';
   end if;
 
