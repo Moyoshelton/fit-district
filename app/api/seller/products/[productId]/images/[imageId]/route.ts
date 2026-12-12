@@ -157,6 +157,17 @@ export async function PATCH(
     return Response.json({ error: "You do not have access to this product image." }, { status: 403 });
   }
 
+  const { data: previousPrimary, error: previousPrimaryError } = await supabase
+    .from("product_images")
+    .select("id")
+    .eq("product_id", productId)
+    .eq("is_primary", true)
+    .maybeSingle();
+
+  if (previousPrimaryError) {
+    return Response.json({ error: "Could not inspect the current primary image." }, { status: 500 });
+  }
+
   const { error: clearError } = await supabase
     .from("product_images")
     .update({ is_primary: false })
@@ -174,7 +185,14 @@ export async function PATCH(
     .single();
 
   if (updateError || !updatedImage) {
-    return Response.json({ error: "The primary image could not be selected. Please retry." }, { status: 500 });
+    if (previousPrimary?.id) {
+      await supabase
+        .from("product_images")
+        .update({ is_primary: true })
+        .eq("id", previousPrimary.id)
+        .eq("product_id", productId);
+    }
+    return Response.json({ error: "The primary image could not be selected. The previous primary image was restored where possible." }, { status: 500 });
   }
 
   return Response.json({ image: updatedImage });
