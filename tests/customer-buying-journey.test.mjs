@@ -6,6 +6,7 @@ import {
   isPurchasableProduct,
   isSelectableVariant,
   isValidCheckoutIdempotencyKey,
+  resolveCheckoutIdempotencyKey,
   validateCartQuantity,
 } from "../lib/cart/validation.ts";
 
@@ -45,4 +46,11 @@ test("payment UI only shows success for a succeeded provider-verified state", ()
   assert.equal(customerPaymentUiState("failed"), "failed");
   assert.equal(customerPaymentUiState("cancelled"), "failed");
   for (const status of ["pending", "processing", "unknown", null]) assert.equal(customerPaymentUiState(status), "pending");
+});
+
+test("checkout retries reuse the same valid idempotency key", () => {
+  const original = "fd-12345678-1234-1234";
+  assert.equal(resolveCheckoutIdempotencyKey(original, "fd-generated-new-key"), original);
+  assert.equal(resolveCheckoutIdempotencyKey(null, "fd-generated-new-key"), "fd-generated-new-key");
+  assert.throws(() => resolveCheckoutIdempotencyKey(null, "bad"), /valid checkout idempotency key/);
 });
