@@ -22,6 +22,8 @@ test("admin refund history is restricted to active platform administrators", () 
 test("refund dashboard calculates remaining refundable balance using reserved and processed refunds", () => {
   assert.match(refundPage, /pending", "approved", "processed/);
   assert.match(refundPage, /payment\.amount_cents - reserved/);
+  assert.match(refundPage, /refundAwaitingConfirmation/);
+  assert.match(refundPage, /pending", "approved/);
   assert.match(refundPage, /decimalToCents/);
 });
 
