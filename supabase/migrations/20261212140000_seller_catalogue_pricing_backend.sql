@@ -186,7 +186,7 @@ returns uuid
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $seller_product$
 declare
   v_user_id uuid := (select auth.uid());
   v_store_name text;
@@ -425,7 +425,7 @@ begin
 
   return v_product_id;
 end;
-$$;
+$seller_product$;
 
 revoke all on function public.save_seller_product(uuid, uuid, jsonb, jsonb) from public, anon;
 grant execute on function public.save_seller_product(uuid, uuid, jsonb, jsonb) to authenticated;
