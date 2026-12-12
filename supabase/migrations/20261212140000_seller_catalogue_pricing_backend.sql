@@ -56,10 +56,18 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $guard_image_limit$
 declare
   v_image_count integer;
+  v_existing_image_id uuid;
 begin
+  if tg_op = 'UPDATE' then
+    if new.product_id is not distinct from old.product_id then
+      return new;
+    end if;
+    v_existing_image_id := old.id;
+  end if;
+
   perform 1
     from public.products p
    where p.id = new.product_id
@@ -72,7 +80,8 @@ begin
   select pg_catalog.count(*)::integer
     into v_image_count
     from public.product_images pi
-   where pi.product_id = new.product_id;
+   where pi.product_id = new.product_id
+     and (v_existing_image_id is null or pi.id <> v_existing_image_id);
 
   if v_image_count >= 10 then
     raise exception 'A product can have at most 10 images.' using errcode = '23514';
@@ -80,13 +89,13 @@ begin
 
   return new;
 end;
-$;
+$guard_image_limit$;
 
 revoke all on function public.guard_product_image_limit() from public, anon, authenticated, service_role;
 
 drop trigger if exists guard_product_image_limit on public.product_images;
 create trigger guard_product_image_limit
-before insert on public.product_images
+before insert or update on public.product_images
 for each row execute function public.guard_product_image_limit();
 
 -- Sellers may only create drafts. Product approval/rejection remains a platform action.
