@@ -55,7 +55,7 @@ export default function AdminSellerApplicationsPage() {
         <div className="flex items-center justify-between"><Link href="/" className="text-xs font-black tracking-widest">FIT DISTRICT</Link><Link href="/seller" className="text-[9px] font-bold uppercase underline">Seller workspace</Link></div>
         <p className="mt-10 text-[9px] font-bold uppercase tracking-[.2em] text-neutral-500">Platform administration</p>
         <h1 className="mt-2 text-4xl font-black uppercase">Seller applications.</h1>
-        <div className="mt-4 flex flex-wrap gap-4 text-[9px] font-bold uppercase underline"><Link href="/admin/payouts">Payout queue</Link><Link href="/admin/finance">Finance settings</Link></div>
+        <div className="mt-4 flex flex-wrap gap-4 text-[9px] font-bold uppercase underline"><Link href="/admin/settlements">Seller settlements</Link><Link href="/admin/payouts">Payout queue</Link><Link href="/admin/finance">Finance settings</Link></div>
         {notice && <p role="status" className="mt-5 border border-emerald-200 bg-white p-4 text-sm text-emerald-800">{notice}</p>}
         {error && <p role="alert" className="mt-5 border border-red-200 bg-white p-4 text-sm text-red-700">{error}</p>}
         {loading ? <p className="mt-8 text-sm text-neutral-500">Loading applications...</p> : applications.length === 0 ? (
