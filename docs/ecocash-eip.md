@@ -114,7 +114,24 @@ Two server-only maintenance endpoints are available and require `Authorization: 
 - `GET /api/cron/reconcile-ecocash-payments` checks up to 20 pending/processing EcoCash attempts older than 60 seconds using EIP transaction lookup. Verified success atomically finalises inventory and order state.
 - `GET /api/cron/release-expired-checkouts` releases expired stock reservations for unpaid orders that have no pending/processing payment.
 
-Set a high-entropy `CRON_SECRET` in the hosting environment and invoke both endpoints from a trusted scheduler. Do not expose these endpoints to browser clients. Configure the scheduler only after the transactional migration has been applied and tested in a non-production environment. Monitor worker response codes and the returned counters; failed or unresolved payment attempts must be reconciled rather than charged again.
+The migration `20261212150000_schedule_reliability_workers.sql` configures both jobs on the existing Supabase Postgres scheduler (`pg_cron`), once per minute. It also enables `pg_net` so Postgres can invoke the existing protected Vercel reconciliation route. This avoids adding a separate paid scheduler or infrastructure service.
+
+Before this migration is applied during final database integration:
+
+1. Set a high-entropy `CRON_SECRET` in the Vercel production environment.
+2. Store the exact same value in Supabase Vault under the unique name `fit_district_cron_secret` (never commit it or paste it into GitHub). In the Supabase SQL Editor, use:
+
+   ```sql
+   select vault.create_secret(
+     '<same high-entropy value as Vercel CRON_SECRET>',
+     'fit_district_cron_secret',
+     'FIT DISTRICT scheduled EcoCash reconciliation'
+   );
+   ```
+
+3. Apply the ordered migration chain only after the implementation and migration review is complete.
+
+The expiry job calls the database function directly. The EcoCash job calls `GET /api/cron/reconcile-ecocash-payments` with the Vault secret as its bearer token. If the Vault secret is absent, the reconciliation helper logs a warning and does not make an unauthenticated request. Do not expose these endpoints to browser clients. Monitor `cron.job_run_details`, `net._http_response` and the returned counters; failed or unresolved payment attempts must be reconciled rather than charged again.
 
 
 ## Platform-admin refunds
