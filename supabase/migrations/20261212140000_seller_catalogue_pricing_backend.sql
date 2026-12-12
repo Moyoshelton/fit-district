@@ -205,6 +205,7 @@ declare
   v_colour text;
   v_kept_variant_ids uuid[] := array[]::uuid[];
   v_inventory_id uuid;
+  v_previous_stock integer;
 begin
   if v_user_id is null then
     raise exception 'Authentication required.' using errcode = '42501';
@@ -346,6 +347,15 @@ begin
       insert into public.inventory (variant_id, quantity_on_hand, quantity_reserved)
       values (v_variant_id, v_stock, 0)
       returning id into v_inventory_id;
+
+      if v_stock > 0 then
+        insert into public.inventory_movements (
+          variant_id, movement_type, quantity_change, reference, notes, created_by
+        ) values (
+          v_variant_id, 'stock_received', v_stock,
+          v_slug, 'Initial stock recorded when seller created the product variant.', v_user_id
+        );
+      end if;
     else
       update public.product_variants
          set size = v_size,
@@ -360,16 +370,45 @@ begin
         raise exception 'A variant does not belong to this product.' using errcode = '42501';
       end if;
 
-      insert into public.inventory (variant_id, quantity_on_hand, quantity_reserved)
-      values (v_variant_id, v_stock, 0)
-      on conflict (variant_id) do update
-        set quantity_on_hand = excluded.quantity_on_hand,
-            updated_at = pg_catalog.now()
-        where inventory.quantity_reserved <= excluded.quantity_on_hand
-      returning id into v_inventory_id;
+      select i.quantity_on_hand
+        into v_previous_stock
+        from public.inventory i
+       where i.variant_id = v_variant_id
+       for update;
 
       if not found then
-        raise exception 'Stock cannot be reduced below quantities already reserved.' using errcode = '22023';
+        insert into public.inventory (variant_id, quantity_on_hand, quantity_reserved)
+        values (v_variant_id, v_stock, 0)
+        returning id into v_inventory_id;
+
+        if v_stock > 0 then
+          insert into public.inventory_movements (
+            variant_id, movement_type, quantity_change, reference, notes, created_by
+          ) values (
+            v_variant_id, 'stock_received', v_stock,
+            v_slug, 'Initial stock recorded when seller added inventory for this variant.', v_user_id
+          );
+        end if;
+      else
+        update public.inventory
+           set quantity_on_hand = v_stock,
+               updated_at = pg_catalog.now()
+         where variant_id = v_variant_id
+           and quantity_reserved <= v_stock
+        returning id into v_inventory_id;
+
+        if not found then
+          raise exception 'Stock cannot be reduced below quantities already reserved.' using errcode = '22023';
+        end if;
+
+        if v_stock <> v_previous_stock then
+          insert into public.inventory_movements (
+            variant_id, movement_type, quantity_change, reference, notes, created_by
+          ) values (
+            v_variant_id, 'stock_adjustment', v_stock - v_previous_stock,
+            v_slug, 'Seller updated on-hand stock through the catalogue editor.', v_user_id
+          );
+        end if;
       end if;
     end if;
 
