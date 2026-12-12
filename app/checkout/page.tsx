@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { resolveCheckoutIdempotencyKey } from "../../lib/cart/validation";
+import { customerPaymentUiState, resolveCheckoutIdempotencyKey } from "../../lib/cart/validation";
 import { useEffect, useState, type FormEvent } from "react";
 
 type CartItem = { id: string; productName: string; sellerName: string; size: string; colour: string; quantity: number; lineTotalCents: number | null; purchasable: boolean; unavailableReason: string | null };
@@ -53,9 +53,10 @@ export default function CheckoutPage() {
     try {
       const response = await fetch("/api/payments/ecocash/verify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ orderId: order.order_id }) });
       const result = await response.json();
-      if (result.status === "succeeded" && response.ok) {
+      const uiState = customerPaymentUiState(result.status);
+      if (uiState === "succeeded" && response.ok) {
         setPaymentState("succeeded"); setVerifiedReference(typeof result.ecocashReference === "string" ? result.ecocashReference : null); setPaymentMessage("Payment verified. Your order is confirmed.");
-      } else if (result.status === "failed" || result.status === "cancelled") {
+      } else if (uiState === "failed") {
         setPaymentState("failed"); setPaymentMessage("EcoCash confirmed that this attempt failed. You can safely try again.");
       } else {
         setPaymentState("pending"); setPaymentMessage(result.message ?? "The payment is still being confirmed. Do not start another payment yet.");
