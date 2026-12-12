@@ -10,7 +10,8 @@ begin
      or to_regclass('public.seller_orders') is null
      or to_regclass('public.orders') is null
      or to_regclass('public.payments') is null
-     or to_regclass('public.platform_admins') is null then
+     or to_regclass('public.platform_admins') is null
+     or to_regclass('public.admin_audit_logs') is null then
     raise exception 'FIT DISTRICT baseline is incomplete: required seller, order, payment or admin tables are missing.';
   end if;
 end;
@@ -634,7 +635,10 @@ returns jsonb
 language plpgsql
 security definer
 set search_path = ''
-as $$
+as $
+declare
+  v_old_commission_bps integer;
+  v_old_configured boolean;
 begin
   if p_admin_user_id is null or not exists (
     select 1 from public.platform_admins pa
@@ -662,7 +666,7 @@ begin
   insert into public.admin_audit_logs (
     admin_user_id, action, entity_type, entity_id, old_values, new_values
   ) values (
-    p_admin_user_id, 'platform_commission_configured', 'platform_finance_settings', null,
+    p_admin_user_id, 'platform_commission_configured', 'platform_finance_settings', p_admin_user_id,
     pg_catalog.jsonb_build_object('commission_bps', v_old_commission_bps, 'is_configured', v_old_configured),
     pg_catalog.jsonb_build_object('commission_bps', p_commission_bps, 'is_configured', true)
   );
