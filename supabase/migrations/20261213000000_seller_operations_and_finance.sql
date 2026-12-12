@@ -402,6 +402,8 @@ declare
   v_index integer := 0;
   v_commission_debit bigint;
   v_commission_reversal bigint;
+  v_total_refunded bigint;
+  v_existing_reversal bigint;
   v_seller record;
 begin
   if new.status <> 'processed' or old.status = 'processed' then
@@ -481,9 +483,21 @@ begin
       where l.seller_order_id = v_seller.id
         and l.entry_type = 'commission_debit';
 
+      select coalesce(-sum(l.amount_cents), 0)
+        into v_total_refunded
+      from public.seller_financial_ledger l
+      where l.seller_order_id = v_seller.id
+        and l.entry_type = 'refund_debit';
+
+      select coalesce(sum(l.amount_cents), 0)
+        into v_existing_reversal
+      from public.seller_financial_ledger l
+      where l.seller_order_id = v_seller.id
+        and l.entry_type = 'commission_reversal_credit';
+
       v_commission_reversal := pg_catalog.floor(
-        v_commission_debit::numeric * v_share / v_seller.subtotal_cents
-      )::bigint;
+        v_commission_debit::numeric * least(v_total_refunded, v_seller.subtotal_cents) / v_seller.subtotal_cents
+      )::bigint - v_existing_reversal;
 
       if v_commission_reversal > 0 then
         insert into public.seller_financial_ledger (
