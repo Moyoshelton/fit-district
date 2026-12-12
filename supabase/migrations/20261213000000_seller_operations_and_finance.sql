@@ -617,6 +617,10 @@ using (
 grant select on public.platform_finance_settings,
   public.seller_financial_ledger,
   public.seller_payout_requests to authenticated;
+grant select on public.seller_order_status_events,
+  public.platform_finance_settings,
+  public.seller_financial_ledger,
+  public.seller_payout_requests to service_role;
 revoke all on table public.seller_order_status_events,
   public.platform_finance_settings,
   public.seller_financial_ledger,
