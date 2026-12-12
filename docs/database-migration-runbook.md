@@ -50,7 +50,7 @@ The new migrations remain unapplied until implementation, code review and final 
 Before the final scheduling migration is applied:
 
 - Set a high-entropy `CRON_SECRET` in the Vercel production environment.
-- Store the exact same value in Supabase Vault under `fit_district_cron_secret`.
+- Store the exact same value in Supabase Dashboard → Database → Vault under the unique name `fit_district_cron_secret`.
 - Do not commit the secret or share it in chat.
 
 The scheduling migration enables the existing Supabase Postgres `pg_cron`, `pg_net` and `supabase_vault` extensions. It schedules expired-checkout release and EcoCash transaction reconciliation every minute without adding a separate scheduler service.
