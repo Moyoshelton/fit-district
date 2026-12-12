@@ -14,7 +14,7 @@ export default function CheckoutPage() {
     <h1 className="mt-2 text-4xl font-black uppercase">ALMOST YOURS.</h1>
     <div className="mt-6 border border-neutral-200 p-6">
       <p className="text-sm font-bold">Your bag contains {count} {count===1?"item":"items"}.</p>
-      <p className="mt-3 text-sm leading-6 text-neutral-600">We're finishing the Zimbabwe checkout and payment integrations. We won't collect payment details or pretend an order has been placed until a supported payment provider is connected and tested.</p>
+      <p className="mt-3 text-sm leading-6 text-neutral-600">We&apos;re finishing the Zimbabwe checkout and payment integrations. We won&apos;t collect payment details or pretend an order has been placed until a supported payment provider is connected and tested.</p>
       <p className="mt-4 text-[9px] font-bold uppercase tracking-widest text-neutral-500">No payment has been taken.</p>
       <Link href="/#bag" className="mt-6 inline-flex bg-black px-5 py-4 text-[9px] font-bold uppercase tracking-widest text-white">Return to your bag</Link>
     </div>
