@@ -35,7 +35,7 @@ This feature branch adds the database and server contracts for seller onboarding
 - A delivered seller order can be settled only while its payment remains fully succeeded. An order with a processed partial or full refund cannot be newly settled.
 - When a refund is processed after a seller earning was recorded, a database trigger allocates the merchandise portion proportionally across seller orders and writes idempotent refund debits only for seller orders that already have a sale-credit entry. It also reverses the corresponding share of the platform commission. Delivery-fee refunds remain a platform cost.
 - When every seller order belonging to a customer order reaches delivered, the parent customer order is marked delivered.
-- Before a payout is marked paid, the database rechecks the seller's current ledger balance and other reserved payouts under a store-row lock. A refund arriving after a payout request can therefore block an insufficient payout from being marked paid.
+- New settlement and payout requests are blocked while a related refund is pending or approved. Before a payout is marked paid, the database rechecks the seller's current ledger balance and other reserved payouts under a store-row lock. A refund arriving after a payout request can therefore block an insufficient payout from being marked paid.
 
 ## Rollout
 
