@@ -38,7 +38,7 @@ export default function SellPage() {
       <label className="block text-[10px] font-bold uppercase tracking-wider">WhatsApp / phone<input required value={phone} onChange={e=>setPhone(e.target.value)} className="mt-2 w-full border border-neutral-300 px-3 py-3 text-sm font-normal normal-case" /></label>
       <button disabled={busy} className="w-full bg-black px-4 py-4 text-[10px] font-bold uppercase tracking-widest text-white disabled:opacity-50">{busy ? "Submitting..." : "Submit application"}</button>
       {message && <p role="status" className="text-xs text-neutral-600">{message}</p>}
-      {!user && <p className="text-[10px] text-neutral-500">You'll be asked to sign in before submitting.</p>}
+      {!user && <p className="text-[10px] text-neutral-500">You&apos;ll be asked to sign in before submitting.</p>}
     </form>
   </div></main>;
 }

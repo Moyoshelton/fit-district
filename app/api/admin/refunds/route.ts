@@ -9,7 +9,6 @@ import {
   safeEcoCashResponse,
 } from "../../../../lib/payments/ecocash";
 
-export const runtime = "nodejs";
 
 type RefundRequest = {
   paymentId?: unknown;
