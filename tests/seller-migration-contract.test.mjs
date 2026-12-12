@@ -73,6 +73,18 @@ test("trusted payment routes receive only the table privileges they use", () => 
     migration,
     /grant select, insert on table\s+public\.payment_events\s+to service_role;/i,
   );
+  assert.match(
+    migration,
+    /grant select, update on table\s+public\.refunds\s+to service_role;/i,
+  );
+  assert.match(
+    migration,
+    /grant select on table\s+public\.platform_admins\s+to service_role;/i,
+  );
+  assert.match(
+    migration,
+    /grant insert on table\s+public\.admin_audit_logs\s+to service_role;/i,
+  );
 });
 
 test("API roles are explicitly denied elevated table privileges on critical records", () => {
