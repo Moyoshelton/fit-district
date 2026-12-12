@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { resolveCheckoutIdempotencyKey } from "../../lib/cart/validation";
 import { useEffect, useState, type FormEvent } from "react";
 
 type CartItem = { id: string; productName: string; sellerName: string; size: string; colour: string; quantity: number; lineTotalCents: number | null; purchasable: boolean; unavailableReason: string | null };
@@ -35,8 +36,8 @@ export default function CheckoutPage() {
   async function placeOrder(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setError("");
     try {
-      let key = window.sessionStorage.getItem("fit-district-checkout-key");
-      if (!key) { key = `fd-${crypto.randomUUID()}`; window.sessionStorage.setItem("fit-district-checkout-key", key); }
+      const key = resolveCheckoutIdempotencyKey(window.sessionStorage.getItem("fit-district-checkout-key"), `fd-${crypto.randomUUID()}`);
+      window.sessionStorage.setItem("fit-district-checkout-key", key);
       const response = await fetch("/api/checkout", { method: "POST", headers: { "Content-Type": "application/json", "Idempotency-Key": key }, body: JSON.stringify({ shippingAddress: shipping }) });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error ?? "We could not create your order.");
