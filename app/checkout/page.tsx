@@ -114,6 +114,7 @@ export default function CheckoutPage() {
         {(paymentState === "pending" || paymentState === "verifying" || paymentState === "starting") && <button type="button" onClick={() => void verifyPayment()} disabled={paymentState === "verifying" || paymentState === "starting"} className="mt-4 w-full border border-black p-4 text-[9px] font-bold uppercase tracking-widest disabled:opacity-40">{paymentState === "verifying" ? "Verifying..." : "Verify payment status"}</button>}
         {paymentMessage && <p role="status" className="mt-4 text-xs text-neutral-600">{paymentMessage}</p>}
         <p className="mt-5 text-[9px] leading-5 text-neutral-500">Payment is not considered successful until EcoCash verification confirms it. If the result is pending, do not initiate another charge.</p>
+        <Link href={`/orders/${order.order_id}`} className="mt-4 inline-block text-[9px] font-bold uppercase underline">View order status and delivery details</Link>
       </>}
     </div>}
     <Link href="/" className="mt-7 inline-block text-[9px] font-bold uppercase underline">Continue browsing</Link>
