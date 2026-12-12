@@ -102,3 +102,81 @@ export async function DELETE(
 
   return Response.json({ deleted: true, imageId });
 }
+
+export async function PATCH(
+  request: Request,
+  context: { params: Promise<{ productId: string; imageId: string }> },
+) {
+  const { productId, imageId } = await context.params;
+  const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  if (!uuidPattern.test(productId) || !uuidPattern.test(imageId)) {
+    return Response.json({ error: "Product or image ID is invalid." }, { status: 400 });
+  }
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return Response.json({ error: "A valid JSON body is required." }, { status: 400 });
+  }
+  if (!body || typeof body !== "object" || (body as { isPrimary?: unknown }).isPrimary !== true) {
+    return Response.json({ error: "Only primary-image selection is supported." }, { status: 400 });
+  }
+
+  const supabase = await createClient();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError || !user) {
+    return Response.json({ error: "Authentication required." }, { status: 401 });
+  }
+
+  const { data: image, error: imageError } = await supabase
+    .from("product_images")
+    .select("id,product_id,products!inner(store_id)")
+    .eq("id", imageId)
+    .eq("product_id", productId)
+    .maybeSingle();
+
+  if (imageError || !image) {
+    return Response.json({ error: "Product image not found." }, { status: 404 });
+  }
+
+  const relatedProduct = image.products;
+  const product = Array.isArray(relatedProduct) ? relatedProduct[0] : relatedProduct;
+  const storeId = product?.store_id;
+  if (!storeId) {
+    return Response.json({ error: "Product ownership could not be verified." }, { status: 403 });
+  }
+
+  const { data: membership, error: membershipError } = await supabase
+    .from("seller_members")
+    .select("store_id")
+    .eq("store_id", storeId)
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  if (membershipError || !membership) {
+    return Response.json({ error: "You do not have access to this product image." }, { status: 403 });
+  }
+
+  const { error: clearError } = await supabase
+    .from("product_images")
+    .update({ is_primary: false })
+    .eq("product_id", productId);
+  if (clearError) {
+    return Response.json({ error: "Could not update the product's primary image." }, { status: 500 });
+  }
+
+  const { data: updatedImage, error: updateError } = await supabase
+    .from("product_images")
+    .update({ is_primary: true })
+    .eq("id", imageId)
+    .eq("product_id", productId)
+    .select("id,image_url,alt_text,display_order,is_primary")
+    .single();
+
+  if (updateError || !updatedImage) {
+    return Response.json({ error: "The primary image could not be selected. Please retry." }, { status: 500 });
+  }
+
+  return Response.json({ image: updatedImage });
+}
