@@ -133,7 +133,8 @@ begin
     and c.is_generated = 'NEVER'
     and c.is_identity = 'NO';
 
-  if not ('owner_id' = any(v_columns))
+  if v_columns is null
+     or not ('owner_id' = any(v_columns))
      or not ('name' = any(v_columns))
      or not ('slug' = any(v_columns))
      or not ('status' = any(v_columns)) then
@@ -168,7 +169,8 @@ begin
     and c.is_generated = 'NEVER'
     and c.is_identity = 'NO';
 
-  if not ('store_id' = any(v_membership_columns))
+  if v_membership_columns is null
+     or not ('store_id' = any(v_membership_columns))
      or not ('user_id' = any(v_membership_columns)) then
     raise exception 'Seller membership baseline is missing store_id or user_id.';
   end if;
@@ -522,7 +524,9 @@ end;
 $;
 
 revoke all on function public.record_seller_refund_ledger_entries()
-  from public, anon, authenticated, service_role;
+  from public, anon, authenticated;
+grant execute on function public.record_seller_refund_ledger_entries()
+  to service_role;
 
 drop trigger if exists record_seller_refund_ledger_entries on public.refunds;
 create trigger record_seller_refund_ledger_entries
@@ -687,7 +691,12 @@ begin
 
   select exists (
     select 1 from public.payments p
-    where p.order_id = v_order_id and p.status = 'succeeded'
+    where p.order_id = v_order_id
+      and p.status = 'succeeded'
+      and not exists (
+        select 1 from public.refunds r
+        where r.payment_id = p.id and r.status in ('pending', 'approved')
+      )
   ) into v_payment_ok;
   if not v_payment_ok then
     raise exception 'A successful payment is required before seller earnings are recorded.' using errcode = '55000';
@@ -781,6 +790,16 @@ begin
 
   perform 1 from public.seller_stores ss where ss.id = p_store_id for update;
 
+  if exists (
+    select 1
+    from public.seller_orders so
+    join public.payments p on p.order_id = so.order_id
+    join public.refunds r on r.payment_id = p.id
+    where so.store_id = p_store_id and r.status in ('pending', 'approved')
+  ) then
+    raise exception 'Resolve pending refunds before requesting a seller payout.' using errcode = '55000';
+  end if;
+
   select coalesce(sum(l.amount_cents), 0)
     into v_available
   from public.seller_financial_ledger l
@@ -868,6 +887,16 @@ begin
     end if;
 
     perform 1 from public.seller_stores ss where ss.id = v_payout.store_id for update;
+
+    if exists (
+      select 1
+      from public.seller_orders so
+      join public.payments p on p.order_id = so.order_id
+      join public.refunds r on r.payment_id = p.id
+      where so.store_id = v_payout.store_id and r.status in ('pending', 'approved')
+    ) then
+      raise exception 'Resolve pending refunds before paying out this seller.' using errcode = '55000';
+    end if;
 
     select coalesce(sum(l.amount_cents), 0)
       into v_ledger_balance
