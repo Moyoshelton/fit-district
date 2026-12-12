@@ -118,7 +118,7 @@ Multipart form-data upload. Fields:
 - `altText`: optional text, maximum 180 characters.
 - `isPrimary`: optional `true` to make this the primary image.
 
-The server verifies image file signatures as well as MIME type, then uploads using the caller's session to the existing `product-media` bucket. Object paths are scoped to `<storeId>/<productId>/...`. Existing Storage bucket restrictions are 5 MB and JPG/PNG/WebP.
+The server verifies image file signatures as well as MIME type, limits each product to 10 images, then uploads using the caller's session to the existing `product-media` bucket. Object paths are scoped to `<storeId>/<productId>/...`. Existing Storage bucket restrictions are 5 MB and JPG/PNG/WebP.
 
 Success: `201 { "image": { "id", "image_url", "alt_text", "display_order", "is_primary" } }`.
 
