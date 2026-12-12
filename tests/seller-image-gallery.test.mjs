@@ -31,6 +31,9 @@ test("image upload enforces file type, size and per-product image count on the s
   assert.ok(uploadRoute.includes("if ((count ?? 0) >= 10)"));
   assert.match(uploadRoute, /seller_members/);
   assert.match(uploadRoute, /product-media/);
+  assert.match(uploadRoute, /imageError\?\.code === "23514"/);
+  assert.match(uploadRoute, /status: 409/);
+  assert.match(sellerPage, /const remainingFiles = galleryFiles\.slice\(uploaded\)/);
 });
 
 test("primary image selection validates authentication, product ownership and store membership", () => {
