@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "../../../../../../lib/supabase/server";
+import { availableVariantStock, isPurchasableProduct, isSelectableVariant } from "../../../../../../lib/cart/validation";
 
 export async function GET(_request: Request, context: { params: Promise<{ productId: string }> }) {
   const { productId } = await context.params;
@@ -12,7 +13,7 @@ export async function GET(_request: Request, context: { params: Promise<{ produc
     .eq("seller_stores.status", "approved")
     .maybeSingle();
   if (productError || !product) return NextResponse.json({ error: "Product not found." }, { status: 404 });
-  if (product.pricing_mode !== "fixed" || product.currency !== "USD") {
+  if (!isPurchasableProduct({ status: product.status, pricing_mode: product.pricing_mode, currency: product.currency })) {
     return NextResponse.json({ error: "This product is catalogue-only and cannot be purchased." }, { status: 400 });
   }
   const { data: variants, error } = await client
@@ -24,14 +25,15 @@ export async function GET(_request: Request, context: { params: Promise<{ produc
   if (error) return NextResponse.json({ error: "Unable to load product variants." }, { status: 500 });
   const availableVariants = (variants ?? []).map((variant) => {
     const rows = Array.isArray(variant.inventory) ? variant.inventory : variant.inventory ? [variant.inventory] : [];
-    const stock = rows[0] ? Math.max(0, rows[0].quantity_on_hand - rows[0].quantity_reserved) : 0;
+    const stock = rows[0] ? availableVariantStock(rows[0].quantity_on_hand, rows[0].quantity_reserved) : 0;
+    const priceCents = variant.price_cents ?? product.price_cents;
     return {
       id: variant.id,
       size: variant.size,
       colour: variant.colour,
-      priceCents: variant.price_cents ?? product.price_cents,
+      priceCents,
       availableQuantity: stock,
-      available: stock > 0 && (variant.price_cents ?? product.price_cents) > 0,
+      available: isSelectableVariant({ is_active: variant.is_active, price_cents: priceCents, availableQuantity: stock }),
     };
   });
   return NextResponse.json({ product: { id: product.id, name: product.name, basePriceCents: product.price_cents }, variants: availableVariants });
