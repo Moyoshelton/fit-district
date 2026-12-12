@@ -17,6 +17,7 @@ Configure these in local `.env.local` and in Vercel for every environment that s
 - `ECOCASH_EIP_SUPER_MERCHANT_NAME` — super-merchant name supplied by EcoCash. Sandbox documentation sample: `ECOCASH`.
 - `ECOCASH_EIP_MERCHANT_NAME` — merchant display name supplied/approved by EcoCash. Sandbox documentation sample: `UAT STORE 3`.
 - `SUPABASE_SERVICE_ROLE_KEY` — server-only Supabase service key already used by trusted backend operations.
+- `CRON_SECRET` — high-entropy bearer token used only by the protected scheduled maintenance routes. Store the same value in Supabase Vault as `fit_district_cron_secret` for the Postgres scheduler.
 
 Do not copy production credentials into preview or development environments. Do not commit real values.
 
