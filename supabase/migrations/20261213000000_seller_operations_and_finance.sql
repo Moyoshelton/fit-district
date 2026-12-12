@@ -414,7 +414,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_order_id uuid;
   v_order_subtotal bigint;
@@ -644,7 +644,7 @@ returns jsonb
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_old_commission_bps integer;
   v_old_configured boolean;
