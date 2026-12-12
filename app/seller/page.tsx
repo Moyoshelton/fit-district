@@ -27,7 +27,7 @@ type Product = {
   status: string;
   rejection_reason: string | null;
   product_variants: Variant[];
-  product_images: { id: string; image_url: string; is_primary: boolean }[];
+  product_images: { id: string; image_url: string; alt_text?: string | null; display_order?: number; is_primary: boolean }[];
 };
 type VariantDraft = { id?: string; size: string; colour: string; price: string; stock: string };
 
@@ -51,6 +51,11 @@ export default function SellerPage() {
   const [compareAtPrice, setCompareAtPrice] = useState("");
   const [variants, setVariants] = useState<VariantDraft[]>([blankVariant()]);
   const [photo, setPhoto] = useState<File | null>(null);
+  const [galleryOpenProductId, setGalleryOpenProductId] = useState<string | null>(null);
+  const [galleryFiles, setGalleryFiles] = useState<File[]>([]);
+  const [galleryBusy, setGalleryBusy] = useState(false);
+  const [galleryNotice, setGalleryNotice] = useState("");
+  const [galleryError, setGalleryError] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -202,6 +207,80 @@ export default function SellerPage() {
     }
   }
 
+  async function uploadGalleryImages(product: Product) {
+    const remaining = Math.max(0, 10 - (product.product_images?.length ?? 0));
+    if (galleryFiles.length === 0) return;
+    if (galleryFiles.length > remaining) {
+      setGalleryError(`You can add only ${remaining} more image(s) to this product.`);
+      return;
+    }
+    setGalleryBusy(true);
+    setGalleryNotice("");
+    setGalleryError("");
+    let uploaded = 0;
+    try {
+      for (const file of galleryFiles) {
+        const form = new FormData();
+        form.set("file", file);
+        form.set("altText", product.name);
+        form.set("isPrimary", String((product.product_images?.length ?? 0) === 0 && uploaded === 0));
+        const response = await fetch(`/api/seller/products/${product.id}/images`, { method: "POST", body: form });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error ?? "An image could not be uploaded.");
+        uploaded += 1;
+      }
+      setGalleryNotice(`${uploaded} image(s) uploaded successfully.`);
+      setGalleryFiles([]);
+      const input = document.getElementById(`gallery-${product.id}`) as HTMLInputElement | null;
+      if (input) input.value = "";
+      await refresh(product.store_id);
+    } catch (cause) {
+      setGalleryError(`${uploaded} of ${galleryFiles.length} image(s) uploaded. ${cause instanceof Error ? cause.message : "Upload failed."}`);
+      if (uploaded > 0) await refresh(product.store_id);
+    } finally {
+      setGalleryBusy(false);
+    }
+  }
+
+  async function makePrimaryImage(product: Product, imageId: string) {
+    setGalleryBusy(true);
+    setGalleryNotice("");
+    setGalleryError("");
+    try {
+      const response = await fetch(`/api/seller/products/${product.id}/images/${imageId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ isPrimary: true }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error ?? "Could not update the primary image.");
+      setGalleryNotice("Primary product image updated.");
+      await refresh(product.store_id);
+    } catch (cause) {
+      setGalleryError(cause instanceof Error ? cause.message : "Could not update the primary image.");
+    } finally {
+      setGalleryBusy(false);
+    }
+  }
+
+  async function deleteGalleryImage(product: Product, imageId: string) {
+    if (!window.confirm("Delete this product image? This cannot be undone.")) return;
+    setGalleryBusy(true);
+    setGalleryNotice("");
+    setGalleryError("");
+    try {
+      const response = await fetch(`/api/seller/products/${product.id}/images/${imageId}`, { method: "DELETE" });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error ?? "Could not delete the product image.");
+      setGalleryNotice(result.warning ?? "Product image deleted.");
+      await refresh(product.store_id);
+    } catch (cause) {
+      setGalleryError(cause instanceof Error ? cause.message : "Could not delete the product image.");
+    } finally {
+      setGalleryBusy(false);
+    }
+  }
+
   async function signOut() {
     await supabase.auth.signOut();
     window.location.href = "/";
@@ -309,19 +388,76 @@ export default function SellerPage() {
                   {products.length === 0 && <p className="text-sm text-neutral-500">No products yet. Add your first design.</p>}
                   {products.map((product) => {
                     const displayPrice = product.pricing_mode === "on_request" ? "Price on request" : `${product.currency} ${((product.price_cents ?? 0) / 100).toFixed(2)}`;
+                    const images = [...(product.product_images ?? [])].sort((a, b) =>
+                      Number(b.is_primary) - Number(a.is_primary) || (a.display_order ?? 0) - (b.display_order ?? 0)
+                    );
+                    const galleryOpen = galleryOpenProductId === product.id;
                     return (
-                      <article key={product.id} className="flex gap-3 border-b border-neutral-100 pb-4">
-                        <div className="h-20 w-16 shrink-0 overflow-hidden bg-neutral-100">{product.product_images?.[0]?.image_url && <img src={product.product_images[0].image_url} alt="" className="h-full w-full object-cover" />}</div>
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-xs font-bold">{product.name}</p>
-                          <p className="mt-1 text-[9px] uppercase text-neutral-500">{displayPrice} · {product.status}</p>
-                          {product.rejection_reason && <p className="mt-1 text-[10px] text-red-700">Feedback: {product.rejection_reason}</p>}
-                          <p className="mt-1 text-[9px] text-neutral-500">{product.product_variants.filter((variant) => variant.is_active).length} active variants</p>
-                          <div className="mt-2 flex flex-wrap gap-3">
-                            {product.status !== "archived" && <button onClick={() => editProduct(product)} className="text-[8px] font-bold uppercase underline">Edit</button>}
-                            {(product.status === "draft" || product.status === "rejected") && <button disabled={busy || selectedStore?.status !== "approved"} onClick={() => void submitForReview(product.id)} className="text-[8px] font-bold uppercase underline disabled:opacity-40">Submit for review</button>}
+                      <article key={product.id} className="border-b border-neutral-100 pb-4">
+                        <div className="flex gap-3">
+                          <div className="h-20 w-16 shrink-0 overflow-hidden bg-neutral-100">
+                            {images[0]?.image_url && <img src={images[0].image_url} alt={images[0].alt_text ?? product.name} className="h-full w-full object-cover" />}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-xs font-bold">{product.name}</p>
+                            <p className="mt-1 text-[9px] uppercase text-neutral-500">{displayPrice} · {product.status}</p>
+                            {product.rejection_reason && <p className="mt-1 text-[10px] text-red-700">Feedback: {product.rejection_reason}</p>}
+                            <p className="mt-1 text-[9px] text-neutral-500">{product.product_variants.filter((variant) => variant.is_active).length} active variants · {images.length}/10 images</p>
+                            <div className="mt-2 flex flex-wrap gap-3">
+                              {product.status !== "archived" && <button onClick={() => editProduct(product)} className="text-[8px] font-bold uppercase underline">Edit</button>}
+                              {(product.status === "draft" || product.status === "rejected") && <button disabled={busy || selectedStore?.status !== "approved"} onClick={() => void submitForReview(product.id)} className="text-[8px] font-bold uppercase underline disabled:opacity-40">Submit for review</button>}
+                              <button type="button" onClick={() => { setGalleryOpenProductId(galleryOpen ? null : product.id); setGalleryFiles([]); setGalleryNotice(""); setGalleryError(""); }} className="text-[8px] font-bold uppercase underline">
+                                {galleryOpen ? "Close image gallery" : "Manage images"}
+                              </button>
+                            </div>
                           </div>
                         </div>
+                        {galleryOpen && (
+                          <div className="mt-4 border border-neutral-200 bg-neutral-50 p-3">
+                            <div className="flex items-center justify-between gap-3">
+                              <p className="text-[9px] font-black uppercase tracking-wider">Product image gallery</p>
+                              <span className="text-[8px] text-neutral-500">{images.length} of 10 images</span>
+                            </div>
+                            {galleryNotice && <p role="status" className="mt-3 text-xs text-green-700">{galleryNotice}</p>}
+                            {galleryError && <p role="alert" className="mt-3 text-xs text-red-700">{galleryError}</p>}
+                            {images.length > 0 ? (
+                              <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                                {images.map((image) => (
+                                  <div key={image.id} className="overflow-hidden border border-neutral-200 bg-white">
+                                    <div className="relative aspect-square bg-neutral-100">
+                                      <img src={image.image_url} alt={image.alt_text ?? product.name} className="h-full w-full object-cover" />
+                                      {image.is_primary && <span className="absolute left-2 top-2 bg-black px-2 py-1 text-[8px] font-bold uppercase text-white">Primary</span>}
+                                    </div>
+                                    <div className="space-y-2 p-2">
+                                      {!image.is_primary && <button type="button" disabled={galleryBusy} onClick={() => void makePrimaryImage(product, image.id)} className="block text-left text-[8px] font-bold uppercase underline disabled:opacity-40">Make primary</button>}
+                                      <button type="button" disabled={galleryBusy} onClick={() => void deleteGalleryImage(product, image.id)} className="block text-left text-[8px] font-bold uppercase text-red-700 underline disabled:opacity-40">Delete image</button>
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            ) : <p className="mt-3 text-xs text-neutral-500">No images uploaded yet. Add the first product image below.</p>}
+                            {images.length < 10 && (
+                              <div className="mt-4 border-t border-neutral-200 pt-3">
+                                <label className="block text-[8px] font-bold uppercase tracking-wider">Add images
+                                  <input
+                                    id={`gallery-${product.id}`}
+                                    type="file"
+                                    accept="image/jpeg,image/png,image/webp"
+                                    multiple
+                                    disabled={galleryBusy}
+                                    onChange={(event) => setGalleryFiles(Array.from(event.target.files ?? []))}
+                                    className="mt-2 block w-full text-xs font-normal normal-case"
+                                  />
+                                </label>
+                                <p className="mt-1 text-[8px] text-neutral-500">JPG, PNG or WebP · up to 5 MB each · maximum 10 images per product.</p>
+                                {galleryFiles.length > 0 && <p className="mt-2 text-[9px] text-neutral-600">{galleryFiles.length} file(s) selected.</p>}
+                                <button type="button" disabled={galleryBusy || galleryFiles.length === 0 || selectedStore?.status !== "approved"} onClick={() => void uploadGalleryImages(product)} className="mt-3 bg-black px-4 py-3 text-[8px] font-bold uppercase tracking-widest text-white disabled:opacity-40">
+                                  {galleryBusy ? "Working..." : "Upload selected images"}
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        )}
                       </article>
                     );
                   })}
