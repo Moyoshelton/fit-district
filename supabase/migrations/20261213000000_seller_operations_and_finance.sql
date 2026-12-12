@@ -91,6 +91,14 @@ begin
            rejection_reason = v_reason
      where id = p_application_id;
 
+    insert into public.admin_audit_logs (
+      admin_user_id, action, entity_type, entity_id, old_values, new_values
+    ) values (
+      p_admin_user_id, 'seller_application_rejected', 'seller_application', p_application_id,
+      pg_catalog.jsonb_build_object('status', 'pending'),
+      pg_catalog.jsonb_build_object('status', 'rejected', 'rejection_reason', v_reason)
+    );
+
     return pg_catalog.jsonb_build_object(
       'application_id', p_application_id,
       'status', 'rejected'
@@ -189,6 +197,14 @@ begin
          rejection_reason = null,
          store_id = v_store_id
    where id = p_application_id;
+
+  insert into public.admin_audit_logs (
+    admin_user_id, action, entity_type, entity_id, old_values, new_values
+  ) values (
+    p_admin_user_id, 'seller_application_approved', 'seller_application', p_application_id,
+    pg_catalog.jsonb_build_object('status', 'pending'),
+    pg_catalog.jsonb_build_object('status', 'approved', 'store_id', v_store_id)
+  );
 
   return pg_catalog.jsonb_build_object(
     'application_id', p_application_id,
@@ -630,12 +646,26 @@ begin
     raise exception 'Commission must be between 0 and 10000 basis points.' using errcode = '22023';
   end if;
 
+  select commission_bps, is_configured
+    into v_old_commission_bps, v_old_configured
+  from public.platform_finance_settings
+  where id = true
+  for update;
+
   update public.platform_finance_settings
      set commission_bps = p_commission_bps,
          is_configured = true,
          updated_by = p_admin_user_id,
          updated_at = pg_catalog.now()
    where id = true;
+
+  insert into public.admin_audit_logs (
+    admin_user_id, action, entity_type, entity_id, old_values, new_values
+  ) values (
+    p_admin_user_id, 'platform_commission_configured', 'platform_finance_settings', null,
+    pg_catalog.jsonb_build_object('commission_bps', v_old_commission_bps, 'is_configured', v_old_configured),
+    pg_catalog.jsonb_build_object('commission_bps', p_commission_bps, 'is_configured', true)
+  );
 
   return pg_catalog.jsonb_build_object(
     'commission_bps', p_commission_bps,
@@ -739,6 +769,20 @@ begin
     )
     on conflict (idempotency_key) do nothing;
   end if;
+
+  insert into public.admin_audit_logs (
+    admin_user_id, action, entity_type, entity_id, old_values, new_values
+  ) values (
+    p_admin_user_id, 'seller_order_earnings_recorded', 'seller_order', p_seller_order_id,
+    pg_catalog.jsonb_build_object('settled', false),
+    pg_catalog.jsonb_build_object(
+      'settled', true,
+      'gross_cents', v_subtotal,
+      'commission_bps', v_commission_bps,
+      'commission_cents', v_commission,
+      'net_earnings_cents', v_subtotal - v_commission
+    )
+  );
 
   return pg_catalog.jsonb_build_object(
     'seller_order_id', p_seller_order_id,
@@ -933,6 +977,18 @@ begin
          processed_at = case when p_next_status = 'paid' then pg_catalog.now() else processed_at end,
          updated_at = pg_catalog.now()
    where id = p_payout_request_id;
+
+  insert into public.admin_audit_logs (
+    admin_user_id, action, entity_type, entity_id, old_values, new_values
+  ) values (
+    p_admin_user_id, 'seller_payout_status_changed', 'seller_payout_request', p_payout_request_id,
+    pg_catalog.jsonb_build_object('status', v_payout.status),
+    pg_catalog.jsonb_build_object(
+      'status', p_next_status,
+      'amount_cents', v_payout.amount_cents,
+      'provider_reference', case when p_next_status = 'paid' then v_reference else null end
+    )
+  );
 
   return pg_catalog.jsonb_build_object(
     'payout_request_id', p_payout_request_id,
