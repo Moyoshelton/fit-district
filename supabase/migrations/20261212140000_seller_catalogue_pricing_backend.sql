@@ -173,8 +173,9 @@ create trigger guard_seller_inventory_update
 before update on public.inventory
 for each row execute function public.guard_seller_inventory_update();
 
--- The authenticated caller remains subject to RLS. This function never accepts
--- a seller/user ID; store access is resolved from auth.uid() and seller_members.
+-- This function uses SECURITY DEFINER only to write the protected inventory
+-- ledger. It never accepts a seller/user ID and explicitly checks auth.uid(),
+-- approved store membership, product ownership, category state and variant ownership.
 create or replace function public.save_seller_product(
   p_store_id uuid,
   p_product_id uuid,
@@ -183,8 +184,9 @@ create or replace function public.save_seller_product(
 )
 returns uuid
 language plpgsql
+security definer
 set search_path = ''
-as $$
+as $
 declare
   v_user_id uuid := (select auth.uid());
   v_store_name text;
