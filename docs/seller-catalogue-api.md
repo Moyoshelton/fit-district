@@ -101,7 +101,7 @@ Success: `201 { "productId": "<uuid>", "status": "draft" }`.
 
 ### PATCH /api/seller/products/:productId
 
-Updates product details, fixed price/currency or price-on-request mode, and the full active variant set. Uses the same JSON body as POST. Existing variant IDs may be included in the corresponding variant objects. Omitted existing variants are deactivated rather than deleted, preserving order/cart history. Stock cannot be reduced below already-reserved quantities.
+Updates product details, fixed price/currency or price-on-request mode, and the full active variant set. Uses the same JSON body as POST. Existing variant IDs may be included in the corresponding variant objects. Omitted existing variants are deactivated rather than deleted, preserving order/cart history. Stock cannot be reduced below already-reserved quantities. Initial stock is recorded as `stock_received`, and later seller stock changes are written to `inventory_movements` as `stock_adjustment` entries in the same transaction as the catalogue save.
 
 If a seller edits a published product, the database automatically returns it to `pending` moderation. Editing a pending product returns it to `draft` so the changed content must be submitted again. Rejected products retain their rejection feedback until resubmitted.
 
