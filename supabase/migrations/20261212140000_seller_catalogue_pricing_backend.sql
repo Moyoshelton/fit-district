@@ -210,7 +210,8 @@ begin
     raise exception 'Authentication required.' using errcode = '42501';
   end if;
 
-  if p_store_id is null or pg_catalog.jsonb_typeof(p_product) <> 'object'
+  if p_store_id is null or p_product is null or p_variants is null
+     or pg_catalog.jsonb_typeof(p_product) <> 'object'
      or pg_catalog.jsonb_typeof(p_variants) <> 'array'
      or pg_catalog.jsonb_array_length(p_variants) < 1
      or pg_catalog.jsonb_array_length(p_variants) > 50 then
@@ -306,6 +307,7 @@ begin
            currency = v_currency
      where id = p_product_id
        and store_id = p_store_id
+       and status <> 'archived'
     returning id into v_product_id;
 
     if not found then
