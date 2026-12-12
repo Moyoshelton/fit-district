@@ -57,3 +57,10 @@ The current live Supabase project was previously inspected read-only and does no
 - A prior successful database payment that receives a contradictory provider lookup remains locked for reconciliation; the UI must not permit a second charge.
 - Delivery pricing still depends on the existing server environment variable `FIT_DISTRICT_DELIVERY_FEE_CENTS`; it must be configured before checkout can create orders.
 - Full RLS, inventory, idempotency and payment lifecycle integration tests remain a final milestone. No live database tests or schema changes are part of this sprint.
+
+## Customer order history
+## Customer order history
+
+- `GET /api/account/orders` returns the latest 50 orders for the authenticated customer only, including order totals, order state and the latest payment state.
+- `/account/orders` provides the customer order-history screen and links to the existing order detail / payment recovery page.
+- The order-history API is read-only and does not create orders, initiate charges or modify payment state.
