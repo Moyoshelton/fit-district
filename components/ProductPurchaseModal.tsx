@@ -32,7 +32,6 @@ export default function ProductPurchaseModal({ productId, productName, onClose, 
 
   const selected = useMemo(() => variants.find((variant) => variant.id === selectedId) ?? null, [variants, selectedId]);
   const sizes = [...new Set(variants.map((variant) => variant.size))];
-  const colours = [...new Set(variants.map((variant) => variant.colour))];
 
   async function add() {
     if (!selected || !selected.available || quantity > selected.availableQuantity) return;
