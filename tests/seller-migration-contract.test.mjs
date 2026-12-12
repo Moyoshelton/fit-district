@@ -1,0 +1,87 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+
+const migration = readFileSync(
+  new URL("../supabase/migrations/20261212140000_seller_catalogue_pricing_backend.sql", import.meta.url),
+  "utf8",
+);
+
+function functionDefinition(name) {
+  const start = migration.indexOf(`create or replace function public.${name}(`);
+  assert.notEqual(start, -1, `Missing function definition: ${name}`);
+  const end = migration.indexOf("\n$$;", start);
+  assert.notEqual(end, -1, `Function body is not terminated: ${name}`);
+  return migration.slice(start, end + 4);
+}
+
+test("seller save and submit RPCs run with a locked search path and authenticated ownership checks", () => {
+  for (const name of ["save_seller_product", "submit_seller_product_for_review"]) {
+    const definition = functionDefinition(name);
+    assert.match(definition, /security definer/i);
+    assert.match(definition, /set search_path = ''/i);
+    assert.match(definition, /auth\.uid\(\)/i);
+    assert.match(definition, /seller_members/i);
+    assert.match(definition, /status\s*=\s*'approved'/i);
+  }
+});
+
+test("seller RPC execution is restricted to authenticated callers", () => {
+  assert.match(
+    migration,
+    /revoke all on function public\.save_seller_product\(uuid, uuid, jsonb, jsonb\) from public, anon;/i,
+  );
+  assert.match(
+    migration,
+    /grant execute on function public\.save_seller_product\(uuid, uuid, jsonb, jsonb\) to authenticated;/i,
+  );
+  assert.match(
+    migration,
+    /revoke all on function public\.submit_seller_product_for_review\(uuid\) from public, anon;/i,
+  );
+  assert.match(
+    migration,
+    /grant execute on function public\.submit_seller_product_for_review\(uuid\) to authenticated;/i,
+  );
+});
+
+test("customer cart and catalogue table grants preserve RLS as the row-level boundary", () => {
+  assert.match(
+    migration,
+    /grant select on table\s+public\.product_variants,\s+public\.inventory\s+to anon, authenticated;/i,
+  );
+  assert.match(
+    migration,
+    /grant select, insert, update, delete on table\s+public\.carts,\s+public\.cart_items\s+to authenticated;/i,
+  );
+  assert.match(
+    migration,
+    /grant select on table\s+public\.orders,\s+public\.order_items\s+to authenticated;/i,
+  );
+});
+
+test("trusted payment routes receive only the table privileges they use", () => {
+  assert.match(
+    migration,
+    /grant select on table\s+public\.orders,\s+public\.checkout_sessions\s+to service_role;/i,
+  );
+  assert.match(
+    migration,
+    /grant select, insert, update on table\s+public\.payments\s+to service_role;/i,
+  );
+  assert.match(
+    migration,
+    /grant select, insert on table\s+public\.payment_events\s+to service_role;/i,
+  );
+});
+
+test("API roles are explicitly denied elevated table privileges on critical records", () => {
+  assert.match(
+    migration,
+    /revoke truncate, references, trigger, maintain on table[\s\S]*?public\.products\s+from anon, authenticated, service_role;/i,
+  );
+  assert.doesNotMatch(
+    migration,
+    /grant\s+(?:all|truncate)[\s\S]{0,200}\b(?:anon|authenticated|service_role)\b/i,
+  );
+});
