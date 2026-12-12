@@ -1,0 +1,81 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+
+const migration = await readFile(
+  new URL("../supabase/migrations/20261213000000_seller_operations_and_finance.sql", import.meta.url),
+  "utf8",
+);
+const applicationQueue = await readFile(new URL("../app/api/admin/seller-applications/route.ts", import.meta.url), "utf8");
+const applicationReview = await readFile(new URL("../app/api/admin/seller-applications/[applicationId]/review/route.ts", import.meta.url), "utf8");
+const fulfilment = await readFile(new URL("../app/api/seller/orders/[sellerOrderId]/fulfilment/route.ts", import.meta.url), "utf8");
+const finance = await readFile(new URL("../app/api/seller/finance/route.ts", import.meta.url), "utf8");
+const payouts = await readFile(new URL("../app/api/seller/payouts/route.ts", import.meta.url), "utf8");
+const adminPayouts = await readFile(new URL("../app/api/admin/payouts/[payoutId]/route.ts", import.meta.url), "utf8");
+
+function definition(name) {
+  const start = migration.indexOf(`create or replace function public.${name}(`);
+  assert.notEqual(start, -1, `Missing migration function: ${name}`);
+  const end = migration.indexOf("\nrevoke all on function public." + name, start);
+  assert.notEqual(end, -1, `Missing privilege boundary for: ${name}`);
+  return migration.slice(start, end);
+}
+
+test("seller application approval is admin-only and atomically provisions a store and owner membership", () => {
+  const fn = definition("review_seller_application");
+  assert.match(fn, /security definer/i);
+  assert.match(fn, /set search_path = ''/i);
+  assert.match(fn, /platform_admins[\s\S]*?is_active = true/i);
+  assert.match(fn, /for update/i);
+  assert.match(fn, /insert into public\.seller_stores/i);
+  assert.match(fn, /insert into public\.seller_members/i);
+  assert.match(fn, /status = 'approved'/i);
+  assert.match(applicationQueue, /platform_admins/);
+  assert.match(applicationReview, /review_seller_application/);
+});
+
+test("seller fulfilment is authenticated, store-scoped and enforces forward-only transitions", () => {
+  const fn = definition("update_seller_order_fulfilment");
+  assert.match(fn, /auth\.uid\(\)/i);
+  assert.match(fn, /seller_members/i);
+  assert.match(fn, /seller_stores[\s\S]*?status = 'approved'/i);
+  assert.match(fn, /pending[\s\S]*?processing[\s\S]*?shipped[\s\S]*?delivered/i);
+  assert.match(fn, /seller_order_status_events/i);
+  assert.match(fulfilment, /supabase\.rpc\("update_seller_order_fulfilment"/);
+});
+
+test("seller finance ledger and payout records are protected from direct browser writes", () => {
+  assert.match(migration, /alter table public\.seller_financial_ledger enable row level security/i);
+  assert.match(migration, /alter table public\.seller_payout_requests enable row level security/i);
+  assert.match(migration, /revoke insert, update, delete, truncate, references, trigger[\s\S]*?public\.seller_payout_requests[\s\S]*?from anon, authenticated, service_role/i);
+  assert.match(finance, /seller_financial_ledger/);
+  assert.match(finance, /seller_payout_requests/);
+  assert.match(payouts, /request_seller_payout/);
+});
+
+test("commission configuration and earnings require an active platform admin and are idempotent", () => {
+  for (const name of ["configure_platform_commission", "record_seller_order_earning"]) {
+    const fn = definition(name);
+    assert.match(fn, /platform_admins[\s\S]*?is_active = true/i);
+    assert.match(fn, /security definer/i);
+    assert.match(fn, /set search_path = ''/i);
+  }
+  assert.match(migration, /commission_bps between 0 and 10000/i);
+  assert.match(migration, /on conflict \(idempotency_key\) do nothing/i);
+});
+
+test("payout transitions require admin authority and a transfer reference before paid status", () => {
+  const fn = definition("admin_update_seller_payout");
+  assert.match(fn, /platform_admins[\s\S]*?is_active = true/i);
+  assert.match(fn, /pending[\s\S]*?approved[\s\S]*?processing[\s\S]*?paid/i);
+  assert.match(fn, /provider reference is required/i);
+  assert.match(fn, /payout_debit/i);
+  assert.match(adminPayouts, /admin_update_seller_payout/);
+});
+
+test("migration is additive and does not reset or delete production records", () => {
+  assert.doesNotMatch(migration, /\bdrop\s+(?:table|schema|database)\b/i);
+  assert.doesNotMatch(migration, /\btruncate\b/i);
+  assert.doesNotMatch(migration, /\bdelete\s+from\b/i);
+  assert.match(migration, /add column if not exists/i);
+});
