@@ -49,5 +49,5 @@ test("image deletion removes metadata before attempting storage cleanup", () => 
   assert.notEqual(storageDelete, -1);
   assert.ok(metadataDelete < storageDelete, "storage cleanup must happen after metadata deletion");
   assert.match(imageRoute, /seller_members/);
-  assert.match(imageRoute, /objectPath.startsWith\(\x60\$\{storeId\}\/\$\{productId\}\/\x60\)/);
+  assert.ok(imageRoute.includes("objectPath.startsWith(`" + "${storeId}/${productId}/" + "`)"));
 });
