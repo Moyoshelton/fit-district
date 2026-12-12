@@ -670,8 +670,8 @@ begin
     raise exception 'Active platform administrator required.' using errcode = '42501';
   end if;
 
-  select so.store_id, so.order_id, so.subtotal_cents, o.currency, o.status
-    into v_store_id, v_order_id, v_subtotal, v_currency, v_order_status
+  select so.store_id, so.order_id, so.subtotal_cents, o.currency
+    into v_store_id, v_order_id, v_subtotal, v_currency
   from public.seller_orders so
   join public.orders o on o.id = so.order_id
   where so.id = p_seller_order_id
