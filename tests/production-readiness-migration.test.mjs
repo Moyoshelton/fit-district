@@ -100,6 +100,13 @@ test("seller and admin screens are wired to the protected production workflows",
   assert.match(settlementPage, /Record seller earnings/);
 });
 
+test("administrative seller and finance decisions write audit records", () => {
+  for (const name of ["review_seller_application", "configure_platform_commission", "record_seller_order_earning", "admin_update_seller_payout"]) {
+    assert.match(definition(name), /insert into public\.admin_audit_logs/i);
+  }
+  assert.match(migration, /to_regclass\('public\.admin_audit_logs'\)/i);
+});
+
 test("migration is additive and does not reset or delete production records", () => {
   assert.doesNotMatch(migration, /\bdrop\s+(?:table|schema|database)\b/i);
   assert.doesNotMatch(migration, /\btruncate\s+(?:table|only)\b/i);
