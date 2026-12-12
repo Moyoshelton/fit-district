@@ -50,7 +50,7 @@ export default function AdminPayoutsPage() {
   return (
     <main className="min-h-screen bg-neutral-50 px-4 py-8 text-black">
       <div className="mx-auto max-w-5xl">
-        <div className="flex items-center justify-between"><Link href="/" className="text-xs font-black tracking-widest">FIT DISTRICT</Link><Link href="/admin/seller-applications" className="text-[9px] font-bold uppercase underline">Seller applications</Link></div>
+        <div className="flex items-center justify-between"><Link href="/" className="text-xs font-black tracking-widest">FIT DISTRICT</Link><div className="flex gap-4"><Link href="/admin/seller-applications" className="text-[9px] font-bold uppercase underline">Seller applications</Link><Link href="/admin/settlements" className="text-[9px] font-bold uppercase underline">Settlements</Link><Link href="/admin/finance" className="text-[9px] font-bold uppercase underline">Finance settings</Link></div></div>
         <p className="mt-10 text-[9px] font-bold uppercase tracking-[.2em] text-neutral-500">Platform administration</p>
         <h1 className="mt-2 text-4xl font-black uppercase">Payout queue.</h1>
         <p className="mt-2 text-sm text-neutral-600">Mark a payout as paid only after the external transfer has actually completed and its reference is available.</p>
