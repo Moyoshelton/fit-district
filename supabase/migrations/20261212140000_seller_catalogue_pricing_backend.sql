@@ -672,6 +672,20 @@ grant select, insert on table
   public.payment_events
 to service_role;
 
+-- Refund reconciliation and administrator audit endpoints use the service
+-- client for narrowly scoped reads/writes outside the SECURITY DEFINER RPCs.
+grant select, update on table
+  public.refunds
+to service_role;
+
+grant select on table
+  public.platform_admins
+to service_role;
+
+grant insert on table
+  public.admin_audit_logs
+to service_role;
+
 -- API roles must never be able to truncate, create triggers on, maintain, or
 -- create foreign-key references to the marketplace's critical business tables.
 revoke truncate, references, trigger, maintain on table
