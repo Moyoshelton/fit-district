@@ -14,7 +14,7 @@ export async function DELETE(
 
   const { data: image, error: imageError } = await supabase
     .from("product_images")
-    .select("id,product_id,image_url,products!inner(store_id)")
+    .select("id,product_id,image_url,is_primary,products!inner(store_id)")
     .eq("id", imageId)
     .eq("product_id", productId)
     .maybeSingle();
@@ -79,6 +79,25 @@ export async function DELETE(
 
   if (deleteError) {
     return Response.json({ error: "The image file was removed, but its catalogue record could not be deleted." }, { status: 500 });
+  }
+
+  if (image.is_primary) {
+    const { data: nextImage } = await supabase
+      .from("product_images")
+      .select("id")
+      .eq("product_id", productId)
+      .order("display_order", { ascending: true })
+      .limit(1)
+      .maybeSingle();
+    if (nextImage) {
+      const { error: promoteError } = await supabase
+        .from("product_images")
+        .update({ is_primary: true })
+        .eq("id", nextImage.id);
+      if (promoteError) {
+        return Response.json({ deleted: true, imageId, warning: "The next image could not be marked as primary." }, { status: 200 });
+      }
+    }
   }
 
   return Response.json({ deleted: true, imageId });
