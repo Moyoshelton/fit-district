@@ -71,7 +71,7 @@ test("trusted payment routes receive only the table privileges they use", () => 
   );
   assert.match(
     migration,
-    /grant select, insert on table\s+public\.payment_events\s+to service_role;/i,
+    /grant select, insert, update on table\s+public\.payment_events\s+to service_role;/i,
   );
   assert.match(
     migration,
