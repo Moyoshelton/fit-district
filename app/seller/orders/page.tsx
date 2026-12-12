@@ -25,6 +25,7 @@ type SellerOrder = {
     };
     createdAt: string;
   } | null;
+  statusHistory: { id: string; from_status: string; to_status: string; note: string | null; created_at: string }[];
   items: {
     id: string;
     product_name: string;
@@ -193,6 +194,19 @@ export default function SellerOrdersPage() {
                             </button>
                           )}
                           {order.status === "delivered" && <p className="mt-3 text-[10px] font-bold uppercase text-emerald-700">Fulfilment complete</p>}
+                        </div>
+                        <div className="mt-6 border-t border-neutral-200 pt-4">
+                          <h3 className="text-[9px] font-black uppercase tracking-widest">Status history</h3>
+                          <div className="mt-3 space-y-3">
+                            {(order.statusHistory ?? []).length === 0 && <p className="text-[10px] text-neutral-500">No seller status changes recorded yet.</p>}
+                            {(order.statusHistory ?? []).map((event) => (
+                              <div key={event.id} className="border-l-2 border-neutral-300 pl-3">
+                                <p className="text-[10px] font-bold uppercase">{event.from_status.replace(/_/g, " ")} → {event.to_status.replace(/_/g, " ")}</p>
+                                <p className="mt-1 text-[9px] text-neutral-500">{new Date(event.created_at).toLocaleString()}</p>
+                                {event.note && <p className="mt-1 text-[10px] text-neutral-600">{event.note}</p>}
+                              </div>
+                            ))}
+                          </div>
                         </div>
                       </section>
                     </div>
