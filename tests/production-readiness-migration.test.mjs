@@ -86,6 +86,8 @@ test("refund processing writes idempotent proportional debits and payout process
   const payout = definition("admin_update_seller_payout");
   assert.match(payout, /v_ledger_balance[\s\S]*?v_other_reserved/i);
   assert.match(payout, /Seller balance changed after this payout was requested/i);
+  assert.match(payout, /r.status in \('pending', 'approved'\)/i);
+  assert.match(definition("record_seller_order_earning"), /r.status in \('pending', 'approved'\)/i);
   assert.match(payout, /provider_reference/i);
 });
 
