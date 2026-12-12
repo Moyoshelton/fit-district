@@ -10,9 +10,9 @@ const migration = readFileSync(
 function functionDefinition(name) {
   const start = migration.indexOf(`create or replace function public.${name}(`);
   assert.notEqual(start, -1, `Missing function definition: ${name}`);
-  const end = migration.indexOf("\n$$;", start);
-  assert.notEqual(end, -1, `Function body is not terminated: ${name}`);
-  return migration.slice(start, end + 4);
+  const end = migration.indexOf(`\nrevoke all on function public.${name}`, start);
+  assert.notEqual(end, -1, `Function definition has no matching privilege declaration: ${name}`);
+  return migration.slice(start, end);
 }
 
 test("seller save and submit RPCs run with a locked search path and authenticated ownership checks", () => {
