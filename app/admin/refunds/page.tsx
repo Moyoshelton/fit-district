@@ -80,6 +80,7 @@ export default function AdminRefundsPage() {
       setError(`Enter a valid refund amount up to ${money(remaining, payment.currency)} and a 5–500 character reason.`);
       return;
     }
+    if (!window.confirm(`Submit a ${money(amountCents, payment.currency)} refund for ${orderNumber(payment.orders)}?`)) return;
 
     setBusyPaymentId(payment.id);
     setError("");
