@@ -1,13 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "../../../lib/supabase/server";
+import { availableVariantStock, isPurchasableProduct, isSelectableVariant, validateCartQuantity } from "../../../lib/cart/validation";
 
-const MAX_QUANTITY = 25;
-
-function quantityValue(value: unknown) {
-  return Number.isSafeInteger(value) && Number(value) >= 1 && Number(value) <= MAX_QUANTITY
-    ? Number(value)
-    : null;
-}
 
 async function getUserCart(client: Awaited<ReturnType<typeof createClient>>, userId: string) {
   const { data: existing, error: readError } = await client
@@ -53,22 +47,21 @@ async function readCart(client: Awaited<ReturnType<typeof createClient>>, cartId
   ]);
   if (productsError || variantsError) throw new Error("Unable to load product details for your bag.");
 
-  const productMap = new Map((products ?? []).map((product) => [product.id, product]));
-  const variantMap = new Map((variants ?? []).map((variant) => [variant.id, variant]));
+  const productMap = new Map((products ?? []).map((product) => [product.id, product] as const));
+  const variantMap = new Map((variants ?? []).map((variant) => [variant.id, variant] as const));
   let subtotalCents = 0;
   const result = items.map((item) => {
     const product = productMap.get(item.product_id);
     const variant = variantMap.get(item.variant_id);
     const inventoryRows = Array.isArray(variant?.inventory) ? variant.inventory : variant?.inventory ? [variant.inventory] : [];
     const inventory = inventoryRows[0];
+    const available = inventory ? availableVariantStock(inventory.quantity_on_hand, inventory.quantity_reserved) : 0;
     const images = [...((product?.product_images ?? []) as { image_url: string; is_primary: boolean; display_order: number }[])].sort((a,b) => Number(b.is_primary)-Number(a.is_primary) || a.display_order-b.display_order);
     const store = Array.isArray(product?.seller_stores) ? product?.seller_stores[0] : product?.seller_stores;
     const unitPriceCents = variant?.price_cents ?? product?.price_cents ?? null;
     const purchasable = Boolean(
-      product && variant && product.status === "published" && store?.status === "approved" &&
-      product.pricing_mode === "fixed" && product.currency === "USD" &&
-      variant.is_active && unitPriceCents !== null && unitPriceCents > 0 &&
-      inventory && inventory.quantity_on_hand - inventory.quantity_reserved >= item.quantity
+      product && variant && isPurchasableProduct({ status: product.status, pricing_mode: product.pricing_mode, currency: product.currency }) && store?.status === "approved" &&
+      isSelectableVariant({ is_active: variant.is_active, price_cents: unitPriceCents, availableQuantity: available }) && available >= item.quantity
     );
     if (purchasable && unitPriceCents !== null) subtotalCents += unitPriceCents * item.quantity;
     return {
@@ -82,7 +75,7 @@ async function readCart(client: Awaited<ReturnType<typeof createClient>>, cartId
       colour: variant?.colour ?? "",
       unitPriceCents,
       lineTotalCents: unitPriceCents !== null ? unitPriceCents * item.quantity : null,
-      availableQuantity: inventory ? Math.max(0, inventory.quantity_on_hand - inventory.quantity_reserved) : 0,
+      availableQuantity: available,
       imageUrl: images[0]?.image_url ?? null,
       currency: product?.currency ?? null,
       pricingMode: product?.pricing_mode ?? null,
@@ -120,7 +113,7 @@ export async function POST(request: Request) {
 
   let input: { productId?: unknown; variantId?: unknown; quantity?: unknown };
   try { input = await request.json(); } catch { return NextResponse.json({ error: "A valid JSON body is required." }, { status: 400 }); }
-  const quantity = quantityValue(input.quantity ?? 1);
+  const quantity = validateCartQuantity(input.quantity ?? 1);
   if (typeof input.productId !== "string" || typeof input.variantId !== "string" || quantity === null) {
     return NextResponse.json({ error: "Choose a valid product variant and quantity (1–25)." }, { status: 400 });
   }
@@ -133,7 +126,7 @@ export async function POST(request: Request) {
     .eq("seller_stores.status", "approved")
     .maybeSingle();
   if (productError || !product) return NextResponse.json({ error: "This product is no longer available." }, { status: 404 });
-  if (product.pricing_mode !== "fixed" || product.currency !== "USD") {
+  if (!isPurchasableProduct({ status: product.status, pricing_mode: product.pricing_mode, currency: product.currency })) {
     return NextResponse.json({ error: "Only fixed-price USD products can be added to your shopping bag." }, { status: 400 });
   }
 
@@ -147,7 +140,7 @@ export async function POST(request: Request) {
   if (variantError || !variant) return NextResponse.json({ error: "That size and colour combination is unavailable." }, { status: 404 });
   const inventoryRows = Array.isArray(variant.inventory) ? variant.inventory : variant.inventory ? [variant.inventory] : [];
   const inventory = inventoryRows[0];
-  const available = inventory ? inventory.quantity_on_hand - inventory.quantity_reserved : 0;
+  const available = inventory ? availableVariantStock(inventory.quantity_on_hand, inventory.quantity_reserved) : 0;
   if (available < quantity) return NextResponse.json({ error: "That variant does not have enough stock.", availableQuantity: Math.max(0, available) }, { status: 409 });
 
   const cartId = await getUserCart(client, user.id);
@@ -159,7 +152,7 @@ export async function POST(request: Request) {
     .maybeSingle();
   if (currentError) return NextResponse.json({ error: "Unable to update your shopping bag." }, { status: 500 });
   const nextQuantity = (current?.quantity ?? 0) + quantity;
-  if (nextQuantity > MAX_QUANTITY) return NextResponse.json({ error: "A maximum of 25 units per variant is allowed." }, { status: 400 });
+  if (nextQuantity > 25) return NextResponse.json({ error: "A maximum of 25 units per variant is allowed." }, { status: 400 });
   if (nextQuantity > available) return NextResponse.json({ error: "There is not enough stock for that quantity.", availableQuantity: Math.max(0, available) }, { status: 409 });
 
   const { error: saveError } = await client.from("cart_items").upsert(
@@ -176,14 +169,14 @@ export async function PATCH(request: Request) {
   if (!user) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
   let input: { itemId?: unknown; quantity?: unknown };
   try { input = await request.json(); } catch { return NextResponse.json({ error: "A valid JSON body is required." }, { status: 400 }); }
-  const quantity = quantityValue(input.quantity);
+  const quantity = validateCartQuantity(input.quantity);
   if (typeof input.itemId !== "string" || quantity === null) return NextResponse.json({ error: "A valid cart item and quantity (1–25) are required." }, { status: 400 });
   const cartId = await getUserCart(client, user.id);
   const { data: item, error: itemError } = await client.from("cart_items").select("id,variant_id").eq("id", input.itemId).eq("cart_id", cartId).maybeSingle();
   if (itemError || !item) return NextResponse.json({ error: "Cart item not found." }, { status: 404 });
   const { data: variant } = await client.from("product_variants").select("inventory(quantity_on_hand,quantity_reserved)").eq("id", item.variant_id).maybeSingle();
   const rows = Array.isArray(variant?.inventory) ? variant.inventory : variant?.inventory ? [variant.inventory] : [];
-  const available = rows[0] ? rows[0].quantity_on_hand - rows[0].quantity_reserved : 0;
+  const available = rows[0] ? availableVariantStock(rows[0].quantity_on_hand, rows[0].quantity_reserved) : 0;
   if (quantity > available) return NextResponse.json({ error: "There is not enough stock for that quantity.", availableQuantity: Math.max(0, available) }, { status: 409 });
   const { error } = await client.from("cart_items").update({ quantity, updated_at: new Date().toISOString() }).eq("id", item.id).eq("cart_id", cartId);
   if (error) return NextResponse.json({ error: "Unable to update this cart item." }, { status: 500 });
