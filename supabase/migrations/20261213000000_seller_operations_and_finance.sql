@@ -10,6 +10,7 @@ begin
      or to_regclass('public.seller_orders') is null
      or to_regclass('public.orders') is null
      or to_regclass('public.payments') is null
+     or to_regclass('public.refunds') is null
      or to_regclass('public.platform_admins') is null
      or to_regclass('public.admin_audit_logs') is null then
     raise exception 'FIT DISTRICT baseline is incomplete: required seller, order, payment or admin tables are missing.';
@@ -123,7 +124,9 @@ begin
     'status', 'approved',
     'description', v_application.description,
     'contact_email', v_application.contact_email,
-    'contact_phone', v_application.contact_phone
+    'contact_phone', v_application.contact_phone,
+    'email', v_application.contact_email,
+    'phone', v_application.contact_phone
   );
 
   select
@@ -137,7 +140,7 @@ begin
   where c.table_schema = 'public'
     and c.table_name = 'seller_stores'
     and c.column_name = any (array[
-      'owner_id', 'name', 'slug', 'status', 'description', 'contact_email', 'contact_phone'
+      'owner_id', 'name', 'slug', 'status', 'description', 'contact_email', 'contact_phone', 'email', 'phone'
     ])
     and c.is_generated = 'NEVER'
     and c.is_identity = 'NO';
@@ -161,7 +164,9 @@ begin
   v_payload := pg_catalog.jsonb_build_object(
     'store_id', v_store_id,
     'user_id', v_application.user_id,
-    'role', 'owner'
+    'role', 'owner',
+    'created_by', v_application.user_id,
+    'added_by', v_application.user_id
   );
 
   select
@@ -174,7 +179,7 @@ begin
   from information_schema.columns c
   where c.table_schema = 'public'
     and c.table_name = 'seller_members'
-    and c.column_name = any (array['store_id', 'user_id', 'role'])
+    and c.column_name = any (array['store_id', 'user_id', 'role', 'created_by', 'added_by'])
     and c.is_generated = 'NEVER'
     and c.is_identity = 'NO';
 
