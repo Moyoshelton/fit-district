@@ -668,7 +668,7 @@ grant select, insert, update on table
   public.payments
 to service_role;
 
-grant select, insert on table
+grant select, insert, update on table
   public.payment_events
 to service_role;
 
