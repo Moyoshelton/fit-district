@@ -16,6 +16,7 @@ This feature branch adds the database and server contracts for seller onboarding
 - The authenticated seller must be a member of the approved store that owns the seller order.
 - `PATCH /api/seller/orders/:sellerOrderId/fulfilment` calls `update_seller_order_fulfilment`.
 - Every transition is recorded in `seller_order_status_events`; sellers cannot directly write the history table.
+- Application decisions, commission changes, seller settlements and payout status changes are written to the existing platform admin audit log.
 - Cancellation, refunds and post-delivery corrections remain platform-controlled workflows. The seller endpoint does not offer a cancellation path that could bypass payment/refund handling.
 
 ## Seller finance
