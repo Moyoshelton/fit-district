@@ -67,3 +67,11 @@ Only after all code and CI checks are green:
 6. Keep the Draft PR open until the complete journey is verified; merge only after final approval.
 
 No step in this runbook authorises production changes during development.
+
+## Read-only schema discovery when the baseline migration file is unavailable
+
+The original baseline migration source is not available in this repository. Do not fabricate it or apply the incremental migrations out of order. To continue application development without waiting for the original file, run `supabase/diagnostics/read-only-marketplace-schema-inventory.sql` in the existing Supabase project's SQL Editor.
+
+The script reads PostgreSQL catalog metadata only. It returns column definitions, constraints, RLS state and policies, triggers, and relevant function definitions for seller applications, stores, memberships, seller orders, customer orders, payments, refunds and inventory. It does not read customer records or execute workflow functions, and it makes no database changes.
+
+Use the output to verify the exact seller application approval path, allowed seller-order transitions, settlement-related objects, required columns and function signatures before implementing any write operations. Do not apply migrations or alter production data as part of this discovery step.
