@@ -44,6 +44,9 @@ export default function SellerOrdersPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [busyOrderId, setBusyOrderId] = useState<string | null>(null);
+  const [notes, setNotes] = useState<Record<string, string>>({});
+  const [notice, setNotice] = useState("");
 
   async function loadOrders() {
     setLoading(true);
@@ -66,6 +69,28 @@ export default function SellerOrdersPage() {
 
   useEffect(() => { void loadOrders(); }, []);
 
+  async function updateFulfilment(order: SellerOrder, nextStatus: "processing" | "shipped" | "delivered") {
+    setBusyOrderId(order.id);
+    setError("");
+    setNotice("");
+    try {
+      const response = await fetch(`/api/seller/orders/${order.id}/fulfilment`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: nextStatus, note: notes[order.id] ?? "" }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error ?? "Fulfilment update failed.");
+      setNotice(`${order.sellerOrderNumber} moved to ${nextStatus.replace(/_/g, " ")}.`);
+      setNotes((current) => ({ ...current, [order.id]: "" }));
+      await loadOrders();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Fulfilment update failed.");
+    } finally {
+      setBusyOrderId(null);
+    }
+  }
+
   return (
     <main className="min-h-screen bg-neutral-50 px-4 py-8 text-black">
       <div className="mx-auto max-w-6xl">
@@ -78,13 +103,14 @@ export default function SellerOrdersPage() {
             <p className="text-[9px] font-bold uppercase tracking-[.2em] text-neutral-500">Seller workspace</p>
             <h1 className="mt-2 text-4xl font-black uppercase">Order desk.</h1>
             <p className="mt-2 max-w-xl text-sm text-neutral-600">Review orders assigned to your approved store, check customer delivery details and prepare fulfilment.</p>
-            <p role="note" className="mt-4 max-w-2xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">Read-only workspace: seller status updates are not enabled yet. Order transitions must be confirmed against the live database rules before fulfilment actions can safely be added.</p>
+            <p className="mt-3 max-w-2xl text-xs leading-5 text-neutral-500">Move each seller order through processing, shipped and delivered. Every transition is checked against your approved store membership and recorded in the order history.</p>
           </div>
           <button type="button" onClick={() => void loadOrders()} disabled={loading} className="border border-black px-4 py-3 text-[9px] font-bold uppercase tracking-widest disabled:opacity-40">
             {loading ? "Refreshing..." : "Refresh orders"}
           </button>
         </div>
 
+        {notice && <p role="status" className="mt-6 border border-emerald-200 bg-white p-4 text-sm text-emerald-800">{notice}</p>}
         {error && <p role="alert" className="mt-6 border border-red-200 bg-white p-4 text-sm text-red-700">{error}</p>}
         {loading ? <p className="mt-8 text-sm text-neutral-500">Loading your orders...</p> : orders.length === 0 ? (
           <div className="mt-7 border border-neutral-200 bg-white p-7">
@@ -140,7 +166,34 @@ export default function SellerOrdersPage() {
                             <p>{address.country}</p>
                           </div>
                         ) : <p className="mt-3 text-xs text-neutral-500">Delivery details are unavailable.</p>}
-                        <p className="mt-5 border border-neutral-200 p-3 text-[10px] leading-5 text-neutral-600">This view is read-only for now. Fulfilment status changes and seller payouts will be enabled only after their database rules are validated.</p>
+                        <div className="mt-5 border-t border-neutral-200 pt-4">
+                          <label className="block text-[9px] font-bold uppercase tracking-wider">Fulfilment note (optional)
+                            <textarea
+                              value={notes[order.id] ?? ""}
+                              onChange={(event) => setNotes((current) => ({ ...current, [order.id]: event.target.value }))}
+                              maxLength={1000}
+                              rows={2}
+                              className="mt-2 w-full border border-neutral-300 p-3 text-xs font-normal normal-case"
+                              placeholder="Add a dispatch or delivery note"
+                            />
+                          </label>
+                          {order.status === "pending" && (
+                            <button type="button" disabled={busyOrderId !== null} onClick={() => void updateFulfilment(order, "processing")} className="mt-3 bg-black px-4 py-3 text-[9px] font-bold uppercase tracking-widest text-white disabled:opacity-40">
+                              {busyOrderId === order.id ? "Updating..." : "Start processing"}
+                            </button>
+                          )}
+                          {order.status === "processing" && (
+                            <button type="button" disabled={busyOrderId !== null} onClick={() => void updateFulfilment(order, "shipped")} className="mt-3 bg-black px-4 py-3 text-[9px] font-bold uppercase tracking-widest text-white disabled:opacity-40">
+                              {busyOrderId === order.id ? "Updating..." : "Mark as shipped"}
+                            </button>
+                          )}
+                          {order.status === "shipped" && (
+                            <button type="button" disabled={busyOrderId !== null} onClick={() => void updateFulfilment(order, "delivered")} className="mt-3 bg-black px-4 py-3 text-[9px] font-bold uppercase tracking-widest text-white disabled:opacity-40">
+                              {busyOrderId === order.id ? "Updating..." : "Mark as delivered"}
+                            </button>
+                          )}
+                          {order.status === "delivered" && <p className="mt-3 text-[10px] font-bold uppercase text-emerald-700">Fulfilment complete</p>}
+                        </div>
                       </section>
                     </div>
                   )}
