@@ -6,6 +6,12 @@
 create extension if not exists pg_cron with schema pg_catalog;
 create extension if not exists pg_net;
 
+grant usage on schema cron to postgres;
+grant all privileges on all tables in schema cron to postgres;
+grant execute on all functions in schema cron to postgres;
+grant usage on schema net to postgres;
+grant execute on all functions in schema net to postgres;
+
 create or replace function public.invoke_fit_district_payment_reconciliation()
 returns void
 language plpgsql
