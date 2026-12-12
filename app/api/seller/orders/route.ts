@@ -31,7 +31,7 @@ export async function GET() {
   const { data: sellerOrders, error } = await supabase
     .from("seller_orders")
     .select(
-      "id,order_id,store_id,seller_order_number,status,subtotal_cents,orders!inner(id,order_number,status,currency,shipping_address,created_at),seller_order_items(order_items(id,product_name,sku,selected_size,selected_colour,quantity,unit_price_cents,line_total_cents))",
+      "id,order_id,store_id,seller_order_number,status,subtotal_cents,orders!inner(id,order_number,status,currency,shipping_address,created_at),seller_order_items(order_items(id,product_name,sku,selected_size,selected_colour,quantity,unit_price_cents,line_total_cents)),seller_order_status_events(id,from_status,to_status,note,created_at)",
     )
     .in("store_id", storeIds);
 
@@ -64,6 +64,7 @@ export async function GET() {
         createdAt: relatedOrder.created_at,
       } : null,
       items,
+      statusHistory: Array.isArray(sellerOrder.seller_order_status_events) ? sellerOrder.seller_order_status_events : [],
     };
   });
 
