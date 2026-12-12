@@ -1,0 +1,85 @@
+import { createClient } from "../../../../../../../lib/supabase/server";
+
+export async function DELETE(
+  _request: Request,
+  context: { params: Promise<{ productId: string; imageId: string }> },
+) {
+  const { productId, imageId } = await context.params;
+  const supabase = await createClient();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+
+  if (authError || !user) {
+    return Response.json({ error: "Authentication required." }, { status: 401 });
+  }
+
+  const { data: image, error: imageError } = await supabase
+    .from("product_images")
+    .select("id,product_id,image_url,products!inner(store_id)")
+    .eq("id", imageId)
+    .eq("product_id", productId)
+    .maybeSingle();
+
+  if (imageError || !image) {
+    return Response.json({ error: "Product image not found." }, { status: 404 });
+  }
+
+  const relatedProduct = image.products;
+  const product = Array.isArray(relatedProduct) ? relatedProduct[0] : relatedProduct;
+  const storeId = product?.store_id;
+  if (!storeId) {
+    return Response.json({ error: "Product ownership could not be verified." }, { status: 403 });
+  }
+
+  const { data: membership, error: membershipError } = await supabase
+    .from("seller_members")
+    .select("store_id")
+    .eq("store_id", storeId)
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  if (membershipError || !membership) {
+    return Response.json({ error: "You do not have access to this product image." }, { status: 403 });
+  }
+
+  const configuredUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!configuredUrl) {
+    return Response.json({ error: "Storage is not configured." }, { status: 503 });
+  }
+
+  let objectPath: string;
+  try {
+    const imageUrl = new URL(image.image_url);
+    const supabaseUrl = new URL(configuredUrl);
+    const publicPrefix = "/storage/v1/object/public/product-media/";
+    if (imageUrl.origin !== supabaseUrl.origin || !imageUrl.pathname.startsWith(publicPrefix)) {
+      return Response.json({ error: "Image does not belong to the product-media bucket." }, { status: 400 });
+    }
+    objectPath = decodeURIComponent(imageUrl.pathname.slice(publicPrefix.length));
+  } catch {
+    return Response.json({ error: "Stored image URL is invalid." }, { status: 400 });
+  }
+
+  if (
+    !objectPath.startsWith(`${storeId}/${productId}/`) ||
+    objectPath.split("/").some((part) => part === "." || part === "..")
+  ) {
+    return Response.json({ error: "Image storage ownership could not be verified." }, { status: 403 });
+  }
+
+  const { error: storageError } = await supabase.storage.from("product-media").remove([objectPath]);
+  if (storageError) {
+    return Response.json({ error: "Could not remove the image from storage." }, { status: 502 });
+  }
+
+  const { error: deleteError } = await supabase
+    .from("product_images")
+    .delete()
+    .eq("id", imageId)
+    .eq("product_id", productId);
+
+  if (deleteError) {
+    return Response.json({ error: "The image file was removed, but its catalogue record could not be deleted." }, { status: 500 });
+  }
+
+  return Response.json({ deleted: true, imageId });
+}
