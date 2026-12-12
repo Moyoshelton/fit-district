@@ -49,6 +49,46 @@ create index if not exists products_catalogue_currency_mode_status_idx
 create unique index if not exists product_images_one_primary_per_product_idx
   on public.product_images (product_id) where is_primary = true;
 
+-- Serialize image inserts per product so concurrent uploads cannot exceed the
+-- ten-image catalogue limit enforced by the seller API.
+create or replace function public.guard_product_image_limit()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_image_count integer;
+begin
+  perform 1
+    from public.products p
+   where p.id = new.product_id
+   for update;
+
+  if not found then
+    raise exception 'Product not found for image upload.' using errcode = 'P0002';
+  end if;
+
+  select pg_catalog.count(*)::integer
+    into v_image_count
+    from public.product_images pi
+   where pi.product_id = new.product_id;
+
+  if v_image_count >= 10 then
+    raise exception 'A product can have at most 10 images.' using errcode = '23514';
+  end if;
+
+  return new;
+end;
+$;
+
+revoke all on function public.guard_product_image_limit() from public, anon, authenticated, service_role;
+
+drop trigger if exists guard_product_image_limit on public.product_images;
+create trigger guard_product_image_limit
+before insert on public.product_images
+for each row execute function public.guard_product_image_limit();
+
 -- Sellers may only create drafts. Product approval/rejection remains a platform action.
 drop policy if exists "Store members insert products" on public.products;
 create policy "Store members insert products"
