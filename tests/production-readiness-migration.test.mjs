@@ -75,7 +75,7 @@ test("payout transitions require admin authority and a transfer reference before
 
 test("migration is additive and does not reset or delete production records", () => {
   assert.doesNotMatch(migration, /\bdrop\s+(?:table|schema|database)\b/i);
-  assert.doesNotMatch(migration, /\\btruncate\\s+(?:table|only)\\b/i);
+  assert.doesNotMatch(migration, /\btruncate\s+(?:table|only)\b/i);
   assert.doesNotMatch(migration, /\bdelete\s+from\b/i);
   assert.match(migration, /add column if not exists/i);
 });
