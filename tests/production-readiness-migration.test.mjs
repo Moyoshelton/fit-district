@@ -12,6 +12,11 @@ const fulfilment = await readFile(new URL("../app/api/seller/orders/[sellerOrder
 const finance = await readFile(new URL("../app/api/seller/finance/route.ts", import.meta.url), "utf8");
 const payouts = await readFile(new URL("../app/api/seller/payouts/route.ts", import.meta.url), "utf8");
 const adminPayouts = await readFile(new URL("../app/api/admin/payouts/[payoutId]/route.ts", import.meta.url), "utf8");
+const settlementApi = await readFile(new URL("../app/api/admin/seller-orders/[sellerOrderId]/settle/route.ts", import.meta.url), "utf8");
+const settlementQueue = await readFile(new URL("../app/api/admin/settlements/route.ts", import.meta.url), "utf8");
+const settlementPage = await readFile(new URL("../app/admin/settlements/page.tsx", import.meta.url), "utf8");
+const fulfilmentPage = await readFile(new URL("../app/seller/orders/page.tsx", import.meta.url), "utf8");
+const financePage = await readFile(new URL("../app/seller/finance/page.tsx", import.meta.url), "utf8");
 
 function definition(name) {
   const start = migration.indexOf(`create or replace function public.${name}(`);
@@ -71,6 +76,26 @@ test("payout transitions require admin authority and a transfer reference before
   assert.match(fn, /provider reference is required/i);
   assert.match(fn, /payout_debit/i);
   assert.match(adminPayouts, /admin_update_seller_payout/);
+});
+
+test("refund processing writes idempotent proportional debits and payout processing rechecks available funds", () => {
+  const refund = definition("record_seller_refund_ledger_entries");
+  assert.match(refund, /new\.status <> 'processed'/i);
+  assert.match(refund, /refund_debit/i);
+  assert.match(refund, /on conflict \(idempotency_key\) do nothing/i);
+  const payout = definition("admin_update_seller_payout");
+  assert.match(payout, /v_ledger_balance[\s\S]*?v_other_reserved/i);
+  assert.match(payout, /Seller balance changed after this payout was requested/i);
+  assert.match(payout, /provider_reference/i);
+});
+
+test("seller and admin screens are wired to the protected production workflows", () => {
+  assert.match(fulfilmentPage, /updateFulfilment/);
+  assert.match(fulfilmentPage, /Mark as shipped/);
+  assert.match(financePage, /request payout/i);
+  assert.match(settlementApi, /record_seller_order_earning/);
+  assert.match(settlementQueue, /platform_admins/);
+  assert.match(settlementPage, /Record seller earnings/);
 });
 
 test("migration is additive and does not reset or delete production records", () => {
