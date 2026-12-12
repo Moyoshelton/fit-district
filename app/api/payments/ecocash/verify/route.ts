@@ -55,8 +55,16 @@ export async function POST(request: Request) {
     .order("created_at", { ascending: false })
     .limit(1);
 
-  if (paymentError || !payments?.[0]) {
-    return NextResponse.json({ error: "No EcoCash payment attempt exists for this order." }, { status: 404 });
+  if (paymentError) {
+    return NextResponse.json({ error: "Unable to load the payment attempt." }, { status: 500 });
+  }
+  if (!payments?.[0]) {
+    // No payment row is written until before the provider call, so this order
+    // has no outstanding EcoCash charge and can safely be retried.
+    return NextResponse.json(
+      { status: "failed", message: "No EcoCash charge was started for this order. You may try again." },
+      { status: 404 },
+    );
   }
 
   const payment = payments[0];
