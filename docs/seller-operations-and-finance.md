@@ -32,7 +32,9 @@ This feature branch adds the database and server contracts for seller onboarding
 - Marketplace checkout and the financial ledger currently support USD only.
 - BWP remains catalogue display-only and is not converted or included in seller payout balances.
 - Ledger amounts are signed integer cents. Sale credits are positive; commission and payout debits are negative.
-- The current migration does not implement automated refund allocation across seller orders. Refund-related ledger reversals must be added before the platform enables seller withdrawals on refunded or partially refunded orders. Until then, admin settlement must be reconciled against refunds before payout approval.
+- A delivered seller order can be settled only while its payment remains fully succeeded. An order with a processed partial or full refund cannot be newly settled.
+- When a refund is processed after a seller earning was recorded, a database trigger allocates the merchandise portion proportionally across seller orders and writes idempotent refund debits only for seller orders that already have a sale-credit entry. Delivery-fee refunds remain a platform cost.
+- Before a payout is marked paid, the database rechecks the seller's current ledger balance and other reserved payouts. A refund arriving after a payout request can therefore block an insufficient payout from being marked paid.
 
 ## Rollout
 
