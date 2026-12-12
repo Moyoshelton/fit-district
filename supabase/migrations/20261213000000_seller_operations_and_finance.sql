@@ -327,6 +327,16 @@ begin
     p_seller_order_id, v_user_id, v_order.status, p_next_status, v_note
   );
 
+  if p_next_status = 'delivered' and not exists (
+    select 1 from public.seller_orders so
+    where so.order_id = v_order.order_id and so.status <> 'delivered'
+  ) then
+    update public.orders
+       set status = 'delivered', updated_at = pg_catalog.now()
+     where id = v_order.order_id
+       and status in ('confirmed', 'processing', 'shipped');
+  end if;
+
   return pg_catalog.jsonb_build_object(
     'seller_order_id', p_seller_order_id,
     'status', p_next_status
@@ -359,7 +369,7 @@ create table if not exists public.seller_financial_ledger (
   store_id uuid not null references public.seller_stores(id) on delete restrict,
   seller_order_id uuid references public.seller_orders(id) on delete restrict,
   entry_type text not null check (
-    entry_type in ('sale_credit', 'commission_debit', 'refund_debit', 'payout_debit', 'adjustment')
+    entry_type in ('sale_credit', 'commission_debit', 'commission_reversal_credit', 'refund_debit', 'payout_debit', 'adjustment')
   ),
   amount_cents bigint not null check (amount_cents <> 0),
   currency text not null default 'USD' check (currency = 'USD'),
@@ -390,6 +400,8 @@ declare
   v_share bigint;
   v_count integer;
   v_index integer := 0;
+  v_commission_debit bigint;
+  v_commission_reversal bigint;
   v_seller record;
 begin
   if new.status <> 'processed' or old.status = 'processed' then
@@ -445,6 +457,8 @@ begin
       where l.seller_order_id = v_seller.id
         and l.entry_type = 'sale_credit'
     ) then
+      perform 1 from public.seller_stores ss where ss.id = v_seller.store_id for update;
+
       insert into public.seller_financial_ledger (
         store_id, seller_order_id, entry_type, amount_cents,
         idempotency_key, metadata, created_by
@@ -460,6 +474,32 @@ begin
         null
       )
       on conflict (idempotency_key) do nothing;
+
+      select coalesce(-sum(l.amount_cents), 0)
+        into v_commission_debit
+      from public.seller_financial_ledger l
+      where l.seller_order_id = v_seller.id
+        and l.entry_type = 'commission_debit';
+
+      v_commission_reversal := pg_catalog.floor(
+        v_commission_debit::numeric * v_share / v_seller.subtotal_cents
+      )::bigint;
+
+      if v_commission_reversal > 0 then
+        insert into public.seller_financial_ledger (
+          store_id, seller_order_id, entry_type, amount_cents,
+          idempotency_key, metadata, created_by
+        ) values (
+          v_seller.store_id, v_seller.id, 'commission_reversal_credit', v_commission_reversal,
+          'refund:' || new.id::text || ':seller-order:' || v_seller.id::text || ':commission-reversal',
+          pg_catalog.jsonb_build_object(
+            'refund_id', new.id,
+            'reversed_commission_cents', v_commission_reversal
+          ),
+          null
+        )
+        on conflict (idempotency_key) do nothing;
+      end if;
     end if;
   end loop;
 
@@ -542,6 +582,10 @@ using (
 grant select on public.platform_finance_settings,
   public.seller_financial_ledger,
   public.seller_payout_requests to authenticated;
+revoke all on table public.seller_order_status_events,
+  public.platform_finance_settings,
+  public.seller_financial_ledger,
+  public.seller_payout_requests from anon;
 revoke insert, update, delete, truncate, references, trigger
   on public.platform_finance_settings,
      public.seller_financial_ledger,
@@ -644,6 +688,12 @@ begin
   end if;
 
   v_commission := (v_subtotal::numeric * v_commission_bps / 10000)::bigint;
+
+  if v_subtotal is null or v_subtotal <= 0 then
+    raise exception 'Seller order subtotal must be positive before settlement.' using errcode = '22003';
+  end if;
+
+  perform 1 from public.seller_stores ss where ss.id = v_store_id for update;
 
   insert into public.seller_financial_ledger (
     store_id, seller_order_id, entry_type, amount_cents, idempotency_key, metadata, created_by
