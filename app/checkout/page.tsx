@@ -41,7 +41,7 @@ export default function CheckoutPage() {
         const response = await fetch(`/api/orders/${savedOrderId}`, { cache: "no-store" });
         const result = await response.json();
         if (response.status === 401) {
-          window.location.href = `/login?next=${encodeURIComponent("/checkout")}`;
+          window.location.href = `/login?next=${encodeURIComponent(`/checkout?resumeOrder=${savedOrderId}`)}`;
           return;
         }
         if (response.ok && result.order) {
