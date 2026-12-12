@@ -10,6 +10,7 @@ const migration = readFileSync(
 test("reliability workers use the existing Supabase Postgres scheduler and HTTP extension", () => {
   assert.match(migration, /create extension if not exists pg_cron/i);
   assert.match(migration, /create extension if not exists pg_net/i);
+  assert.match(migration, /create extension if not exists supabase_vault with schema vault/i);
   assert.match(migration, /cron\.schedule\(/i);
   assert.match(migration, /\* \* \* \* \*/);
 });
