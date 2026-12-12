@@ -113,3 +113,10 @@ test("migration is additive and does not reset or delete production records", ()
   assert.doesNotMatch(migration, /\bdelete\s+from\b/i);
   assert.match(migration, /add column if not exists/i);
 });
+
+
+test("seller finance migration uses balanced PL/pgSQL dollar-quote delimiters", () => {
+  assert.doesNotMatch(migration, /^\\s*as\\s+\\$(?:\\s|$)/m, "PL/pgSQL bodies must use a complete dollar-quote delimiter");
+  const delimiters = migration.match(/\\$\\$/g) ?? [];
+  assert.equal(delimiters.length % 2, 0, "Every $$ function/body delimiter must be paired");
+});
