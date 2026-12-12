@@ -101,7 +101,10 @@ export default function AdminProductReviewPage() {
       <div className="mx-auto max-w-6xl">
         <div className="flex items-center justify-between gap-4">
           <Link href="/" className="text-xs font-black tracking-widest">FIT DISTRICT</Link>
-          <span className="text-[9px] font-bold uppercase tracking-widest text-neutral-500">Platform administration</span>
+          <nav className="flex gap-4 text-[9px] font-bold uppercase tracking-widest">
+            <span className="underline">Product review</span>
+            <Link href="/admin/refunds" className="underline">Refunds</Link>
+          </nav>
         </div>
         <p className="mt-12 text-[9px] font-bold uppercase tracking-[.2em] text-neutral-500">Seller operations</p>
         <h1 className="mt-2 text-4xl font-black uppercase">Product review queue.</h1>
