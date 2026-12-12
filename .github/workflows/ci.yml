@@ -30,6 +30,9 @@ jobs:
       - name: Run ESLint
         run: npm run lint
 
+      - name: Run unit and buying journey tests
+        run: npm test
+
       - name: Build production bundle
         run: npm run build
         env:

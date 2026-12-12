@@ -55,18 +55,20 @@ export async function POST(request: Request) {
     .order("created_at", { ascending: false })
     .limit(1);
 
-  if (paymentError || !payments?.[0]) {
-    return NextResponse.json({ error: "No EcoCash payment attempt exists for this order." }, { status: 404 });
+  if (paymentError) {
+    return NextResponse.json({ error: "Unable to load the payment attempt." }, { status: 500 });
+  }
+  if (!payments?.[0]) {
+    // No payment row is written until before the provider call, so this order
+    // has no outstanding EcoCash charge and can safely be retried.
+    return NextResponse.json(
+      { status: "failed", message: "No EcoCash charge was started for this order. You may try again." },
+      { status: 404 },
+    );
   }
 
   const payment = payments[0];
-  if (payment.status === "succeeded") {
-    return NextResponse.json({
-      status: "succeeded",
-      ecoCashReference: payment.provider_reference,
-      orderStatus: order.status,
-    });
-  }
+  const wasPreviouslySucceeded = payment.status === "succeeded";
   if (["failed", "cancelled", "partially_refunded", "refunded"].includes(payment.status)) {
     return NextResponse.json({ status: payment.status, orderStatus: order.status });
   }
@@ -103,6 +105,16 @@ export async function POST(request: Request) {
   }
 
   const outcome = classifyEcoCashOutcome(result.httpStatus, result.body);
+
+  // A previously successful charge is never made retryable by a contradictory
+  // or unavailable lookup response. Keep it unresolved until provider lookup
+  // confirms success; never downgrade it or invite a duplicate charge.
+  if (wasPreviouslySucceeded && outcome !== "succeeded") {
+    return NextResponse.json(
+      { status: "processing", message: "EcoCash has not reconfirmed the recorded success. This payment is held for reconciliation; do not start another charge." },
+      { status: 202 },
+    );
+  }
 
   try {
     await applyEcoCashOutcome(admin, {

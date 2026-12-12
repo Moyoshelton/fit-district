@@ -219,3 +219,38 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Refund service is temporarily unavailable." }, { status: 503 });
   }
 }
+
+export async function GET() {
+  const session = await createClient();
+  const { data: { user }, error: authError } = await session.auth.getUser();
+
+  if (authError || !user) {
+    return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+  }
+
+  const admin = createAdminClient();
+  const { data: adminUser, error: adminError } = await admin
+    .from("platform_admins")
+    .select("id")
+    .eq("user_id", user.id)
+    .eq("is_active", true)
+    .maybeSingle();
+
+  if (adminError || !adminUser) {
+    return NextResponse.json({ error: "Platform administrator access required." }, { status: 403 });
+  }
+
+  const { data: payments, error } = await admin
+    .from("payments")
+    .select("id,order_id,amount_cents,currency,status,provider_reference,created_at,orders(order_number),refunds(id,amount_cents,reason,status,provider_reference,created_at,processed_at)")
+    .eq("provider", "ecocash_eip")
+    .in("status", ["succeeded", "partially_refunded", "refunded"])
+    .order("created_at", { ascending: false })
+    .limit(100);
+
+  if (error) {
+    return NextResponse.json({ error: "Unable to load EcoCash payments and refunds." }, { status: 503 });
+  }
+
+  return NextResponse.json({ payments: payments ?? [] });
+}

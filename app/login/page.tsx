@@ -18,7 +18,7 @@ export default function LoginPage() {
     setBusy(true); setMessage("");
     try {
       if (mode === "signup") {
-        const { data, error } = await supabase.auth.signUp({ email, password, options: { data: { full_name: name }, emailRedirectTo: `${window.location.origin}/auth/callback?next=/seller` } });
+        const { data, error } = await supabase.auth.signUp({ email, password, options: { data: { full_name: name }, emailRedirectTo: (() => { const requestedNext = new URLSearchParams(window.location.search).get("next"); const nextPath = requestedNext && requestedNext.startsWith("/") && !requestedNext.startsWith("//") && !requestedNext.includes("\\") ? requestedNext : "/seller"; const callback = new URL("/auth/callback", window.location.origin); callback.searchParams.set("next", nextPath); return callback.toString(); })() } });
         if (error) throw error;
         if (data.user && data.session) {
           const { error: profileError } = await supabase.from("profiles").upsert({
