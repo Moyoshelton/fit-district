@@ -42,6 +42,7 @@ Once the baseline file has been recovered and reviewed, the feature branch's mig
 3. `20261211010000_transactional_checkout_and_inventory.sql`
 4. `20261212140000_seller_catalogue_pricing_backend.sql`
 5. `20261212150000_schedule_reliability_workers.sql`
+6. `20261213000000_seller_operations_and_finance.sql` — seller application review/provisioning, fulfilment history and transitions, finance ledger, commission configuration, refund allocation, settlement and payout controls.
 
 The new migrations remain unapplied until implementation, code review and final integration preparation are complete. Preserve every existing production record. Never reset the existing project.
 
