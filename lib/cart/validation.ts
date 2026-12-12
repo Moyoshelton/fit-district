@@ -39,3 +39,9 @@ export function customerPaymentUiState(status: unknown): CustomerPaymentUiState 
   if (status === "failed" || status === "cancelled") return "failed";
   return "pending";
 }
+
+export function resolveCheckoutIdempotencyKey(existing: unknown, generated: unknown): string {
+  if (isValidCheckoutIdempotencyKey(existing)) return existing;
+  if (isValidCheckoutIdempotencyKey(generated)) return generated;
+  throw new Error("Unable to create a valid checkout idempotency key.");
+}
