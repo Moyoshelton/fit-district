@@ -29,6 +29,9 @@ test("image upload enforces file type, size and per-product image count on the s
   assert.ok(uploadRoute.includes("const MAX_IMAGE_BYTES = 5 * 1024 * 1024;"));
   assert.match(uploadRoute, /detectImageMime/);
   assert.ok(uploadRoute.includes("if ((count ?? 0) >= 10)"));
+  assert.match(uploadRoute, /is_primary: false/);
+  assert.match(uploadRoute, /update\(\{ is_primary: true \}\)/);
+  assert.match(uploadRoute, /currentPrimary\?\.id/);
   assert.match(uploadRoute, /seller_members/);
   assert.match(uploadRoute, /product-media/);
   assert.match(uploadRoute, /imageError\?\.code === "23514"/);
