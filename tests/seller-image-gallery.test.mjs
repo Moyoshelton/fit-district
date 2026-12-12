@@ -28,7 +28,7 @@ test("seller dashboard exposes the complete product image gallery workflow", () 
 test("image upload enforces file type, size and per-product image count on the server", () => {
   assert.match(uploadRoute, /MAX_IMAGE_BYTES = 5 * 1024 * 1024/);
   assert.match(uploadRoute, /detectImageMime/);
-  assert.match(uploadRoute, /count \\?\\? 0\\) >= 10/);
+  assert.ok(uploadRoute.includes("if ((count ?? 0) >= 10)"));
   assert.match(uploadRoute, /seller_members/);
   assert.match(uploadRoute, /product-media/);
 });
