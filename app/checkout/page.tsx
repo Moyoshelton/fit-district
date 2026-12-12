@@ -8,6 +8,7 @@ type CartItem = { id: string; productName: string; sellerName: string; size: str
 type Order = { order_id: string; order_number: string; checkout_session_id: string; currency: "USD"; subtotal_cents: number; delivery_cents: number; total_cents: number; replayed?: boolean };
 type PaymentState = "idle" | "starting" | "pending" | "verifying" | "succeeded" | "failed";
 const money = (cents: number) => `USD ${(cents / 100).toFixed(2)}`;
+const PENDING_ORDER_KEY = "fit-district-pending-order-id";
 
 export default function CheckoutPage() {
   const [items, setItems] = useState<CartItem[]>([]);
@@ -31,7 +32,62 @@ export default function CheckoutPage() {
     setSubtotal(result.subtotalCents ?? 0);
   }
   useEffect(() => {
-    void loadCart().catch((cause: unknown) => setError(cause instanceof Error ? cause.message : "Unable to load your bag.")).finally(() => setLoading(false));
+    let active = true;
+    async function restoreCheckout() {
+      const savedOrderId = window.sessionStorage.getItem(PENDING_ORDER_KEY);
+      if (savedOrderId) {
+        const response = await fetch(`/api/orders/${savedOrderId}`, { cache: "no-store" });
+        const result = await response.json();
+        if (response.status === 401) {
+          window.location.href = `/login?next=${encodeURIComponent("/checkout")}`;
+          return;
+        }
+        if (response.ok && result.order) {
+          const saved = result.order;
+          if (!active) return;
+          setOrder({
+            order_id: saved.id,
+            order_number: saved.orderNumber,
+            checkout_session_id: "",
+            currency: saved.currency,
+            subtotal_cents: saved.subtotalCents,
+            delivery_cents: saved.deliveryCents,
+            total_cents: saved.totalCents,
+            replayed: true,
+          });
+          if (saved.status === "cancelled" || saved.status === "expired") {
+            setCheckoutExpired(true);
+            setPaymentState("failed");
+            setPaymentMessage("This checkout session has expired. Return to the shop and add the items again.");
+            window.sessionStorage.removeItem(PENDING_ORDER_KEY);
+          } else if (saved.paymentStatus === "succeeded") {
+            setPaymentState("succeeded");
+            setPaymentMessage("Your EcoCash payment is confirmed.");
+            window.sessionStorage.removeItem(PENDING_ORDER_KEY);
+          } else if (saved.paymentStatus === "failed") {
+            setPaymentState("failed");
+            setPaymentMessage("The last EcoCash attempt failed. You can safely try again.");
+          } else if (["pending", "processing"].includes(saved.paymentStatus)) {
+            setPaymentState("pending");
+            setPaymentMessage("Your payment is still being confirmed. Verify its status before starting another charge.");
+          } else {
+            setPaymentState("idle");
+            setPaymentMessage("Your order is reserved. Complete EcoCash payment to confirm it.");
+          }
+          return;
+        }
+        if (response.status !== 404) {
+          throw new Error(result.error ?? "Unable to restore your pending order.");
+        }
+        window.sessionStorage.removeItem(PENDING_ORDER_KEY);
+      }
+      await loadCart();
+    }
+
+    void restoreCheckout()
+      .catch((cause: unknown) => { if (active) setError(cause instanceof Error ? cause.message : "Unable to load your bag."); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
   }, []);
 
   async function placeOrder(event: FormEvent<HTMLFormElement>) {
@@ -43,6 +99,7 @@ export default function CheckoutPage() {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error ?? "We could not create your order.");
       setOrder(result as Order);
+      window.sessionStorage.setItem(PENDING_ORDER_KEY, result.order_id);
       window.sessionStorage.removeItem("fit-district-checkout-key");
       setPaymentMessage("Your order is reserved. Complete EcoCash payment to confirm it.");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Checkout could not be completed."); }
@@ -57,6 +114,7 @@ export default function CheckoutPage() {
       const uiState = customerPaymentUiState(result.status);
       if (uiState === "succeeded" && response.ok) {
         setPaymentState("succeeded"); setVerifiedReference(typeof result.ecocashReference === "string" ? result.ecocashReference : null); setPaymentMessage("Payment verified. Your order is confirmed.");
+        window.sessionStorage.removeItem(PENDING_ORDER_KEY);
       } else if (uiState === "failed") {
         setPaymentState("failed"); setPaymentMessage("EcoCash confirmed that this attempt failed. You can safely try again.");
       } else {
@@ -74,7 +132,7 @@ export default function CheckoutPage() {
     try {
       const response = await fetch("/api/payments/ecocash", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ orderId: order.order_id, phoneNumber: ecoCashNumber }) });
       const result = await response.json();
-      if (response.status === 409 && typeof result.error === "string" && /expired|not payable|closed/i.test(result.error)) { setCheckoutExpired(true); setPaymentState("failed"); setPaymentMessage("This checkout session has expired or closed. No new charge was started. Return to the shop and add the items again."); return; }
+      if (response.status === 409 && typeof result.error === "string" && /expired|not payable|closed/i.test(result.error)) { setCheckoutExpired(true); setPaymentState("failed"); setPaymentMessage("This checkout session has expired or closed. No new charge was started. Return to the shop and add the items again."); window.sessionStorage.removeItem(PENDING_ORDER_KEY); return; }
       if (result.status === "failed") { setPaymentState("failed"); setPaymentMessage(result.statusMessage ?? result.error ?? "EcoCash declined this payment. You may retry."); return; }
       if (!response.ok && [400, 404, 429].includes(response.status) && !result.paymentId) {
         setPaymentState("failed");
