@@ -37,7 +37,7 @@ function optionalText(value: unknown, maxLength: number): string | null | undefi
 
 function optionalPositiveInteger(value: unknown): number | null | undefined {
   if (value === null || value === undefined || value === "") return null;
-  if (typeof value !== "number" || !Number.isSafeInteger(value) || value <= 0) return undefined;
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value <= 0 || value > 2_147_483_647) return undefined;
   return value;
 }
 
@@ -108,7 +108,7 @@ export function parseSellerProductInput(value: unknown): ParseResult {
       return { success: false, error: "Every variant needs an explicit size and colour." };
     }
 
-    const key = `${size.toLocaleLowerCase("en")}| ${colour.toLocaleLowerCase("en")}`;
+    const key = `${size.toLocaleLowerCase("en")}|${colour.toLocaleLowerCase("en")}`;
     if (combinations.has(key)) return { success: false, error: "Variant size and colour combinations must be unique." };
     combinations.add(key);
 
