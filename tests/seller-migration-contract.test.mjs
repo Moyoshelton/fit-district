@@ -33,7 +33,7 @@ test("product image count is enforced atomically under a product-row lock", () =
   assert.match(definition, /from public\.products p[\s\S]*?for update/i);
   assert.match(definition, /count\(\*\)/i);
   assert.match(definition, /v_image_count >= 10/i);
-  assert.match(migration, /before insert on public\.product_images[\s\S]*?execute function public\.guard_product_image_limit\(\)/i);
+  assert.match(migration, /before insert or update on public\.product_images[\s\S]*?execute function public\.guard_product_image_limit\(\)/i);
   assert.match(
     migration,
     /revoke all on function public\.guard_product_image_limit\(\) from public, anon, authenticated, service_role;/i,
