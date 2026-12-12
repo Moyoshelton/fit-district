@@ -47,7 +47,7 @@ export async function GET(request: Request) {
     return Response.json({ error: "You do not have access to this store." }, { status: 403 });
   }
 
-  let productQuery = supabase
+  const productQuery = supabase
     .from("products")
     .select("id,store_id,category_id,name,slug,description,brand_name,sku,price_cents,compare_at_price_cents,pricing_mode,currency,status,rejection_reason,created_at,updated_at,product_variants(id,size,colour,price_cents,is_active,inventory(quantity_on_hand,quantity_reserved)),product_images(id,image_url,alt_text,display_order,is_primary),categories(name)")
     .in("store_id", requestedStoreId ? [requestedStoreId] : storeIds)
