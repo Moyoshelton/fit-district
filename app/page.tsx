@@ -226,6 +226,7 @@ export default function Home() {
   }, []);
 
   const addToBag = (product: any) => {
+    if (product.type !== "PRODUCT" || product.pricingMode !== "fixed" || product.currency !== "USD") return;
     const next = [...bag];
     const found = next.find((item) => item.id === product.id);
     if (found) found.quantity += 1;
@@ -250,7 +251,7 @@ export default function Home() {
         const supabase = createClient();
         const [storesResult, productsResult, campaignsResult, outfitsResult, categoriesResult] = await Promise.all([
           supabase.from("seller_stores").select("id,name,slug,description,logo_url,status").eq("status", "approved").order("name", { ascending: true }),
-          supabase.from("products").select("id,store_id,name,description,price_cents,status,created_at,seller_stores!inner(id,name,slug,logo_url,status),product_images(image_url,alt_text,is_primary,display_order),categories(name)").eq("status", "published").eq("seller_stores.status", "approved").order("created_at", { ascending: false }).limit(96),
+          supabase.from("products").select("id,store_id,name,description,price_cents,pricing_mode,currency,status,created_at,seller_stores!inner(id,name,slug,logo_url,status),product_images(image_url,alt_text,is_primary,display_order),categories(name)").eq("status", "published").eq("seller_stores.status", "approved").order("created_at", { ascending: false }).limit(96),
           supabase.from("brand_campaigns").select("id,store_id,title,subtitle,description,image_url,mobile_image_url,destination_url,campaign_type,display_order,starts_at,ends_at,seller_stores(name,slug,logo_url,status)").eq("status", "active").order("display_order", { ascending: true }).limit(12),
           supabase.from("outfits").select("id,title,description,cover_image_url,published_at,creator_profiles!inner(display_name,status)").eq("status", "published").order("published_at", { ascending: false }).limit(48),
           supabase.from("categories").select("name").eq("is_active", true).order("display_order", { ascending: true })
@@ -265,7 +266,12 @@ export default function Home() {
           const store = Array.isArray(row.seller_stores) ? row.seller_stores[0] : row.seller_stores;
           const images = [...(row.product_images || [])].sort((a: any, b: any) => Number(b.is_primary) - Number(a.is_primary) || a.display_order - b.display_order);
           const category = Array.isArray(row.categories) ? row.categories[0] : row.categories;
-          return { id: row.id, storeId: row.store_id, name: row.name, seller: store?.name || "", category: category?.name || "Clothing", type: "PRODUCT", price: `$${(Number(row.price_cents) / 100).toFixed(2)}`, image: images[0]?.image_url || null, description: row.description };
+          const pricingMode = row.pricing_mode === "on_request" ? "on_request" : "fixed";
+          const currency = row.currency === "BWP" ? "BWP" : "USD";
+          const price = pricingMode === "on_request"
+            ? "Price on request"
+            : new Intl.NumberFormat("en-US", { style: "currency", currency, currencyDisplay: "code" }).format(Number(row.price_cents) / 100);
+          return { id: row.id, storeId: row.store_id, name: row.name, seller: store?.name || "", category: category?.name || "Clothing", type: "PRODUCT", price, pricingMode, currency, canPurchase: pricingMode === "fixed" && currency === "USD", image: images[0]?.image_url || null, description: row.description };
         });
 
         const productsByStore = new Map<string, any[]>();
@@ -538,7 +544,7 @@ export default function Home() {
                   </span>
                 </div>
               </div>
-                {product.type === "PRODUCT" && <button type="button" onClick={() => addToBag(product)} className="mt-3 w-full border border-black px-3 py-3 text-[8px] font-bold uppercase tracking-widest transition hover:bg-black hover:text-white">Add to bag</button>}
+                {product.type === "PRODUCT" && product.canPurchase && <button type="button" onClick={() => addToBag(product)} className="mt-3 w-full border border-black px-3 py-3 text-[8px] font-bold uppercase tracking-widest transition hover:bg-black hover:text-white">Add to bag</button>}
             </article>
           ))}
         </div>
