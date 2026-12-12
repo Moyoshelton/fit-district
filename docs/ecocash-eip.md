@@ -120,16 +120,7 @@ The migration `20261212150000_schedule_reliability_workers.sql` enables Supabase
 Before this migration is applied during final database integration:
 
 1. Set a high-entropy `CRON_SECRET` in the Vercel production environment.
-2. Store the exact same value in Supabase Vault under the unique name `fit_district_cron_secret` (never commit it or paste it into GitHub). In the Supabase SQL Editor, use:
-
-   ```sql
-   select vault.create_secret(
-     '<same high-entropy value as Vercel CRON_SECRET>',
-     'fit_district_cron_secret',
-     'FIT DISTRICT scheduled EcoCash reconciliation'
-   );
-   ```
-
+2. In the Supabase Dashboard, open **Database → Vault** and create a secret named `fit_district_cron_secret`. Paste the exact same value there. Keep the value out of GitHub, chat and migration files. If using the SQL Editor instead, the equivalent command is `select vault.create_secret('<same high-entropy value>', 'fit_district_cron_secret', 'FIT DISTRICT scheduled EcoCash reconciliation');`.
 3. Apply the ordered migration chain only after the implementation and migration review is complete.
 
 The expiry job calls the database function directly. The EcoCash job calls `GET /api/cron/reconcile-ecocash-payments` with the Vault secret as its bearer token. If the Vault secret is absent, the reconciliation helper logs a warning and does not make an unauthenticated request. Do not expose these endpoints to browser clients. Monitor `cron.job_run_details`, `net._http_response` and the returned counters; failed or unresolved payment attempts must be reconciled rather than charged again.
