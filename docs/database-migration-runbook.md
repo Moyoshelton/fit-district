@@ -53,7 +53,7 @@ Before the final scheduling migration is applied:
 - Store the exact same value in Supabase Vault under `fit_district_cron_secret`.
 - Do not commit the secret or share it in chat.
 
-The scheduling migration uses the existing Supabase Postgres `pg_cron` and `pg_net` extensions. It schedules expired-checkout release and EcoCash transaction reconciliation every minute without adding a separate scheduler service.
+The scheduling migration enables the existing Supabase Postgres `pg_cron`, `pg_net` and `supabase_vault` extensions. It schedules expired-checkout release and EcoCash transaction reconciliation every minute without adding a separate scheduler service.
 
 ## Final integration gate
 
