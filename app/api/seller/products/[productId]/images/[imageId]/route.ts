@@ -66,11 +66,6 @@ export async function DELETE(
     return Response.json({ error: "Image storage ownership could not be verified." }, { status: 403 });
   }
 
-  const { error: storageError } = await supabase.storage.from("product-media").remove([objectPath]);
-  if (storageError) {
-    return Response.json({ error: "Could not remove the image from storage." }, { status: 502 });
-  }
-
   const { error: deleteError } = await supabase
     .from("product_images")
     .delete()
@@ -78,9 +73,10 @@ export async function DELETE(
     .eq("product_id", productId);
 
   if (deleteError) {
-    return Response.json({ error: "The image file was removed, but its catalogue record could not be deleted." }, { status: 500 });
+    return Response.json({ error: "The image record could not be deleted. The stored file was left untouched." }, { status: 500 });
   }
 
+  let warning: string | undefined;
   if (image.is_primary) {
     const { data: nextImage } = await supabase
       .from("product_images")
@@ -94,13 +90,16 @@ export async function DELETE(
         .from("product_images")
         .update({ is_primary: true })
         .eq("id", nextImage.id);
-      if (promoteError) {
-        return Response.json({ deleted: true, imageId, warning: "The next image could not be marked as primary." }, { status: 200 });
-      }
+      if (promoteError) warning = "The image was deleted, but the next image could not be marked as primary.";
     }
   }
 
-  return Response.json({ deleted: true, imageId });
+  // Remove the storage object only after its catalogue reference is deleted.
+  // A storage failure leaves an orphan object rather than a broken public URL.
+  const { error: storageError } = await supabase.storage.from("product-media").remove([objectPath]);
+  if (storageError) warning = "The image was removed from the catalogue, but its stored file could not be cleaned up.";
+
+  return Response.json({ deleted: true, imageId, ...(warning ? { warning } : {}) });
 }
 
 export async function PATCH(
