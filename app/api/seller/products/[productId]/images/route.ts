@@ -134,6 +134,9 @@ export async function POST(
 
   if (imageError || !image) {
     await supabase.storage.from("product-media").remove([path]);
+    if (imageError?.code === "23514") {
+      return Response.json({ error: "A product can have at most 10 images." }, { status: 409 });
+    }
     return Response.json({ error: "Image metadata could not be saved." }, { status: 500 });
   }
 
