@@ -184,3 +184,9 @@ Errors use JSON: `{ "error": "Human-readable explanation." }`.
 - `GET /api/seller/orders` returns seller orders only for stores linked to the signed-in user's approved `seller_members` memberships. The response includes the seller order, customer order number/status, delivery destination and the seller's order-item snapshots.
 - `/seller/orders` is a read-only fulfilment workspace for reviewing the orders assigned to the seller's approved stores.
 - Fulfilment status changes and seller payouts are intentionally not exposed yet. The existing baseline schema and allowed status transitions have not been verified; no guessed update RPCs or payout ledger writes are introduced.
+
+## Seller sales overview
+
+- `GET /api/seller/sales` returns confirmed USD seller-order values for the signed-in user's approved store memberships.
+- `/seller/sales` displays gross confirmed sales and order counts. It is explicitly a reporting figure before refunds, platform fees, delivery adjustments and payouts; it is not a seller balance or a payout instruction.
+- Refund reconciliation, commission rules, payout eligibility, settlement batches and payment execution remain separate and are not inferred by this summary.
