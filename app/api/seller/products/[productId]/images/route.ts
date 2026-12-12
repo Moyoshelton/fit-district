@@ -105,19 +105,20 @@ export async function POST(
     return Response.json({ error: "A product can have at most 10 images." }, { status: 409 });
   }
 
-  const requestedPrimary = formData.get("isPrimary") === "true";
-  const isPrimary = requestedPrimary || (count ?? 0) === 0;
-  if (isPrimary) {
-    const { error: resetPrimaryError } = await supabase
-      .from("product_images")
-      .update({ is_primary: false })
-      .eq("product_id", product.id);
-    if (resetPrimaryError) {
-      await supabase.storage.from("product-media").remove([path]);
-      return Response.json({ error: "Could not update the product's primary image." }, { status: 500 });
-    }
+  const { data: currentPrimary, error: currentPrimaryError } = await supabase
+    .from("product_images")
+    .select("id")
+    .eq("product_id", product.id)
+    .eq("is_primary", true)
+    .maybeSingle();
+
+  if (currentPrimaryError) {
+    await supabase.storage.from("product-media").remove([path]);
+    return Response.json({ error: "Could not inspect the current primary image." }, { status: 500 });
   }
 
+  const requestedPrimary = formData.get("isPrimary") === "true";
+  const isPrimary = requestedPrimary || (count ?? 0) === 0 || !currentPrimary;
   const altTextValue = formData.get("altText");
   const altText = typeof altTextValue === "string" ? altTextValue.trim().slice(0, 180) : "";
   const { data: image, error: imageError } = await supabase
@@ -127,7 +128,7 @@ export async function POST(
       image_url: supabase.storage.from("product-media").getPublicUrl(path).data.publicUrl,
       alt_text: altText || null,
       display_order: count ?? 0,
-      is_primary: isPrimary,
+      is_primary: false,
     })
     .select("id,image_url,alt_text,display_order,is_primary")
     .single();
@@ -140,5 +141,42 @@ export async function POST(
     return Response.json({ error: "Image metadata could not be saved." }, { status: 500 });
   }
 
-  return Response.json({ image }, { status: 201 });
+  let responseImage = image;
+  if (isPrimary) {
+    const { error: resetPrimaryError } = await supabase
+      .from("product_images")
+      .update({ is_primary: false })
+      .eq("product_id", product.id);
+
+    if (resetPrimaryError) {
+      await supabase.from("product_images").delete().eq("id", image.id).eq("product_id", product.id);
+      await supabase.storage.from("product-media").remove([path]);
+      return Response.json({ error: "Could not update the product's primary image." }, { status: 500 });
+    }
+
+    const { data: selectedImage, error: selectPrimaryError } = await supabase
+      .from("product_images")
+      .update({ is_primary: true })
+      .eq("id", image.id)
+      .eq("product_id", product.id)
+      .select("id,image_url,alt_text,display_order,is_primary")
+      .single();
+
+    if (selectPrimaryError || !selectedImage) {
+      if (currentPrimary?.id) {
+        await supabase
+          .from("product_images")
+          .update({ is_primary: true })
+          .eq("id", currentPrimary.id)
+          .eq("product_id", product.id);
+      }
+      await supabase.from("product_images").delete().eq("id", image.id).eq("product_id", product.id);
+      await supabase.storage.from("product-media").remove([path]);
+      return Response.json({ error: "The image was uploaded but could not be made primary. The previous primary image was restored." }, { status: 500 });
+    }
+
+    responseImage = selectedImage;
+  }
+
+  return Response.json({ image: responseImage }, { status: 201 });
 }
