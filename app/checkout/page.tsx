@@ -20,6 +20,7 @@ export default function CheckoutPage() {
   const [paymentState, setPaymentState] = useState<PaymentState>("idle");
   const [paymentMessage, setPaymentMessage] = useState("");
   const [verifiedReference, setVerifiedReference] = useState<string | null>(null);
+  const [checkoutExpired, setCheckoutExpired] = useState(false);
 
   async function loadCart() {
     const response = await fetch("/api/cart", { cache: "no-store" });
@@ -73,6 +74,7 @@ export default function CheckoutPage() {
     try {
       const response = await fetch("/api/payments/ecocash", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ orderId: order.order_id, phoneNumber: ecoCashNumber }) });
       const result = await response.json();
+      if (response.status === 409 && typeof result.error === "string" && /expired|not payable|closed/i.test(result.error)) { setCheckoutExpired(true); setPaymentState("failed"); setPaymentMessage("This checkout session has expired or closed. No new charge was started. Return to the shop and add the items again."); return; }
       if (result.status === "failed") { setPaymentState("failed"); setPaymentMessage(result.statusMessage ?? result.error ?? "EcoCash declined this payment. You may retry."); return; }
       if (!response.ok && [400, 404, 429].includes(response.status) && !result.paymentId) {
         setPaymentState("failed");
@@ -108,7 +110,7 @@ export default function CheckoutPage() {
       <div className="mt-5 space-y-2 border-y border-neutral-200 py-4 text-xs"><div className="flex justify-between"><span>Items</span><strong>{money(order.subtotal_cents)}</strong></div><div className="flex justify-between"><span>Delivery</span><strong>{money(order.delivery_cents)}</strong></div><div className="flex justify-between text-sm"><span className="font-bold">Exact amount to charge</span><strong>{money(order.total_cents)}</strong></div></div>
       {paymentState === "succeeded" ? <div className="mt-6"><p role="status" className="font-bold text-green-700">Payment verified successfully.</p>{verifiedReference && <p className="mt-2 text-xs text-neutral-500">EcoCash reference: {verifiedReference}</p>}<Link href={`/orders/${order.order_id}`} className="mt-5 inline-flex bg-black px-5 py-4 text-[9px] font-bold uppercase tracking-widest text-white">View order status</Link></div> : <>
         <h3 className="mt-6 text-sm font-black uppercase">Pay with EcoCash</h3>
-        <form onSubmit={startPayment} className="mt-4 space-y-3"><label className="block text-[9px] font-bold uppercase tracking-wider">Zimbabwean EcoCash number<input required type="tel" autoComplete="tel" placeholder="0771234567 or 263771234567" value={ecoCashNumber} onChange={(event) => setEcoCashNumber(event.target.value)} disabled={!canPay} className="mt-2 w-full border border-neutral-300 p-3 text-sm font-normal normal-case" /></label><p className="text-[9px] text-neutral-500">You will be charged exactly {money(order.total_cents)}. The amount comes from your server-created order.</p>{canPay && <button className="w-full bg-black p-4 text-[9px] font-bold uppercase tracking-widest text-white">Request EcoCash payment</button>}</form>
+        <form onSubmit={startPayment} className="mt-4 space-y-3"><label className="block text-[9px] font-bold uppercase tracking-wider">Zimbabwean EcoCash number<input required type="tel" autoComplete="tel" placeholder="0771234567 or 263771234567" value={ecoCashNumber} onChange={(event) => setEcoCashNumber(event.target.value)} disabled={!canPay} className="mt-2 w-full border border-neutral-300 p-3 text-sm font-normal normal-case" /></label><p className="text-[9px] text-neutral-500">You will be charged exactly {money(order.total_cents)}. The amount comes from your server-created order.</p>{canPay && !checkoutExpired && <button className="w-full bg-black p-4 text-[9px] font-bold uppercase tracking-widest text-white">Request EcoCash payment</button>}{checkoutExpired && <Link href="/" className="inline-flex w-full justify-center bg-black p-4 text-[9px] font-bold uppercase tracking-widest text-white">Return to shop</Link>}</form>
         {(paymentState === "pending" || paymentState === "verifying" || paymentState === "starting") && <button type="button" onClick={() => void verifyPayment()} disabled={paymentState === "verifying" || paymentState === "starting"} className="mt-4 w-full border border-black p-4 text-[9px] font-bold uppercase tracking-widest disabled:opacity-40">{paymentState === "verifying" ? "Verifying..." : "Verify payment status"}</button>}
         {paymentMessage && <p role="status" className="mt-4 text-xs text-neutral-600">{paymentMessage}</p>}
         <p className="mt-5 text-[9px] leading-5 text-neutral-500">Payment is not considered successful until EcoCash verification confirms it. If the result is pending, do not initiate another charge.</p>
