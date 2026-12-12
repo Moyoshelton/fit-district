@@ -731,6 +731,17 @@ grant select on table
   public.platform_admins
 to service_role;
 
+-- The admin review queue uses the trusted server client after verifying an
+-- active platform_admins row. These are read-only catalogue permissions.
+grant select on table
+  public.products,
+  public.seller_stores,
+  public.categories,
+  public.product_images,
+  public.product_variants,
+  public.inventory
+to service_role;
+
 grant insert on table
   public.admin_audit_logs
 to service_role;
