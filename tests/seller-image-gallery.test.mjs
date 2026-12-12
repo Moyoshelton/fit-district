@@ -46,6 +46,7 @@ test("primary image selection validates authentication, product ownership and st
   assert.match(imageRoute, /\.eq\("product_id", productId\)/);
   assert.match(imageRoute, /is_primary: false/);
   assert.match(imageRoute, /is_primary: true/);
+  assert.match(imageRoute, /previousPrimary\?\.id/);
 });
 
 test("image deletion removes metadata before attempting storage cleanup", () => {
