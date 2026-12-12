@@ -108,7 +108,7 @@ test("trusted payment routes receive only the table privileges they use", () => 
 test("API roles are explicitly denied elevated table privileges on critical records", () => {
   assert.match(
     migration,
-    /revoke truncate, references, trigger, maintain on table[\s\S]*?public\.products\s+from anon, authenticated, service_role;/i,
+    /revoke truncate, references, trigger, maintain on table[\s\S]*?public\.seller_applications\s+from anon, authenticated, service_role;/i,
   );
   assert.doesNotMatch(
     migration,
