@@ -433,6 +433,7 @@ grant execute on function public.save_seller_product(uuid, uuid, jsonb, jsonb) t
 create or replace function public.submit_seller_product_for_review(p_product_id uuid)
 returns uuid
 language plpgsql
+security definer
 set search_path = ''
 as $$
 declare
@@ -637,3 +638,51 @@ $$;
 
 revoke all on function public.review_seller_product(uuid, uuid, text, text) from public, anon, authenticated;
 grant execute on function public.review_seller_product(uuid, uuid, text, text) to service_role;
+
+
+-- Minimal Data API table privileges for the authenticated application routes.
+-- RLS remains responsible for row-level ownership and seller-membership checks.
+grant select on table
+  public.product_variants,
+  public.inventory
+to anon, authenticated;
+
+grant select, insert, update, delete on table
+  public.carts,
+  public.cart_items
+to authenticated;
+
+grant select on table
+  public.orders,
+  public.order_items
+to authenticated;
+
+-- Trusted server routes read and update payment state directly. Order creation
+-- and payment finalisation remain restricted SECURITY DEFINER RPC operations.
+grant select on table
+  public.orders,
+  public.checkout_sessions
+to service_role;
+
+grant select, insert, update on table
+  public.payments
+to service_role;
+
+grant select, insert on table
+  public.payment_events
+to service_role;
+
+-- API roles must never be able to truncate, create triggers on, maintain, or
+-- create foreign-key references to the marketplace's critical business tables.
+revoke truncate, references, trigger, maintain on table
+  public.cart_items,
+  public.carts,
+  public.inventory,
+  public.inventory_movements,
+  public.order_items,
+  public.orders,
+  public.payment_events,
+  public.payments,
+  public.product_variants,
+  public.products
+from anon, authenticated, service_role;
