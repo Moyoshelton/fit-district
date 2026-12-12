@@ -97,6 +97,10 @@ test("trusted payment routes receive only the table privileges they use", () => 
   );
   assert.match(
     migration,
+    /grant select on table[\s\S]*?public\.products,[\s\S]*?public\.seller_stores,[\s\S]*?public\.categories,[\s\S]*?public\.product_images,[\s\S]*?public\.product_variants,[\s\S]*?public\.inventory\s+to service_role;/i,
+  );
+  assert.match(
+    migration,
     /grant insert on table\s+public\.admin_audit_logs\s+to service_role;/i,
   );
 });
