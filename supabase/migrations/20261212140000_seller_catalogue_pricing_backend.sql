@@ -758,5 +758,14 @@ revoke truncate, references, trigger, maintain on table
   public.payment_events,
   public.payments,
   public.product_variants,
-  public.products
+  public.products,
+  public.product_images,
+  public.seller_stores,
+  public.seller_members,
+  public.categories,
+  public.checkout_sessions,
+  public.refunds,
+  public.platform_admins,
+  public.admin_audit_logs,
+  public.seller_applications
 from anon, authenticated, service_role;
