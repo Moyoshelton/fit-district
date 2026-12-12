@@ -78,6 +78,7 @@ export default function SellerOrdersPage() {
             <p className="text-[9px] font-bold uppercase tracking-[.2em] text-neutral-500">Seller workspace</p>
             <h1 className="mt-2 text-4xl font-black uppercase">Order desk.</h1>
             <p className="mt-2 max-w-xl text-sm text-neutral-600">Review orders assigned to your approved store, check customer delivery details and prepare fulfilment.</p>
+            <p role="note" className="mt-4 max-w-2xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">Read-only workspace: seller status updates are not enabled yet. Order transitions must be confirmed against the live database rules before fulfilment actions can safely be added.</p>
           </div>
           <button type="button" onClick={() => void loadOrders()} disabled={loading} className="border border-black px-4 py-3 text-[9px] font-bold uppercase tracking-widest disabled:opacity-40">
             {loading ? "Refreshing..." : "Refresh orders"}
