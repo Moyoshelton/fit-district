@@ -37,6 +37,11 @@ export async function POST(
     return Response.json({ error: "Authentication required." }, { status: 401 });
   }
 
+  const contentLength = Number(request.headers.get("content-length") ?? "0");
+  if (contentLength > MAX_IMAGE_BYTES + 65_536) {
+    return Response.json({ error: "Product images must be 5 MB or smaller." }, { status: 413 });
+  }
+
   const { data: product, error: productError } = await supabase
     .from("products")
     .select("id,store_id")
@@ -91,8 +96,17 @@ export async function POST(
     .select("id", { count: "exact", head: true })
     .eq("product_id", product.id);
 
+  if (countError) {
+    await supabase.storage.from("product-media").remove([path]);
+    return Response.json({ error: "Could not inspect the product's existing images." }, { status: 500 });
+  }
+  if ((count ?? 0) >= 10) {
+    await supabase.storage.from("product-media").remove([path]);
+    return Response.json({ error: "A product can have at most 10 images." }, { status: 409 });
+  }
+
   const requestedPrimary = formData.get("isPrimary") === "true";
-  const isPrimary = requestedPrimary || (!countError && (count ?? 0) === 0);
+  const isPrimary = requestedPrimary || (count ?? 0) === 0;
   if (isPrimary) {
     const { error: resetPrimaryError } = await supabase
       .from("product_images")
