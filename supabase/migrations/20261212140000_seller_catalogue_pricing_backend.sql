@@ -46,6 +46,9 @@ alter table public.inventory
 create index if not exists products_catalogue_currency_mode_status_idx
   on public.products (currency, pricing_mode, status, store_id);
 
+create unique index if not exists product_images_one_primary_per_product_idx
+  on public.product_images (product_id) where is_primary = true;
+
 -- Sellers may only create drafts. Product approval/rejection remains a platform action.
 drop policy if exists "Store members insert products" on public.products;
 create policy "Store members insert products"
@@ -276,7 +279,7 @@ begin
     raise exception 'Variant size and colour combinations must be unique.' using errcode = '22023';
   end if;
 
-  v_slug := pg_catalog.trim(both '-' from pg_catalog.regexp_replace(pg_catalog.lower(v_name), '[^a-z0-9]+', '-', 'g'));
+  v_slug := pg_catalog.btrim(pg_catalog.regexp_replace(pg_catalog.lower(v_name), '[^a-z0-9]+', '-', 'g'), '-');
   if v_slug = '' then
     raise exception 'Product name must contain letters or numbers.' using errcode = '22023';
   end if;
