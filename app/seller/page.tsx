@@ -235,8 +235,17 @@ export default function SellerPage() {
       if (input) input.value = "";
       await refresh(product.store_id);
     } catch (cause) {
-      setGalleryError(`${uploaded} of ${galleryFiles.length} image(s) uploaded. ${cause instanceof Error ? cause.message : "Upload failed."}`);
-      if (uploaded > 0) await refresh(product.store_id);
+      const remainingFiles = galleryFiles.slice(uploaded);
+      setGalleryFiles(remainingFiles);
+      const input = document.getElementById(`gallery-${product.id}`) as HTMLInputElement | null;
+      if (input) input.value = "";
+      const detail = cause instanceof Error ? cause.message : "Upload failed.";
+      setGalleryError(
+        uploaded === galleryFiles.length
+          ? `${uploaded} image(s) uploaded, but the catalogue could not refresh. ${detail}`
+          : `${uploaded} of ${galleryFiles.length} image(s) uploaded. The remaining ${remainingFiles.length} file(s) are still selected. ${detail}`
+      );
+      if (uploaded > 0) await refresh(product.store_id).catch(() => undefined);
     } finally {
       setGalleryBusy(false);
     }
