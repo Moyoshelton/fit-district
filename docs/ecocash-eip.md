@@ -62,8 +62,8 @@ The current integration uses transaction lookup rather than `notifyUrl` callback
 - Do not retry a charge when the request timed out or returned an ambiguous result. Call the verify endpoint first.
 - Failed attempts can be retried with a new correlator.
 - The existing database currently supports USD only for orders and payments.
-- The current routes confirm the order after verified payment. Inventory reservation/consumption and seller settlement are separate workflows and must be completed before public launch.
-- Refunds require the original EcoCash reference and an authorised admin workflow. No customer-facing refund endpoint is exposed.
+- The transactional checkout migration reserves stock during order creation and consumes the reservation only after verified EcoCash success. Expired unpaid reservations are released by the scheduled database worker. Seller settlement remains a separate workflow and must be completed before public launch.
+- Refunds require the original EcoCash reference and an active platform administrator. Admins can inspect payment/refund history and submit partial or full refunds from `/admin/refunds`; no customer-facing refund endpoint is exposed.
 - Sandbox transactions are simulated and do not move real money.
 
 
