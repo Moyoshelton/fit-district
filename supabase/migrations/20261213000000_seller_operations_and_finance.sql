@@ -418,12 +418,7 @@ begin
 
   select count(*)::integer into v_count
   from public.seller_orders so
-  where so.order_id = v_order_id
-    and exists (
-      select 1 from public.seller_financial_ledger l
-      where l.seller_order_id = so.id
-        and l.entry_type = 'sale_credit'
-    );
+  where so.order_id = v_order_id;
 
   if v_count = 0 then
     return new;
@@ -433,11 +428,6 @@ begin
     select so.id, so.store_id, so.subtotal_cents
     from public.seller_orders so
     where so.order_id = v_order_id
-      and exists (
-        select 1 from public.seller_financial_ledger l
-        where l.seller_order_id = so.id
-          and l.entry_type = 'sale_credit'
-      )
     order by so.id
   loop
     v_index := v_index + 1;
@@ -450,7 +440,11 @@ begin
       v_remaining := v_remaining - v_share;
     end if;
 
-    if v_share > 0 then
+    if v_share > 0 and exists (
+      select 1 from public.seller_financial_ledger l
+      where l.seller_order_id = v_seller.id
+        and l.entry_type = 'sale_credit'
+    ) then
       insert into public.seller_financial_ledger (
         store_id, seller_order_id, entry_type, amount_cents,
         idempotency_key, metadata, created_by
@@ -773,6 +767,8 @@ as $$
 declare
   v_payout public.seller_payout_requests%rowtype;
   v_reference text := nullif(pg_catalog.btrim(coalesce(p_provider_reference, '')), '');
+  v_ledger_balance bigint;
+  v_other_reserved bigint;
 begin
   if p_admin_user_id is null or not exists (
     select 1 from public.platform_admins pa
@@ -805,6 +801,24 @@ begin
   if p_next_status = 'paid' then
     if v_reference is null or pg_catalog.length(v_reference) > 160 then
       raise exception 'A valid payout provider reference is required.' using errcode = '22023';
+    end if;
+
+    perform 1 from public.seller_stores ss where ss.id = v_payout.store_id for update;
+
+    select coalesce(sum(l.amount_cents), 0)
+      into v_ledger_balance
+    from public.seller_financial_ledger l
+    where l.store_id = v_payout.store_id;
+
+    select coalesce(sum(r.amount_cents), 0)
+      into v_other_reserved
+    from public.seller_payout_requests r
+    where r.store_id = v_payout.store_id
+      and r.id <> v_payout.id
+      and r.status in ('pending', 'approved', 'processing');
+
+    if v_payout.amount_cents > v_ledger_balance - v_other_reserved then
+      raise exception 'Seller balance changed after this payout was requested. Reconcile the balance before payment.' using errcode = '22003';
     end if;
 
     insert into public.seller_financial_ledger (
