@@ -65,7 +65,7 @@ begin
     raise exception 'Active platform administrator required.' using errcode = '42501';
   end if;
 
-  if p_decision not in ('approve', 'reject') then
+  if p_decision is null or p_decision not in ('approve', 'reject') then
     raise exception 'Decision must be approve or reject.' using errcode = '22023';
   end if;
 
@@ -279,7 +279,7 @@ begin
     raise exception 'Authentication required.' using errcode = '42501';
   end if;
 
-  if p_next_status not in ('processing', 'shipped', 'delivered') then
+  if p_next_status is null or p_next_status not in ('processing', 'shipped', 'delivered') then
     raise exception 'Unsupported fulfilment status.' using errcode = '22023';
   end if;
   if v_note is not null and pg_catalog.length(v_note) > 1000 then
@@ -304,6 +304,13 @@ begin
   ) then
     raise exception 'Invalid fulfilment transition from % to %.', v_order.status, p_next_status
       using errcode = '55000';
+  end if;
+
+  if p_next_status = 'processing' and not exists (
+    select 1 from public.payments p
+    where p.order_id = v_order.order_id and p.status = 'succeeded'
+  ) then
+    raise exception 'A successful payment is required before fulfilment can begin.' using errcode = '55000';
   end if;
 
   update public.seller_orders
@@ -364,6 +371,117 @@ create table if not exists public.seller_financial_ledger (
 
 create index if not exists seller_financial_ledger_store_created_idx
   on public.seller_financial_ledger (store_id, created_at desc);
+
+-- When a refund completes after seller earnings have been recorded, allocate
+-- the merchandise portion proportionally across the seller orders. Delivery
+-- refunds remain a platform cost. Unsettled seller orders receive no debit.
+create or replace function public.record_seller_refund_ledger_entries()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_order_id uuid;
+  v_order_subtotal bigint;
+  v_seller_subtotal bigint;
+  v_refund_to_allocate bigint;
+  v_remaining bigint;
+  v_share bigint;
+  v_count integer;
+  v_index integer := 0;
+  v_seller record;
+begin
+  if new.status <> 'processed' or old.status = 'processed' then
+    return new;
+  end if;
+
+  select p.order_id into v_order_id
+  from public.payments p
+  where p.id = new.payment_id;
+
+  if v_order_id is null then
+    raise exception 'Refund payment order could not be resolved.' using errcode = '23503';
+  end if;
+
+  select coalesce(sum(so.subtotal_cents), 0)
+    into v_seller_subtotal
+  from public.seller_orders so
+  where so.order_id = v_order_id;
+
+  if v_seller_subtotal <= 0 then
+    return new;
+  end if;
+
+  v_refund_to_allocate := least(new.amount_cents::bigint, v_seller_subtotal);
+  v_remaining := v_refund_to_allocate;
+
+  select count(*)::integer into v_count
+  from public.seller_orders so
+  where so.order_id = v_order_id
+    and exists (
+      select 1 from public.seller_financial_ledger l
+      where l.seller_order_id = so.id
+        and l.entry_type = 'sale_credit'
+    );
+
+  if v_count = 0 then
+    return new;
+  end if;
+
+  for v_seller in
+    select so.id, so.store_id, so.subtotal_cents
+    from public.seller_orders so
+    where so.order_id = v_order_id
+      and exists (
+        select 1 from public.seller_financial_ledger l
+        where l.seller_order_id = so.id
+          and l.entry_type = 'sale_credit'
+      )
+    order by so.id
+  loop
+    v_index := v_index + 1;
+    if v_index = v_count then
+      v_share := v_remaining;
+    else
+      v_share := pg_catalog.floor(
+        v_refund_to_allocate::numeric * v_seller.subtotal_cents / v_seller_subtotal
+      )::bigint;
+      v_remaining := v_remaining - v_share;
+    end if;
+
+    if v_share > 0 then
+      insert into public.seller_financial_ledger (
+        store_id, seller_order_id, entry_type, amount_cents,
+        idempotency_key, metadata, created_by
+      ) values (
+        v_seller.store_id, v_seller.id, 'refund_debit', -v_share,
+        'refund:' || new.id::text || ':seller-order:' || v_seller.id::text,
+        pg_catalog.jsonb_build_object(
+          'refund_id', new.id,
+          'payment_id', new.payment_id,
+          'refund_amount_cents', new.amount_cents,
+          'allocated_merchandise_refund_cents', v_share
+        ),
+        null
+      )
+      on conflict (idempotency_key) do nothing;
+    end if;
+  end loop;
+
+  return new;
+end;
+$;
+
+revoke all on function public.record_seller_refund_ledger_entries()
+  from public, anon, authenticated, service_role;
+
+drop trigger if exists record_seller_refund_ledger_entries on public.refunds;
+create trigger record_seller_refund_ledger_entries
+after update of status on public.refunds
+for each row
+when (new.status = 'processed' and old.status is distinct from new.status)
+execute function public.record_seller_refund_ledger_entries();
 
 create table if not exists public.seller_payout_requests (
   id uuid primary key default gen_random_uuid(),
@@ -489,7 +607,6 @@ declare
   v_order_id uuid;
   v_subtotal bigint;
   v_currency text;
-  v_order_status text;
   v_payment_ok boolean;
   v_commission_bps integer;
   v_commission bigint;
@@ -518,7 +635,7 @@ begin
 
   select exists (
     select 1 from public.payments p
-    where p.order_id = v_order_id and p.status in ('succeeded', 'partially_refunded')
+    where p.order_id = v_order_id and p.status = 'succeeded'
   ) into v_payment_ok;
   if not v_payment_ok then
     raise exception 'A successful payment is required before seller earnings are recorded.' using errcode = '55000';
@@ -662,6 +779,9 @@ begin
     where pa.user_id = p_admin_user_id and pa.is_active = true
   ) then
     raise exception 'Active platform administrator required.' using errcode = '42501';
+  end if;
+  if p_next_status is null then
+    raise exception 'A payout status is required.' using errcode = '22023';
   end if;
 
   select * into v_payout
