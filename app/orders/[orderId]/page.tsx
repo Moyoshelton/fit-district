@@ -93,6 +93,6 @@ export default function OrderStatusPage({ params }: { params: Promise<{ orderId:
       <h3 className="mt-6 text-xs font-black uppercase">Delivery</h3><div className="mt-2 text-xs leading-6 text-neutral-600"><p className="font-bold text-black">{order.shippingAddress.full_name}</p><p>{order.shippingAddress.phone}</p><p>{order.shippingAddress.address_line1} {order.shippingAddress.address_line2}</p><p>{order.shippingAddress.city} {order.shippingAddress.province} {order.shippingAddress.postal_code}</p><p>{order.shippingAddress.country}</p></div>
       <div className="mt-6 space-y-2 border-t border-neutral-200 pt-4 text-xs"><div className="flex justify-between"><span>Subtotal</span><span>{money(order.subtotalCents,order.currency)}</span></div><div className="flex justify-between"><span>Delivery</span><span>{money(order.deliveryCents,order.currency)}</span></div><div className="flex justify-between text-sm font-black"><span>Total</span><span>{money(order.totalCents,order.currency)}</span></div></div>
     </div>}
-    <Link href="/" className="mt-7 inline-block text-[9px] font-bold uppercase underline">Back to FIT DISTRICT</Link>
+    <div className="mt-7 flex flex-wrap gap-5"><Link href="/" className="text-[9px] font-bold uppercase underline">Back to FIT DISTRICT</Link><Link href="/account/orders" className="text-[9px] font-bold uppercase underline">View all orders</Link></div>
   </div></main>;
 }
