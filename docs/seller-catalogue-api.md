@@ -176,3 +176,11 @@ Errors use JSON: `{ "error": "Human-readable explanation." }`.
 - The SQL migration in this branch has **not** been applied to the existing Supabase project. No production schema or data has been changed. Database integration tests (seller RLS isolation, checkout, inventory, idempotency and EcoCash state transitions) are intentionally deferred until implementation is complete and must run against this one project without destructive resets.
 - Existing storage policies and bucket limits were inspected and are reused; no bucket, Vercel or Supabase project settings were changed.
 - EcoCash and checkout remain unverified against a non-production database until the migration chain is tested there.
+
+## Seller applications and order desk
+## Seller applications and order desk
+
+- `POST /api/seller/applications` accepts a store name, description and contact phone from an authenticated user. The server derives the applicant user ID and email from the verified session and validates input length before inserting the existing `seller_applications` record.
+- `GET /api/seller/orders` returns seller orders only for stores linked to the signed-in user's approved `seller_members` memberships. The response includes the seller order, customer order number/status, delivery destination and the seller's order-item snapshots.
+- `/seller/orders` is a read-only fulfilment workspace for reviewing the orders assigned to the seller's approved stores.
+- Fulfilment status changes and seller payouts are intentionally not exposed yet. The existing baseline schema and allowed status transitions have not been verified; no guessed update RPCs or payout ledger writes are introduced.
