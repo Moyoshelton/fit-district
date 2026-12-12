@@ -34,7 +34,9 @@ export default function CheckoutPage() {
   useEffect(() => {
     let active = true;
     async function restoreCheckout() {
-      const savedOrderId = window.sessionStorage.getItem(PENDING_ORDER_KEY);
+      const requestedOrderId = new URLSearchParams(window.location.search).get("resumeOrder");
+      const savedOrderId = requestedOrderId || window.sessionStorage.getItem(PENDING_ORDER_KEY);
+      if (requestedOrderId) window.sessionStorage.setItem(PENDING_ORDER_KEY, requestedOrderId);
       if (savedOrderId) {
         const response = await fetch(`/api/orders/${savedOrderId}`, { cache: "no-store" });
         const result = await response.json();
