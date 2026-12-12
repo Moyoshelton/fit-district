@@ -73,6 +73,11 @@ export default function CheckoutPage() {
       const response = await fetch("/api/payments/ecocash", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ orderId: order.order_id, phoneNumber: ecoCashNumber }) });
       const result = await response.json();
       if (result.status === "failed") { setPaymentState("failed"); setPaymentMessage(result.statusMessage ?? result.error ?? "EcoCash declined this payment. You may retry."); return; }
+      if (!response.ok && [400, 404, 429].includes(response.status) && !result.paymentId) {
+        setPaymentState("failed");
+        setPaymentMessage(result.error ?? "The payment request was rejected before a charge was started. Check the number and try again.");
+        return;
+      }
       setPaymentState("pending"); setPaymentMessage(result.message ?? "Payment request submitted. Verifying the transaction...");
       await verifyPayment();
     } catch (cause) {
