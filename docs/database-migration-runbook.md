@@ -10,17 +10,13 @@ The matching baseline SQL file is missing from this repository. Later migrations
 
 ## Recover the already-applied baseline without changing production
 
-Run these commands from the repository root on a machine with the Supabase CLI available:
+The original SQL for the baseline is missing from the GitHub repository and its branches. Recover the original source rather than inventing a migration from incomplete information.
 
-```bash
-npx supabase login
-npx supabase link --project-ref <FIT_DISTRICT_PROJECT_REF>
-npx supabase db dump --linked --schema public --file /tmp/fit-district-public-schema.sql
-```
+1. Check Shelton's original development workspace and any saved SQL files for `20261210220610_fit_district_mvp_seller_catalogue_access.sql`.
+2. Check the Supabase Dashboard SQL Editor query history for the original initial-setup script. If found, save that exact SQL as the baseline file below.
+3. If the original script cannot be recovered, use a read-only catalog-based schema export from the SQL Editor. The export must cover the existing `public` schema objects, constraints, indexes, functions, triggers, RLS policies and grants, but must not export customer rows. Review the generated SQL before committing it.
 
-Get the project reference from the existing FIT DISTRICT project's Supabase dashboard URL. Do not use the organisation ID as the project reference.
-
-The dump is schema-only; it must not contain customer rows. Review it and use it as the source for the already-applied baseline file:
+Save the recovered source as:
 
 ```text
 supabase/migrations/20261210220610_fit_district_mvp_seller_catalogue_access.sql
@@ -28,14 +24,15 @@ supabase/migrations/20261210220610_fit_district_mvp_seller_catalogue_access.sql
 
 The version and name must exactly match the existing migration-history row. Do not add a new timestamp for this baseline, and do not edit the remote migration history.
 
-After the file is added, run the read-only migration status command:
+The repository is configured for the Supabase CLI. Once the baseline file is recovered, authenticate and link the existing project using its project reference from the Supabase Dashboard URL (not the organisation ID):
 
 ```bash
+npx supabase login
+npx supabase link --project-ref <FIT_DISTRICT_PROJECT_REF>
 npx supabase migration list
 ```
 
-Confirm that the local and remote histories both recognise the baseline version. Do not run `supabase db push`, `supabase db reset`, or any migration-apply command during this recovery step.
-
+Confirm that the local and remote histories both recognise the baseline version. Do not run `supabase db push`, `supabase db reset`, `supabase db pull`, or `supabase db dump` for this recovery step: those workflows can invoke Docker, and this project explicitly avoids Docker and local PostgreSQL.
 ## Ordered migrations awaiting final integration
 
 Once the baseline file has been recovered and reviewed, the feature branch's migration order is:
