@@ -543,7 +543,7 @@ begin
 
   return new;
 end;
-$;
+$$;
 
 revoke all on function public.record_seller_refund_ledger_entries()
   from public, anon, authenticated;
