@@ -115,8 +115,13 @@ test("migration is additive and does not reset or delete production records", ()
 });
 
 
-test("seller finance migration uses balanced PL/pgSQL dollar-quote delimiters", () => {
-  assert.doesNotMatch(migration, /^\\s*as\\s+\\$(?:\\s|$)/m, "PL/pgSQL bodies must use a complete dollar-quote delimiter");
-  const delimiters = migration.match(/\\$\\$/g) ?? [];
+test("seller finance migration uses valid and balanced PL/pgSQL dollar-quote delimiters", () => {
+  assert.doesNotMatch(
+    migration,
+    /^\s*as\s+\$(?:\s|$)/m,
+    "PL/pgSQL bodies must use a complete dollar-quote delimiter",
+  );
+  const delimiters = migration.match(/\$\$/g) ?? [];
+  assert.ok(delimiters.length >= 2, "Expected PL/pgSQL function bodies to use $$ delimiters");
   assert.equal(delimiters.length % 2, 0, "Every $$ function/body delimiter must be paired");
 });
