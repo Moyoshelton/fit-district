@@ -121,7 +121,13 @@ test("seller finance migration uses valid and balanced PL/pgSQL dollar-quote del
     /^\s*as\s+\$(?:\s|$)/m,
     "PL/pgSQL bodies must use a complete dollar-quote delimiter",
   );
-  const delimiters = migration.match(/\$\$/g) ?? [];
-  assert.ok(delimiters.length >= 2, "Expected PL/pgSQL function bodies to use $$ delimiters");
-  assert.equal(delimiters.length % 2, 0, "Every $$ function/body delimiter must be paired");
+  assert.doesNotMatch(
+    migration,
+    /^\s*\$;\s*$/m,
+    "A PL/pgSQL body must close with $$;, not a single-dollar delimiter",
+  );
+  const openings = migration.match(/\b(?:as|do)\s+\$\$/gi) ?? [];
+  const closings = migration.match(/^\s*\$\$;\s*$/gm) ?? [];
+  assert.ok(openings.length > 0, "Expected PL/pgSQL function and DO bodies");
+  assert.equal(openings.length, closings.length, "Every PL/pgSQL body must have one matching $$; terminator");
 });
