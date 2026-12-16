@@ -7,7 +7,7 @@
 3. Only fixed-price USD products can be purchased. BWP and price-on-request products remain catalogue-only.
 4. `POST /api/cart` stores product ID, variant ID and quantity against the authenticated customer's cart. Prices are re-read from Supabase; browser prices are never authoritative. `GET /api/cart`, `PATCH /api/cart` and `DELETE /api/cart` operate on the customer's own items.
 5. An unauthenticated selection is kept temporarily as a pending intent only. After sign-in or email confirmation it is posted to the authenticated cart API.
-6. `POST /api/checkout` receives shipping details and a stable `Idempotency-Key`. The server calls `create_order_from_cart`; the database calculates product totals, applies any configured delivery fee, reserves stock and creates customer/seller order records.
+6. `POST /api/checkout` receives shipping details and a stable `Idempotency-Key`. The authenticated server session calls `create_order_from_cart`; the database verifies `auth.uid() = p_user_id`, calculates product totals, applies any configured delivery fee, reserves stock and creates customer/seller order records. Checkout does not require a service-role key.
 7. **Beta payment mode:** online payment is deferred. An order is recorded as `offline_beta`; the customer arranges payment and any unconfigured delivery fee directly with the seller. No payment is collected by FIT DISTRICT at checkout.
 8. A seller can accept a pending beta order, ship it, mark it delivered, or decline it. Delivery converts reserved stock into a sale; declining a pending order releases its stock reservation.
 9. `GET /api/orders/:orderId` returns an order only when its `user_id` matches the authenticated customer. The response excludes provider payloads, merchant credentials and provider correlators.
@@ -39,6 +39,7 @@ The following additive migrations were applied to the existing project and recor
 - `seller_operations_and_finance`
 - `beta_offline_order_flow`
 - `fix_offline_beta_inventory_fulfilment`
+- `authenticated_checkout_rpc`
 
 The scheduled reliability-worker migration was intentionally not applied. It schedules payment reconciliation, which is outside the beta payment scope. Offline beta orders are excluded from expired-payment reservation release; sellers release stock by declining a pending order.
 
