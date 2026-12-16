@@ -6,6 +6,16 @@ const migration = await readFile(
   new URL("../supabase/migrations/20261213000000_seller_operations_and_finance.sql", import.meta.url),
   "utf8",
 );
+const betaOrderMigration = await readFile(
+  new URL("../supabase/migrations/20261216170000_beta_offline_order_flow.sql", import.meta.url),
+  "utf8",
+);
+const betaCheckoutApi = await readFile(new URL("../app/api/checkout/route.ts", import.meta.url), "utf8");
+const betaOrderApi = await readFile(new URL("../app/api/orders/[orderId]/route.ts", import.meta.url), "utf8");
+const betaCheckoutPage = await readFile(new URL("../app/checkout/page.tsx", import.meta.url), "utf8");
+const betaOrderPage = await readFile(new URL("../app/orders/[orderId]/page.tsx", import.meta.url), "utf8");
+const betaSellerFulfilmentApi = await readFile(new URL("../app/api/seller/orders/[sellerOrderId]/fulfilment/route.ts", import.meta.url), "utf8");
+const betaSellerOrdersPage = await readFile(new URL("../app/seller/orders/page.tsx", import.meta.url), "utf8");
 const applicationQueue = await readFile(new URL("../app/api/admin/seller-applications/route.ts", import.meta.url), "utf8");
 const applicationReview = await readFile(new URL("../app/api/admin/seller-applications/[applicationId]/review/route.ts", import.meta.url), "utf8");
 const fulfilment = await readFile(new URL("../app/api/seller/orders/[sellerOrderId]/fulfilment/route.ts", import.meta.url), "utf8");
@@ -139,4 +149,30 @@ test("seller application migration preserves existing statuses, store links and 
   assert.match(migration, /application_status = 'rejected'/i);
   assert.match(migration, /'access_role', 'owner'/i);
   assert.match(migration, /'role', 'access_role', 'created_by'/i);
+});
+
+
+test("beta checkout can place offline orders and keeps delivery pricing transparent", () => {
+  assert.match(betaOrderMigration, /payment_method text not null default 'offline_beta'/i);
+  assert.match(betaCheckoutApi, /deliveryFeeSetting \? Number\(deliveryFeeSetting\) : 0/);
+  assert.match(betaCheckoutPage, /PAYMENTS_ENABLED = false/);
+  assert.match(betaCheckoutPage, /no online payment is collected/i);
+  assert.match(betaOrderApi, /paymentMethod: order\.payment_method/);
+  assert.match(betaOrderPage, /paymentMethod === "offline_beta"/);
+});
+
+test("offline beta seller fulfilment releases stock on decline and consumes it on delivery", () => {
+  const start = betaOrderMigration.indexOf("create or replace function public.update_seller_order_fulfilment(");
+  const end = betaOrderMigration.indexOf("\\nrevoke all on function public.update_seller_order_fulfilment", start);
+  assert.notEqual(start, -1);
+  assert.notEqual(end, -1);
+  const fn = betaOrderMigration.slice(start, end);
+  assert.match(fn, /pending' and p_next_status in \('processing', 'cancelled'\)/i);
+  assert.match(fn, /v_payment_method <> 'offline_beta'/i);
+  assert.match(fn, /quantity_reserved = quantity_reserved - v_item\.quantity/i);
+  assert.match(fn, /movement_type, quantity_change[\\s\\S]*?'sale', -v_item\.quantity/i);
+  assert.match(fn, /movement_type, quantity_change[\\s\\S]*?'reservation_released', v_item\.quantity/i);
+  assert.match(betaOrderMigration, /o\.payment_method <> 'offline_beta'/i);
+  assert.match(betaSellerFulfilmentApi, /"cancelled"/);
+  assert.match(betaSellerOrdersPage, /Decline order/);
 });
