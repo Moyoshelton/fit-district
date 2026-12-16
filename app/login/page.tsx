@@ -60,7 +60,7 @@ export default function LoginPage() {
 
   async function sendPasswordReset() {
     if (!email.trim()) {
-      setMessage("Enter your account email first, then choose Forgot password.");
+      setMessage("Enter the email address of the account you want to recover first.");
       return;
     }
     setBusy(true);
@@ -72,7 +72,7 @@ export default function LoginPage() {
         redirectTo: callback.toString(),
       });
       if (error) throw error;
-      setMessage("If an account exists for that email, a password-reset link has been sent. Check your inbox and spam folder.");
+      setMessage(`If an account exists for ${email.trim()}, a password-reset link has been sent to that address. Check your inbox and spam folder.`);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "We could not send the reset email. Please try again.");
     } finally {
@@ -94,7 +94,10 @@ export default function LoginPage() {
           {mode === "signup" && <label className="block text-[10px] font-bold uppercase tracking-wider">Full name<input required value={name} onChange={e => setName(e.target.value)} className="mt-2 w-full border border-neutral-300 px-3 py-3 text-sm font-normal normal-case outline-none focus:border-black" /></label>}
           <label className="block text-[10px] font-bold uppercase tracking-wider">Email<input required type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} className="mt-2 w-full border border-neutral-300 px-3 py-3 text-sm font-normal normal-case outline-none focus:border-black" /></label>
           <label className="block text-[10px] font-bold uppercase tracking-wider">Password<input required minLength={8} type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} value={password} onChange={e => setPassword(e.target.value)} className="mt-2 w-full border border-neutral-300 px-3 py-3 text-sm font-normal normal-case outline-none focus:border-black" /></label>
-          {mode === "login" && <button type="button" disabled={busy} onClick={() => void sendPasswordReset()} className="text-[10px] font-bold uppercase underline disabled:opacity-40">Forgot password?</button>}
+          {mode === "login" && <div className="space-y-1">
+            <button type="button" disabled={busy || !email.trim()} onClick={() => void sendPasswordReset()} className="text-[10px] font-bold uppercase underline disabled:opacity-40">Reset password for this email</button>
+            <p className="text-[10px] text-neutral-500">Enter the email of the account you cannot access, then use this option.</p>
+          </div>}
           <button disabled={busy} className="w-full bg-black px-4 py-4 text-[10px] font-bold uppercase tracking-widest text-white disabled:opacity-50">{busy ? "Please wait..." : mode === "login" ? "Sign in" : "Create account"}</button>
         </form>
         {message && <p role="status" aria-live="polite" className="mt-4 text-xs text-neutral-600">{message}</p>}
