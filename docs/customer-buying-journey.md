@@ -40,6 +40,8 @@ The following additive migrations were applied to the existing project and recor
 - `beta_offline_order_flow`
 - `fix_offline_beta_inventory_fulfilment`
 - `authenticated_checkout_rpc`
+- `validate_marketplace_constraints`
+- `authenticated_checkout_rpc`
 
 The scheduled reliability-worker migration was intentionally not applied. It schedules payment reconciliation, which is outside the beta payment scope. Offline beta orders are excluded from expired-payment reservation release; sellers release stock by declining a pending order.
 
