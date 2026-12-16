@@ -174,8 +174,8 @@ test("offline beta seller fulfilment releases stock on decline and consumes it o
   assert.match(fn, /pending' and p_next_status in \('processing', 'cancelled'\)/i);
   assert.match(fn, /v_payment_method <> 'offline_beta'/i);
   assert.match(fn, /quantity_reserved = quantity_reserved - v_item\.quantity/i);
-  assert.match(fn, /movement_type, quantity_change[\\s\\S]*?'sale', -v_item\.quantity/i);
-  assert.match(fn, /movement_type, quantity_change[\\s\\S]*?'reservation_released', v_item\.quantity/i);
+  assert.match(fn, /movement_type, quantity_change[\s\S]*?'sale', -v_item\.quantity/i);
+  assert.match(fn, /movement_type, quantity_change[\s\S]*?'reservation_released', v_item\.quantity/i);
   assert.match(betaOrderMigration, /o\.payment_method <> 'offline_beta'/i);
   assert.match(betaSellerFulfilmentApi, /"cancelled"/);
   assert.match(betaSellerOrdersPage, /Decline order/);
@@ -183,8 +183,8 @@ test("offline beta seller fulfilment releases stock on decline and consumes it o
 
 
 test("seller fulfilment temporarily clears and restores the JWT subject only around protected stock movement", () => {
-  assert.match(betaFulfilmentFixMigration, /seller_members[\\s\\S]*?sm\.user_id = v_user_id/i);
+  assert.match(betaFulfilmentFixMigration, /seller_members[\s\S]*?sm\.user_id = v_user_id/i);
   assert.match(betaFulfilmentFixMigration, /set_config\('request\.jwt\.claim\.sub', '', true\)/i);
   assert.match(betaFulfilmentFixMigration, /set_config\('request\.jwt\.claim\.sub', v_user_id::text, true\)/i);
-  assert.match(betaFulfilmentFixMigration, /grant execute on function public\.update_seller_order_fulfilment[\\s\\S]*?to authenticated/i);
+  assert.match(betaFulfilmentFixMigration, /grant execute on function public\.update_seller_order_fulfilment[\s\S]*?to authenticated/i);
 });
