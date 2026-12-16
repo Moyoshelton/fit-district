@@ -70,7 +70,8 @@ export default function SellerOrdersPage() {
 
   useEffect(() => { void loadOrders(); }, []);
 
-  async function updateFulfilment(order: SellerOrder, nextStatus: "processing" | "shipped" | "delivered") {
+  async function updateFulfilment(order: SellerOrder, nextStatus: "processing" | "shipped" | "delivered" | "cancelled") {
+    if (nextStatus === "cancelled" && !window.confirm("Decline this order and release its reserved stock?")) return;
     setBusyOrderId(order.id);
     setError("");
     setNotice("");
@@ -104,7 +105,7 @@ export default function SellerOrdersPage() {
             <p className="text-[9px] font-bold uppercase tracking-[.2em] text-neutral-500">Seller workspace</p>
             <h1 className="mt-2 text-4xl font-black uppercase">Order desk.</h1>
             <p className="mt-2 max-w-xl text-sm text-neutral-600">Review orders assigned to your approved store, check customer delivery details and prepare fulfilment.</p>
-            <p className="mt-3 max-w-2xl text-xs leading-5 text-neutral-500">Move each seller order through processing, shipped and delivered. Every transition is checked against your approved store membership and recorded in the order history.</p>
+            <p className="mt-3 max-w-2xl text-xs leading-5 text-neutral-500">Move each seller order through processing, shipped and delivered, or decline a pending order. During beta, agree payment and delivery arrangements directly with the customer. Every transition is checked against your approved store membership and recorded in the order history.</p>
           </div>
           <button type="button" onClick={() => void loadOrders()} disabled={loading} className="border border-black px-4 py-3 text-[9px] font-bold uppercase tracking-widest disabled:opacity-40">
             {loading ? "Refreshing..." : "Refresh orders"}
@@ -179,9 +180,14 @@ export default function SellerOrdersPage() {
                             />
                           </label>
                           {order.status === "pending" && (
-                            <button type="button" disabled={busyOrderId !== null} onClick={() => void updateFulfilment(order, "processing")} className="mt-3 bg-black px-4 py-3 text-[9px] font-bold uppercase tracking-widest text-white disabled:opacity-40">
-                              {busyOrderId === order.id ? "Updating..." : "Start processing"}
-                            </button>
+                            <div className="mt-3 flex flex-wrap gap-2">
+                              <button type="button" disabled={busyOrderId !== null} onClick={() => void updateFulfilment(order, "processing")} className="bg-black px-4 py-3 text-[9px] font-bold uppercase tracking-widest text-white disabled:opacity-40">
+                                {busyOrderId === order.id ? "Updating..." : "Accept & process"}
+                              </button>
+                              <button type="button" disabled={busyOrderId !== null} onClick={() => void updateFulfilment(order, "cancelled")} className="border border-red-700 px-4 py-3 text-[9px] font-bold uppercase tracking-widest text-red-700 disabled:opacity-40">
+                                Decline order
+                              </button>
+                            </div>
                           )}
                           {order.status === "processing" && (
                             <button type="button" disabled={busyOrderId !== null} onClick={() => void updateFulfilment(order, "shipped")} className="mt-3 bg-black px-4 py-3 text-[9px] font-bold uppercase tracking-widest text-white disabled:opacity-40">
@@ -194,6 +200,7 @@ export default function SellerOrdersPage() {
                             </button>
                           )}
                           {order.status === "delivered" && <p className="mt-3 text-[10px] font-bold uppercase text-emerald-700">Fulfilment complete</p>}
+                          {order.status === "cancelled" && <p className="mt-3 text-[10px] font-bold uppercase text-red-700">Order declined · reserved stock released</p>}
                         </div>
                         <div className="mt-6 border-t border-neutral-200 pt-4">
                           <h3 className="text-[9px] font-black uppercase tracking-widest">Status history</h3>
