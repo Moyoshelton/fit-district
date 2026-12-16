@@ -87,7 +87,7 @@ test("admin migration uses balanced PL/pgSQL dollar-quote delimiters", () => {
   assert.equal(migration.split("as $\ndeclare").length - 1, 0);
   const openings = (migration.split("as $$").length - 1) + (migration.split("do $$").length - 1);
   const closings = migration.split("$$;").length - 1;
-  assert.ok(openings.length > 0);
+  assert.ok(openings > 0);
   assert.equal(openings.length, closings.length);
 });
 
