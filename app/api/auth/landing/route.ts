@@ -8,25 +8,22 @@ export async function GET() {
     return Response.json({ error: "Authentication required." }, { status: 401 });
   }
 
-  let adminRecord: { id: string } | null;
   try {
     const admin = createAdminClient();
-    const { data, error } = await admin
+    const { data: adminRecord, error: adminError } = await admin
       .from("platform_admins")
       .select("id")
       .eq("user_id", user.id)
       .eq("is_active", true)
       .maybeSingle();
 
-    if (error) {
+    if (adminError) {
       return Response.json({ error: "Unable to resolve account access." }, { status: 503 });
     }
-    adminRecord = data;
+    if (adminRecord) return Response.json({ destination: "/admin" });
   } catch {
     return Response.json({ error: "Administrator access lookup is temporarily unavailable." }, { status: 503 });
   }
-
-  if (adminRecord) return Response.json({ destination: "/admin" });
 
   const { data: memberships, error: membershipError } = await session
     .from("seller_members")
