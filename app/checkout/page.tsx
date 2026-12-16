@@ -5,10 +5,11 @@ import { customerPaymentUiState, resolveCheckoutIdempotencyKey } from "../../lib
 import { useEffect, useState, type FormEvent } from "react";
 
 type CartItem = { id: string; productName: string; sellerName: string; size: string; colour: string; quantity: number; lineTotalCents: number | null; purchasable: boolean; unavailableReason: string | null };
-type Order = { order_id: string; order_number: string; checkout_session_id: string; currency: "USD"; subtotal_cents: number; delivery_cents: number; total_cents: number; replayed?: boolean };
+type Order = { order_id: string; order_number: string; checkout_session_id: string; currency: "USD"; subtotal_cents: number; delivery_cents: number; total_cents: number; paymentMethod?: "offline_beta" | "ecocash_eip"; replayed?: boolean };
 type PaymentState = "idle" | "starting" | "pending" | "verifying" | "succeeded" | "failed";
 const money = (cents: number) => `USD ${(cents / 100).toFixed(2)}`;
 const PENDING_ORDER_KEY = "fit-district-pending-order-id";
+const PAYMENTS_ENABLED = false; // Online payments are deferred for the controlled beta.
 
 export default function CheckoutPage() {
   const [items, setItems] = useState<CartItem[]>([]);
@@ -62,6 +63,9 @@ export default function CheckoutPage() {
             setPaymentState("failed");
             setPaymentMessage("This checkout session has expired. Return to the shop and add the items again.");
             window.sessionStorage.removeItem(PENDING_ORDER_KEY);
+          } else if (saved.paymentMethod === "offline_beta") {
+            setPaymentState("idle");
+            setPaymentMessage("Your order is placed. During beta, arrange payment and the delivery fee directly with the seller; no online payment is collected.");
           } else if (saved.paymentStatus === "succeeded") {
             setPaymentState("succeeded");
             setPaymentMessage("Your EcoCash payment is confirmed.");
@@ -100,10 +104,10 @@ export default function CheckoutPage() {
       const response = await fetch("/api/checkout", { method: "POST", headers: { "Content-Type": "application/json", "Idempotency-Key": key }, body: JSON.stringify({ shippingAddress: shipping }) });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error ?? "We could not create your order.");
-      setOrder(result as Order);
+      setOrder({ ...(result as Order), paymentMethod: "offline_beta" });
       window.sessionStorage.setItem(PENDING_ORDER_KEY, result.order_id);
       window.sessionStorage.removeItem("fit-district-checkout-key");
-      setPaymentMessage("Your order is reserved. Complete EcoCash payment to confirm it.");
+      setPaymentMessage("Your order is placed. During beta, arrange payment and the delivery fee directly with the seller; no online payment is collected.");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Checkout could not be completed."); }
   }
 
@@ -163,12 +167,12 @@ export default function CheckoutPage() {
       </form>
       <aside className="h-fit border border-neutral-200 p-5"><h2 className="text-sm font-black uppercase">Order summary</h2>
         {items.map((item) => <div key={item.id} className="mt-4 border-b border-neutral-100 pb-3 text-xs"><p className="font-bold">{item.productName}</p><p className="mt-1 text-[9px] text-neutral-500">{item.size} · {item.colour} · Qty {item.quantity}</p><p className="mt-1 font-bold">{item.lineTotalCents === null ? "Unavailable" : money(item.lineTotalCents)}</p></div>)}
-        <div className="mt-4 flex justify-between text-xs"><span>Items subtotal</span><strong>{money(subtotal)}</strong></div><p className="mt-3 text-[9px] leading-5 text-neutral-500">Delivery and final payable total are calculated by the server when the order is created.</p>
+        <div className="mt-4 flex justify-between text-xs"><span>Items subtotal</span><strong>{money(subtotal)}</strong></div><p className="mt-3 text-[9px] leading-5 text-neutral-500">During beta, any unconfigured delivery fee is confirmed directly with the seller and is not included in the order total.</p>
       </aside>
     </div> : <div className="mt-7 max-w-xl border border-neutral-200 p-5 sm:p-7">
       <p className="text-[9px] font-bold uppercase tracking-widest text-neutral-500">Order created</p><h2 className="mt-2 text-2xl font-black">{order.order_number}</h2>
-      <div className="mt-5 space-y-2 border-y border-neutral-200 py-4 text-xs"><div className="flex justify-between"><span>Items</span><strong>{money(order.subtotal_cents)}</strong></div><div className="flex justify-between"><span>Delivery</span><strong>{money(order.delivery_cents)}</strong></div><div className="flex justify-between text-sm"><span className="font-bold">Exact amount to charge</span><strong>{money(order.total_cents)}</strong></div></div>
-      {paymentState === "succeeded" ? <div className="mt-6"><p role="status" className="font-bold text-green-700">Payment verified successfully.</p>{verifiedReference && <p className="mt-2 text-xs text-neutral-500">EcoCash reference: {verifiedReference}</p>}<Link href={`/orders/${order.order_id}`} className="mt-5 inline-flex bg-black px-5 py-4 text-[9px] font-bold uppercase tracking-widest text-white">View order status</Link></div> : <>
+      <div className="mt-5 space-y-2 border-y border-neutral-200 py-4 text-xs"><div className="flex justify-between"><span>Items</span><strong>{money(order.subtotal_cents)}</strong></div><div className="flex justify-between"><span>Delivery</span><strong>{order.delivery_cents > 0 ? money(order.delivery_cents) : "To be confirmed"}</strong></div><div className="flex justify-between text-sm"><span className="font-bold">Order total</span><strong>{money(order.total_cents)}</strong></div></div>
+      {!PAYMENTS_ENABLED ? (checkoutExpired ? <div className="mt-6"><p role="status" className="font-bold text-red-700">This order is closed.</p><p className="mt-2 text-xs text-neutral-600">Return to the shop to place a new order.</p><Link href="/" className="mt-5 inline-flex bg-black px-5 py-4 text-[9px] font-bold uppercase tracking-widest text-white">Return to shop</Link></div> : <div className="mt-6 border border-neutral-200 p-4"><h3 className="text-sm font-black uppercase">Order placed</h3><p className="mt-2 text-xs leading-6 text-neutral-600">Online payments are not enabled during beta. Contact the seller to confirm delivery arrangements and agree on payment directly. No payment has been collected by FIT DISTRICT.</p><Link href={`/orders/${order.order_id}`} className="mt-5 inline-flex bg-black px-5 py-4 text-[9px] font-bold uppercase tracking-widest text-white">View order status</Link></div>) : paymentState === "succeeded" ? <div className="mt-6"><p role="status" className="font-bold text-green-700">Payment verified successfully.</p>{verifiedReference && <p className="mt-2 text-xs text-neutral-500">EcoCash reference: {verifiedReference}</p>}<Link href={`/orders/${order.order_id}`} className="mt-5 inline-flex bg-black px-5 py-4 text-[9px] font-bold uppercase tracking-widest text-white">View order status</Link></div> : <>
         <h3 className="mt-6 text-sm font-black uppercase">Pay with EcoCash</h3>
         <form onSubmit={startPayment} className="mt-4 space-y-3"><label className="block text-[9px] font-bold uppercase tracking-wider">Zimbabwean EcoCash number<input required type="tel" autoComplete="tel" placeholder="0771234567 or 263771234567" value={ecoCashNumber} onChange={(event) => setEcoCashNumber(event.target.value)} disabled={!canPay} className="mt-2 w-full border border-neutral-300 p-3 text-sm font-normal normal-case" /></label><p className="text-[9px] text-neutral-500">You will be charged exactly {money(order.total_cents)}. The amount comes from your server-created order.</p>{canPay && !checkoutExpired && <button className="w-full bg-black p-4 text-[9px] font-bold uppercase tracking-widest text-white">Request EcoCash payment</button>}{checkoutExpired && <Link href="/" className="inline-flex w-full justify-center bg-black p-4 text-[9px] font-bold uppercase tracking-widest text-white">Return to shop</Link>}</form>
         {(paymentState === "pending" || paymentState === "verifying" || paymentState === "starting") && <button type="button" onClick={() => void verifyPayment()} disabled={paymentState === "verifying" || paymentState === "starting"} className="mt-4 w-full border border-black p-4 text-[9px] font-bold uppercase tracking-widest disabled:opacity-40">{paymentState === "verifying" ? "Verifying..." : "Verify payment status"}</button>}
