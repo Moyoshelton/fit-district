@@ -1,14 +1,6 @@
 import { createAdminClient } from "../../../../lib/supabase/admin";
 import { createClient } from "../../../../lib/supabase/server";
 
-const DEFAULT_ADMIN_PERMISSIONS = [
-  ["users.read", "View registered platform users and their roles."],
-  ["admins.manage", "Manage allowlisted platform administrator access."],
-  ["seller_applications.review", "Approve or reject seller applications."],
-  ["stores.read", "View registered seller stores and memberships."],
-  ["audit.read", "View platform administrative audit history."],
-] as const;
-
 async function requirePlatformAdmin() {
   const session = await createClient();
   const { data: { user }, error } = await session.auth.getUser();
@@ -96,82 +88,27 @@ export async function PATCH(request: Request) {
   }
 
   const input = body as { userId?: unknown; isActive?: unknown };
-  if (typeof input.userId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(input.userId) || typeof input.isActive !== "boolean") {
+  if (
+    typeof input.userId !== "string" ||
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(input.userId) ||
+    typeof input.isActive !== "boolean"
+  ) {
     return Response.json({ error: "A valid userId and isActive boolean are required." }, { status: 400 });
-  }
-  if (input.userId === access.user.id && input.isActive === false) {
-    return Response.json({ error: "You cannot deactivate your own administrator account." }, { status: 409 });
   }
 
   const admin = createAdminClient();
-  const { data: targetResult, error: targetError } = await admin.auth.admin.getUserById(input.userId);
-  const target = targetResult?.user;
-  if (targetError || !target || target.deleted_at || !target.email) {
-    return Response.json({ error: "The target Auth user does not exist or is unavailable." }, { status: 404 });
-  }
-
-  if (input.isActive) {
-    if (!target.email_confirmed_at) {
-      return Response.json({ error: "The target account must have a verified email before administrator access can be granted." }, { status: 409 });
-    }
-    const { data: allowed, error: allowlistError } = await admin
-      .from("platform_admin_email_allowlist")
-      .select("email")
-      .eq("email", target.email.toLowerCase())
-      .maybeSingle();
-    if (allowlistError || !allowed) {
-      return Response.json({ error: "Only verified accounts on the Synexis administrator allowlist can be promoted." }, { status: 403 });
-    }
-
-    const { data: adminRecord, error: upsertError } = await admin
-      .from("platform_admins")
-      .upsert({ user_id: target.id, assigned_by: access.user.id, is_active: true }, { onConflict: "user_id" })
-      .select("id")
-      .single();
-    if (upsertError || !adminRecord) return Response.json({ error: "Administrator access could not be granted." }, { status: 503 });
-
-    const permissionRows = DEFAULT_ADMIN_PERMISSIONS.map(([permission_key, description]) => ({ permission_key, description }));
-    const { error: permissionSeedError } = await admin.from("admin_permissions").upsert(permissionRows, { onConflict: "permission_key", ignoreDuplicates: true });
-    if (permissionSeedError) return Response.json({ error: "Administrator permissions could not be initialized." }, { status: 503 });
-    const { data: permissions, error: permissionReadError } = await admin
-      .from("admin_permissions").select("id,permission_key").in("permission_key", DEFAULT_ADMIN_PERMISSIONS.map(([key]) => key));
-    if (permissionReadError) return Response.json({ error: "Administrator permissions could not be loaded." }, { status: 503 });
-    const assignments = (permissions ?? []).map((permission) => ({
-      admin_id: adminRecord.id,
-      permission_id: permission.id,
-      granted_by: access.user!.id,
-    }));
-    if (assignments.length) {
-      const { error: assignmentError } = await admin.from("admin_user_permissions").upsert(assignments, { onConflict: "admin_id,permission_id", ignoreDuplicates: true });
-      if (assignmentError) return Response.json({ error: "Administrator permissions could not be assigned." }, { status: 503 });
-    }
-
-    await admin.from("admin_audit_logs").insert({
-      admin_user_id: access.user.id,
-      action: "platform_admin_activated",
-      entity_type: "platform_admin",
-      entity_id: adminRecord.id,
-      new_values: { user_id: target.id, email: target.email.toLowerCase(), is_active: true },
-    });
-    return Response.json({ userId: target.id, isActive: true });
-  }
-
-  const { data: existing, error: existingError } = await admin
-    .from("platform_admins").select("id,is_active").eq("user_id", target.id).maybeSingle();
-  if (existingError || !existing) return Response.json({ error: "The target user is not a platform administrator." }, { status: 404 });
-  if (!existing.is_active) return Response.json({ userId: target.id, isActive: false });
-
-  const { error: updateError } = await admin
-    .from("platform_admins").update({ is_active: false }).eq("id", existing.id);
-  if (updateError) return Response.json({ error: "Administrator access could not be revoked." }, { status: 503 });
-
-  await admin.from("admin_audit_logs").insert({
-    admin_user_id: access.user.id,
-    action: "platform_admin_deactivated",
-    entity_type: "platform_admin",
-    entity_id: existing.id,
-    old_values: { user_id: target.id, email: target.email.toLowerCase(), is_active: true },
-    new_values: { user_id: target.id, email: target.email.toLowerCase(), is_active: false },
+  const { data, error } = await admin.rpc("set_allowlisted_platform_admin_access", {
+    p_actor_user_id: access.user.id,
+    p_target_user_id: input.userId,
+    p_is_active: input.isActive,
   });
-  return Response.json({ userId: target.id, isActive: false });
+
+  if (error || !data) {
+    const status = error?.code === "42501" ? 403
+      : error?.code === "P0002" ? 404
+      : error?.code === "22023" ? 400
+      : 503;
+    return Response.json({ error: error?.message ?? "Administrator access could not be changed." }, { status });
+  }
+  return Response.json(data);
 }
