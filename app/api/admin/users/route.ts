@@ -40,13 +40,14 @@ export async function GET() {
   const ids = users.map((user) => user.id);
   if (ids.length === 0) return Response.json({ users: [] });
 
-  const [profiles, roles, platformAdmins] = await Promise.all([
+  const [profiles, roles, platformAdmins, allowlist] = await Promise.all([
     admin.from("profiles").select("id,full_name,email").in("id", ids),
     admin.from("user_roles").select("user_id,role").in("user_id", ids),
     admin.from("platform_admins").select("id,user_id,is_active,created_at").in("user_id", ids),
+    admin.from("platform_admin_email_allowlist").select("email"),
   ]);
 
-  if (profiles.error || roles.error || platformAdmins.error) {
+  if (profiles.error || roles.error || platformAdmins.error || allowlist.error) {
     return Response.json({ error: "Unable to load platform user permissions." }, { status: 503 });
   }
 
@@ -56,6 +57,7 @@ export async function GET() {
     rolesById.set(role.user_id, [...(rolesById.get(role.user_id) ?? []), role.role]);
   }
   const adminById = new Map((platformAdmins.data ?? []).map((record) => [record.user_id, record]));
+  const allowlistedEmails = new Set((allowlist.data ?? []).map((entry) => entry.email));
 
   return Response.json({
     users: users.map((user) => {
@@ -69,6 +71,7 @@ export async function GET() {
         fullName: profileById.get(user.id)?.full_name ?? user.user_metadata?.full_name ?? null,
         roles: rolesById.get(user.id) ?? [],
         platformAdmin: Boolean(adminRecord?.is_active),
+        isAllowlisted: Boolean(user.email && allowlistedEmails.has(user.email.toLowerCase())),
         platformAdminRecordId: adminRecord?.id ?? null,
       };
     }).sort((a, b) => (a.email ?? "").localeCompare(b.email ?? "")),
@@ -77,7 +80,8 @@ export async function GET() {
 
 export async function PATCH(request: Request) {
   const access = await requirePlatformAdmin();
-  if (access.response || !access.user) return access.response;
+  if (access.response) return access.response;
+  if (!access.user) return Response.json({ error: "Authentication required." }, { status: 401 });
 
   let body: unknown;
   try {
