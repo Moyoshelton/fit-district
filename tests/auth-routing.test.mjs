@@ -22,6 +22,7 @@ test("login requires a successful server-side account destination lookup", () =>
 
 test("administrator lookup failures fail closed instead of silently routing an admin to the storefront", () => {
   assert.match(landing, /Administrator access lookup is temporarily unavailable/);
+  assert.match(landing, /process\.env\.VERCEL_ENV !== "preview"/);
   assert.match(landing, /status: 503/);
   assert.match(landing, /if \(adminRecord\) return Response\.json\(\{ destination: "\/admin" \}\)/);
 });
