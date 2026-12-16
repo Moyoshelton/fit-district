@@ -22,7 +22,11 @@ export async function GET() {
     }
     if (adminRecord) return Response.json({ destination: "/admin" });
   } catch {
-    return Response.json({ error: "Administrator access lookup is temporarily unavailable." }, { status: 503 });
+    // Preview deployments intentionally omit the service-role key. Allow only
+    // RLS-scoped seller/customer routing there; production must fail closed.
+    if (process.env.VERCEL_ENV !== "preview") {
+      return Response.json({ error: "Administrator access lookup is temporarily unavailable." }, { status: 503 });
+    }
   }
 
   const { data: memberships, error: membershipError } = await session
