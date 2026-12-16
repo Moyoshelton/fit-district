@@ -1,0 +1,27 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+
+const login = await readFile(new URL("../app/login/page.tsx", import.meta.url), "utf8");
+const callback = await readFile(new URL("../app/auth/callback/route.ts", import.meta.url), "utf8");
+const landing = await readFile(new URL("../app/api/auth/landing/route.ts", import.meta.url), "utf8");
+
+test("new customer sign-ups return to the marketplace unless a safe next path was requested", () => {
+  assert.match(login, /: "\/";/);
+  assert.doesNotMatch(login, /: "\/seller";/);
+  assert.match(callback, /return "\/";/);
+  assert.doesNotMatch(callback, /return "\/seller";/);
+});
+
+test("login requires a successful server-side account destination lookup", () => {
+  assert.match(login, /fetch\("\/api\/auth\/landing"/);
+  assert.match(login, /if \(!response\.ok\)/);
+  assert.match(login, /throw new Error\(/);
+  assert.doesNotMatch(login, /Fall back to the user's own seller membership/);
+});
+
+test("administrator lookup failures fail closed instead of silently routing an admin to the storefront", () => {
+  assert.match(landing, /Administrator access lookup is temporarily unavailable/);
+  assert.match(landing, /status: 503/);
+  assert.match(landing, /if \(adminRecord\) return Response\.json\(\{ destination: "\/admin" \}\)/);
+});

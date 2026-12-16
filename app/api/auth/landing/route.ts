@@ -8,21 +8,25 @@ export async function GET() {
     return Response.json({ error: "Authentication required." }, { status: 401 });
   }
 
+  let adminRecord: { id: string } | null;
   try {
     const admin = createAdminClient();
-    const { data: adminRecord, error: adminError } = await admin
+    const { data, error } = await admin
       .from("platform_admins")
       .select("id")
       .eq("user_id", user.id)
       .eq("is_active", true)
       .maybeSingle();
 
-    if (!adminError && adminRecord) return Response.json({ destination: "/admin" });
-    if (adminError) return Response.json({ error: "Unable to resolve account access." }, { status: 503 });
+    if (error) {
+      return Response.json({ error: "Unable to resolve account access." }, { status: 503 });
+    }
+    adminRecord = data;
   } catch {
-    // Preview deployments may intentionally omit the server-only service-role key.
-    // Seller routing can still be resolved safely from the user's own membership RLS.
+    return Response.json({ error: "Administrator access lookup is temporarily unavailable." }, { status: 503 });
   }
+
+  if (adminRecord) return Response.json({ destination: "/admin" });
 
   const { data: memberships, error: membershipError } = await session
     .from("seller_members")

@@ -23,7 +23,7 @@ export default function LoginPage() {
         const requestedNext = new URLSearchParams(window.location.search).get("next");
         const nextPath = requestedNext && requestedNext.startsWith("/") && !requestedNext.startsWith("//") && !requestedNext.includes("\\")
           ? requestedNext
-          : "/seller";
+          : "/";
         callback.searchParams.set("next", nextPath);
         const { data, error } = await supabase.auth.signUp({
           email: email.trim(),
@@ -51,27 +51,27 @@ export default function LoginPage() {
           : null;
 
         if (!nextPath) {
-          try {
-            const response = await fetch("/api/auth/landing", { cache: "no-store" });
-            const result = await response.json();
-            if (response.ok && typeof result.destination === "string" && result.destination.startsWith("/") && !result.destination.startsWith("//")) {
-              nextPath = result.destination;
-            }
-          } catch {
-            // Fall back to the user's own seller membership below.
+          const response = await fetch("/api/auth/landing", { cache: "no-store" });
+          const result = await response.json().catch(() => ({}));
+          if (!response.ok) {
+            throw new Error(
+              typeof result.error === "string"
+                ? result.error
+                : "We could not determine your account access. Please try again.",
+            );
           }
+          if (
+            typeof result.destination !== "string" ||
+            !result.destination.startsWith("/") ||
+            result.destination.startsWith("//") ||
+            result.destination.includes("\\")
+          ) {
+            throw new Error("Your account destination could not be verified. Please try again.");
+          }
+          nextPath = result.destination;
         }
 
-        if (!nextPath && data.user) {
-          const { data: memberships } = await supabase
-            .from("seller_members")
-            .select("store_id")
-            .eq("user_id", data.user.id)
-            .limit(1);
-          nextPath = memberships?.length ? "/seller" : "/";
-        }
-
-        window.location.href = nextPath ?? "/";
+        window.location.href = nextPath;
       }
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Something went wrong. Please try again.");

@@ -3,15 +3,15 @@ import { createClient } from "../../../lib/supabase/server";
 
 function safeRedirectPath(candidate: string | null, origin: string) {
   if (!candidate || !candidate.startsWith("/") || candidate.startsWith("//") || candidate.includes("\\")) {
-    return "/seller";
+    return "/";
   }
 
   try {
     const destination = new URL(candidate, origin);
-    if (destination.origin !== origin) return "/seller";
+    if (destination.origin !== origin) return "/";
     return `${destination.pathname}${destination.search}${destination.hash}`;
   } catch {
-    return "/seller";
+    return "/";
   }
 }
 
