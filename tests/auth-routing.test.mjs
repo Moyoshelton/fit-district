@@ -6,6 +6,7 @@ const login = await readFile(new URL("../app/login/page.tsx", import.meta.url), 
 const callback = await readFile(new URL("../app/auth/callback/route.ts", import.meta.url), "utf8");
 const reset = await readFile(new URL("../app/reset-password/page.tsx", import.meta.url), "utf8");
 const landing = await readFile(new URL("../app/api/auth/landing/route.ts", import.meta.url), "utf8");
+const proxy = await readFile(new URL("../proxy.ts", import.meta.url), "utf8");
 
 test("new customer sign-ups return to the marketplace unless a safe next path was requested", () => {
   assert.match(login, /: "\/";/);
@@ -32,4 +33,12 @@ test("administrator lookup failures fail closed instead of silently routing an a
   assert.match(landing, /process\.env\.VERCEL_ENV !== "preview"/);
   assert.match(landing, /status: 503/);
   assert.match(landing, /if \(adminRecord\) return Response\.json\(\{ destination: "\/admin" \}\)/);
+});
+
+test("production Vercel hostnames redirect to the Synexis custom domain while previews remain usable", () => {
+  assert.match(proxy, /process\.env\.VERCEL_ENV === "production"/);
+  assert.match(proxy, /hostname\.endsWith\("\.vercel\.app"\)/);
+  assert.match(proxy, /fitdistrict\.synexistech\.co\.zw/);
+  assert.match(proxy, /NextResponse\.redirect\(canonicalUrl, 308\)/);
+  assert.match(proxy, /return updateSession\(request\)/);
 });
