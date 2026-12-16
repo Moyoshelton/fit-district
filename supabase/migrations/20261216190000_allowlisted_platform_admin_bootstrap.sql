@@ -17,6 +17,9 @@ values
   ('shelton.moyo@synexistech.co.zw')
 on conflict (email) do nothing;
 
+-- Remove table-level capabilities that bypass RLS or are never required by API roles.
+revoke truncate, references, trigger on all tables in schema public from public, anon, authenticated;
+
 alter table public.platform_admin_email_allowlist enable row level security;
 revoke all on public.platform_admin_email_allowlist from public, anon, authenticated, service_role;
 revoke all on public.platform_admins, public.admin_permissions, public.admin_user_permissions, public.admin_audit_logs
