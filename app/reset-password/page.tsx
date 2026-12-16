@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createClient } from "../../lib/supabase/client";
 
 export default function ResetPasswordPage() {
-  const supabase = createClient();
+  const supabase = useMemo(() => createClient(), []);
   const [accountEmail, setAccountEmail] = useState("");
   const [checkingAccount, setCheckingAccount] = useState(true);
   const [hasAccountSession, setHasAccountSession] = useState(false);
