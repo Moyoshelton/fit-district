@@ -46,32 +46,35 @@ export default function LoginPage() {
         const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
         if (error) throw error;
         const requestedNext = new URLSearchParams(window.location.search).get("next");
-        let nextPath = requestedNext && requestedNext.startsWith("/") && !requestedNext.startsWith("//") && !requestedNext.includes("\\")
+        const nextPath = requestedNext && requestedNext.startsWith("/") && !requestedNext.startsWith("//") && !requestedNext.includes("\\")
           ? requestedNext
           : null;
 
-        if (!nextPath) {
-          const response = await fetch("/api/auth/landing", { cache: "no-store" });
-          const result = await response.json().catch(() => ({}));
-          if (!response.ok) {
-            throw new Error(
-              typeof result.error === "string"
-                ? result.error
-                : "We could not determine your account access. Please try again.",
-            );
-          }
-          if (
-            typeof result.destination !== "string" ||
-            !result.destination.startsWith("/") ||
-            result.destination.startsWith("//") ||
-            result.destination.includes("\\")
-          ) {
-            throw new Error("Your account destination could not be verified. Please try again.");
-          }
-          nextPath = result.destination;
+        if (nextPath) {
+          window.location.href = nextPath;
+          return;
         }
 
-        window.location.href = nextPath;
+        const response = await fetch("/api/auth/landing", { cache: "no-store" });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(
+            typeof result.error === "string"
+              ? result.error
+              : "We could not determine your account access. Please try again.",
+          );
+        }
+        const destination = result.destination;
+        if (
+          typeof destination !== "string" ||
+          !destination.startsWith("/") ||
+          destination.startsWith("//") ||
+          destination.includes("\\")
+        ) {
+          throw new Error("Your account destination could not be verified. Please try again.");
+        }
+
+        window.location.href = destination;
       }
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Something went wrong. Please try again.");
