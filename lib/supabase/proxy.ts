@@ -29,7 +29,11 @@ export async function updateSession(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
   if (pathname === PASSWORD_CHANGE_PATH || pathname.startsWith("/auth/")) return response;
 
-  const { data: mustChange, error: requirementError } = await supabase.rpc("current_user_must_change_password");
+  const { data: requirement, error: requirementError } = await supabase
+    .from("user_password_change_requirements")
+    .select("user_id")
+    .maybeSingle();
+
   if (requirementError) {
     // Fail closed: protected requests cannot proceed when the mandatory
     // password-change requirement cannot be evaluated.
@@ -42,7 +46,7 @@ export async function updateSession(request: NextRequest) {
     });
   }
 
-  if (mustChange) {
+  if (requirement) {
     if (pathname.startsWith("/api/")) {
       return NextResponse.json({ error: "Password change required before using this endpoint.", code: "PASSWORD_CHANGE_REQUIRED" }, { status: 403 });
     }
