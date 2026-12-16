@@ -92,7 +92,7 @@ test("admin migration uses balanced PL/pgSQL dollar-quote delimiters", () => {
   const openings = (migration.split("as $$").length - 1) + (migration.split("do $$").length - 1);
   const closings = migration.split("$$;").length - 1;
   assert.ok(openings > 0);
-  assert.equal(openings.length, closings.length);
+  assert.equal(openings, closings, "Every PL/pgSQL body must have a matching dollar-quote terminator.");
 });
 
 test("admin dashboard exposes user administration and existing moderation workflows", () => {
