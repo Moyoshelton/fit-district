@@ -50,7 +50,7 @@ test("administrator access management is allowlist- and verification-gated in a 
   assert.match(fn, /email_confirmed_at/i);
   assert.match(fn, /platform_admin_email_allowlist/i);
   assert.match(fn, /admin_audit_logs/i);
-  assert.match(fn, /admins cannot deactivate their own account/i);
+  assert.match(fn, /administrators cannot deactivate their own account/i);
 });
 
 test("verified allowlisted Auth users are promoted by triggers without duplicate admin records", () => {
