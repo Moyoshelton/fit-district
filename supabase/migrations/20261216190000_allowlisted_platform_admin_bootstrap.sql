@@ -19,6 +19,8 @@ on conflict (email) do nothing;
 
 alter table public.platform_admin_email_allowlist enable row level security;
 revoke all on public.platform_admin_email_allowlist from public, anon, authenticated, service_role;
+revoke all on public.platform_admins, public.admin_permissions, public.admin_user_permissions, public.admin_audit_logs
+  from public, anon, authenticated;
 -- Only the server-side service-role client can read the allowlist or administer access.
 grant select on public.platform_admin_email_allowlist to service_role;
 grant select, insert, update on public.platform_admins to service_role;
