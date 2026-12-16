@@ -32,6 +32,27 @@ export async function POST(request: Request, context: { params: Promise<{ applic
   }
 
   const admin = createAdminClient();
+  if (input.decision === "approve") {
+    const { data: application, error: applicationError } = await admin
+      .from("seller_applications")
+      .select("id,user_id,status")
+      .eq("id", applicationId)
+      .maybeSingle();
+
+    if (applicationError) return Response.json({ error: "Unable to verify the seller application." }, { status: 503 });
+    if (!application || application.status !== "pending") {
+      return Response.json({ error: "Only pending seller applications can be approved." }, { status: 409 });
+    }
+
+    const { data: sellerResult, error: sellerError } = await admin.auth.admin.getUserById(application.user_id);
+    if (sellerError || !sellerResult.user || sellerResult.user.deleted_at) {
+      return Response.json({ error: "The seller's Supabase Auth account could not be verified." }, { status: 409 });
+    }
+    if (!sellerResult.user.email_confirmed_at) {
+      return Response.json({ error: "The seller must confirm their email address before approval." }, { status: 409 });
+    }
+  }
+
   const { data, error } = await admin.rpc("review_seller_application", {
     p_application_id: applicationId,
     p_admin_user_id: user.id,
