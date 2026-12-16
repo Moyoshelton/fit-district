@@ -131,3 +131,12 @@ test("seller finance migration uses valid and balanced PL/pgSQL dollar-quote del
   assert.ok(openings.length > 0, "Expected PL/pgSQL function and DO bodies");
   assert.equal(openings.length, closings.length, "Every PL/pgSQL body must have one matching $$; terminator");
 });
+
+test("seller application migration preserves existing statuses, store links and owner access roles", () => {
+  assert.match(migration, /status = sa\.application_status::text/i);
+  assert.match(migration, /store_id = coalesce\(sa\.store_id, ss\.id\)/i);
+  assert.match(migration, /application_status = 'approved'/i);
+  assert.match(migration, /application_status = 'rejected'/i);
+  assert.match(migration, /'access_role', 'owner'/i);
+  assert.match(migration, /'role', 'access_role', 'created_by'/i);
+});
