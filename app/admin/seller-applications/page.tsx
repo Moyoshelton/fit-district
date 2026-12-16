@@ -95,7 +95,7 @@ export default function AdminSellerApplicationsPage() {
         <div className="flex items-center justify-between"><Link href="/" className="text-xs font-black tracking-widest">FIT DISTRICT</Link><Link href="/admin" className="text-[9px] font-bold uppercase underline">Admin dashboard</Link></div>
         <p className="mt-10 text-[9px] font-bold uppercase tracking-[.2em] text-neutral-500">Platform administration</p>
         <h1 className="mt-2 text-4xl font-black uppercase">Seller verification.</h1>
-        <p className="mt-3 max-w-2xl text-sm leading-6 text-neutral-600">Verify the seller's registered account and application before approving a store. Decisions are checked by the server and recorded in the audit log.</p>
+        <p className="mt-3 max-w-2xl text-sm leading-6 text-neutral-600">Verify the seller&apos;s registered account and application before approving a store. Decisions are checked by the server and recorded in the audit log.</p>
         <div className="mt-6 flex flex-wrap gap-2" aria-label="Filter seller applications">
           {filters.map((filter) => (
             <button key={filter} type="button" onClick={() => setStatus(filter)} aria-pressed={status === filter}
