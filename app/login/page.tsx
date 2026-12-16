@@ -43,13 +43,35 @@ export default function LoginPage() {
           ? "Account created. You can now sign in."
           : "Account created. Check your email to confirm your account, then sign in.");
       } else {
-        const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+        const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
         if (error) throw error;
         const requestedNext = new URLSearchParams(window.location.search).get("next");
-        const nextPath = requestedNext && requestedNext.startsWith("/") && !requestedNext.startsWith("//") && !requestedNext.includes("\\")
+        let nextPath = requestedNext && requestedNext.startsWith("/") && !requestedNext.startsWith("//") && !requestedNext.includes("\\")
           ? requestedNext
-          : "/";
-        window.location.href = nextPath;
+          : null;
+
+        if (!nextPath) {
+          try {
+            const response = await fetch("/api/auth/landing", { cache: "no-store" });
+            const result = await response.json();
+            if (response.ok && typeof result.destination === "string" && result.destination.startsWith("/") && !result.destination.startsWith("//")) {
+              nextPath = result.destination;
+            }
+          } catch {
+            // Fall back to the user's own seller membership below.
+          }
+        }
+
+        if (!nextPath && data.user) {
+          const { data: memberships } = await supabase
+            .from("seller_members")
+            .select("store_id")
+            .eq("user_id", data.user.id)
+            .limit(1);
+          nextPath = memberships?.length ? "/seller" : "/";
+        }
+
+        window.location.href = nextPath ?? "/";
       }
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Something went wrong. Please try again.");
