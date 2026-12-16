@@ -22,8 +22,8 @@ test("seller verification queue supports pending, approved, rejected, suspended 
 test("seller approval is blocked unless the owner has a real verified Supabase Auth account", () => {
   assert.match(reviewApi, /auth\.admin\.getUserById/);
   assert.match(reviewApi, /email_confirmed_at/);
-  assert.match(reviewApi, /seller\.must confirm their email address/i);
-  assert.match(reviewApi, /platform_admin_user_id/);
+  assert.match(reviewApi, /seller must confirm their email address/i);
+  assert.match(reviewApi, /p_admin_user_id/);
 });
 
 test("admin review UI shows seller identity, verification state and only offers actions for pending applications", () => {

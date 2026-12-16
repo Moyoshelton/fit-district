@@ -42,7 +42,7 @@ export async function GET(request: Request) {
     })),
   ]);
 
-  if (profilesResult.error || storesResult.error || authResults.some((result) => result.error)) {
+  if (profilesResult.error || storesResult.error || authResults.some((result) => result.error && result.error.status !== 404)) {
     return Response.json({ error: "Unable to verify seller account and store records." }, { status: 503 });
   }
 
