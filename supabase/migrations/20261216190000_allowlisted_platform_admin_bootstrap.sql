@@ -108,6 +108,119 @@ $$;
 revoke all on function public.grant_allowlisted_platform_admin(uuid, text, timestamptz)
   from public, anon, authenticated, service_role;
 
+create or replace function public.set_allowlisted_platform_admin_access(
+  p_actor_user_id uuid,
+  p_target_user_id uuid,
+  p_is_active boolean
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_actor_admin_id uuid;
+  v_target_email text;
+  v_target_confirmed_at timestamptz;
+  v_admin_id uuid;
+  v_old_active boolean;
+begin
+  if p_actor_user_id is null or p_target_user_id is null or p_is_active is null then
+    raise exception 'Actor, target and access state are required.' using errcode = '22023';
+  end if;
+
+  select pa.id into v_actor_admin_id
+    from public.platform_admins pa
+   where pa.user_id = p_actor_user_id and pa.is_active = true;
+  if v_actor_admin_id is null then
+    raise exception 'Active platform administrator required.' using errcode = '42501';
+  end if;
+
+  if p_is_active and p_actor_user_id = p_target_user_id then
+    -- Re-affirming one's own access is harmless, but it must still be allowlisted.
+    null;
+  elsif not p_is_active and p_actor_user_id = p_target_user_id then
+    raise exception 'Administrators cannot deactivate their own account.' using errcode = '42501';
+  end if;
+
+  select pg_catalog.lower(u.email), u.email_confirmed_at
+    into v_target_email, v_target_confirmed_at
+    from auth.users u
+   where u.id = p_target_user_id and u.deleted_at is null;
+
+  if v_target_email is null then
+    raise exception 'Target Auth user not found.' using errcode = 'P0002';
+  end if;
+
+  select pa.id, pa.is_active into v_admin_id, v_old_active
+    from public.platform_admins pa
+   where pa.user_id = p_target_user_id
+   for update;
+
+  if p_is_active then
+    if v_target_confirmed_at is null or not exists (
+      select 1 from public.platform_admin_email_allowlist a
+       where a.email = v_target_email
+    ) then
+      raise exception 'Only verified Synexis allowlisted accounts can be platform administrators.' using errcode = '42501';
+    end if;
+
+    insert into public.platform_admins (user_id, assigned_by, is_active)
+    values (p_target_user_id, p_actor_user_id, true)
+    on conflict (user_id) do update
+      set assigned_by = excluded.assigned_by,
+          is_active = true
+    returning id into v_admin_id;
+
+    insert into public.admin_permissions (permission_key, description)
+    values
+      ('users.read', 'View registered platform users and their roles.'),
+      ('admins.manage', 'Manage allowlisted platform administrator access.'),
+      ('seller_applications.review', 'Approve or reject seller applications.'),
+      ('stores.read', 'View registered seller stores and memberships.'),
+      ('audit.read', 'View platform administrative audit history.')
+    on conflict (permission_key) do nothing;
+
+    insert into public.admin_user_permissions (admin_id, permission_id, granted_by)
+    select v_admin_id, p.id, p_actor_user_id
+      from public.admin_permissions p
+     where p.permission_key in (
+       'users.read', 'admins.manage', 'seller_applications.review', 'stores.read', 'audit.read'
+     )
+    on conflict (admin_id, permission_id) do nothing;
+  else
+    if v_admin_id is null then
+      raise exception 'Target user is not a platform administrator.' using errcode = 'P0002';
+    end if;
+    update public.platform_admins set is_active = false where id = v_admin_id;
+  end if;
+
+  insert into public.admin_audit_logs (
+    admin_user_id, action, entity_type, entity_id, old_values, new_values
+  ) values (
+    p_actor_user_id,
+    case when p_is_active then 'platform_admin_activated' else 'platform_admin_deactivated' end,
+    'platform_admin',
+    v_admin_id,
+    pg_catalog.jsonb_build_object('user_id', p_target_user_id, 'email', v_target_email, 'is_active', coalesce(v_old_active, false)),
+    pg_catalog.jsonb_build_object('user_id', p_target_user_id, 'email', v_target_email, 'is_active', p_is_active)
+  );
+
+  return pg_catalog.jsonb_build_object(
+    'user_id', p_target_user_id,
+    'email', v_target_email,
+    'is_active', p_is_active,
+    'admin_id', v_admin_id
+  );
+end;
+$;
+
+revoke all on function public.set_allowlisted_platform_admin_access(uuid, uuid, boolean)
+  from public, anon, authenticated;
+grant execute on function public.set_allowlisted_platform_admin_access(uuid, uuid, boolean)
+  to service_role;
+
+
 create or replace function public.on_auth_user_verified_platform_admin()
 returns trigger
 language plpgsql
