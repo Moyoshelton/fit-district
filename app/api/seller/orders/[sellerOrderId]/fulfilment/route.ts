@@ -22,8 +22,8 @@ export async function PATCH(request: Request, context: { params: Promise<{ selle
     return Response.json({ error: "A JSON object is required." }, { status: 400 });
   }
   const input = body as { status?: unknown; note?: unknown };
-  if (!["processing", "shipped", "delivered"].includes(String(input.status))) {
-    return Response.json({ error: "Status must be processing, shipped or delivered." }, { status: 400 });
+  if (!["processing", "shipped", "delivered", "cancelled"].includes(String(input.status))) {
+    return Response.json({ error: "Status must be processing, shipped, delivered or cancelled." }, { status: 400 });
   }
   const note = typeof input.note === "string" ? input.note.trim() : "";
   if (note.length > 1000) return Response.json({ error: "Fulfilment note is too long." }, { status: 400 });
