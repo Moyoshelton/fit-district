@@ -163,7 +163,7 @@ test("beta checkout can place offline orders and keeps delivery pricing transpar
 
 test("offline beta seller fulfilment releases stock on decline and consumes it on delivery", () => {
   const start = betaOrderMigration.indexOf("create or replace function public.update_seller_order_fulfilment(");
-  const end = betaOrderMigration.indexOf("\\nrevoke all on function public.update_seller_order_fulfilment", start);
+  const end = betaOrderMigration.indexOf("\nrevoke all on function public.update_seller_order_fulfilment", start);
   assert.notEqual(start, -1);
   assert.notEqual(end, -1);
   const fn = betaOrderMigration.slice(start, end);
