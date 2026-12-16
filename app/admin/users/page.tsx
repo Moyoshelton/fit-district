@@ -13,6 +13,8 @@ type PlatformUser = {
   roles: string[];
   platformAdmin: boolean;
   isAllowlisted: boolean;
+  stores: Array<{ id: string; name: string; status: string; accessRole: string }>;
+  sellerApplication: { business_name: string; status: string; application_status: string } | null;
 };
 
 export default function AdminUsersPage() {
@@ -78,7 +80,7 @@ export default function AdminUsersPage() {
             return <tr key={user.id} className="border-t border-neutral-100">
               <td className="p-4"><strong>{user.fullName ?? "Unnamed user"}</strong><p className="mt-1 text-neutral-500">{user.email ?? "No email"}</p></td>
               <td className="p-4">{user.emailVerified ? "Verified" : "Unverified"}</td>
-              <td className="p-4">{user.roles.length ? user.roles.join(", ") : "customer"}</td>
+              <td className="p-4">{user.roles.length ? user.roles.join(", ") : "customer"}{user.stores.length > 0 && <p className="mt-1 text-neutral-500">{user.stores.map((store) => `${store.name} (${store.accessRole})`).join(", ")}</p>}{user.sellerApplication && <p className="mt-1 text-neutral-500">Application: {user.sellerApplication.status}</p>}</td>
               <td className="p-4">{user.lastSignInAt ? new Date(user.lastSignInAt).toLocaleString() : "Never"}</td>
               <td className="p-4">
                 <span className={user.platformAdmin ? "font-bold text-emerald-700" : "text-neutral-500"}>{user.platformAdmin ? "Administrator" : "Standard access"}</span>
