@@ -1,0 +1,44 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+
+const login = await readFile(new URL("../app/login/page.tsx", import.meta.url), "utf8");
+const callback = await readFile(new URL("../app/auth/callback/route.ts", import.meta.url), "utf8");
+const reset = await readFile(new URL("../app/reset-password/page.tsx", import.meta.url), "utf8");
+const landing = await readFile(new URL("../app/api/auth/landing/route.ts", import.meta.url), "utf8");
+const proxy = await readFile(new URL("../proxy.ts", import.meta.url), "utf8");
+
+test("new customer sign-ups return to the marketplace unless a safe next path was requested", () => {
+  assert.match(login, /: "\/";/);
+  assert.doesNotMatch(login, /: "\/seller";/);
+  assert.match(callback, /return "\/";/);
+  assert.doesNotMatch(callback, /return "\/seller";/);
+});
+
+test("login requires a successful server-side account destination lookup", () => {
+  assert.match(login, /fetch\("\/api\/auth\/landing"/);
+  assert.match(login, /if \(!response\.ok\)/);
+  assert.match(login, /throw new Error\(/);
+  assert.doesNotMatch(login, /Fall back to the user's own seller membership/);
+});
+
+test("new and reset passwords require at least 12 characters without changing existing sign-in rules", () => {
+  assert.match(login, /minLength=\{mode === "signup" \? 12 : 8\}/);
+  assert.match(reset, /password\.length < 12/);
+  assert.match(reset, /minLength=\{12\}/);
+});
+
+test("administrator lookup failures fail closed instead of silently routing an admin to the storefront", () => {
+  assert.match(landing, /Administrator access lookup is temporarily unavailable/);
+  assert.match(landing, /process\.env\.VERCEL_ENV !== "preview"/);
+  assert.match(landing, /status: 503/);
+  assert.match(landing, /if \(adminRecord\) return Response\.json\(\{ destination: "\/admin" \}\)/);
+});
+
+test("production Vercel hostnames redirect to the Synexis custom domain while previews remain usable", () => {
+  assert.match(proxy, /process\.env\.VERCEL_ENV === "production"/);
+  assert.match(proxy, /hostname\.endsWith\("\.vercel\.app"\)/);
+  assert.match(proxy, /fitdistrict\.synexistech\.co\.zw/);
+  assert.match(proxy, /NextResponse\.redirect\(canonicalUrl, 308\)/);
+  assert.match(proxy, /return updateSession\(request\)/);
+});

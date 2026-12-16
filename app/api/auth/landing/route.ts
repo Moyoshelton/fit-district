@@ -17,11 +17,16 @@ export async function GET() {
       .eq("is_active", true)
       .maybeSingle();
 
-    if (!adminError && adminRecord) return Response.json({ destination: "/admin" });
-    if (adminError) return Response.json({ error: "Unable to resolve account access." }, { status: 503 });
+    if (adminError) {
+      return Response.json({ error: "Unable to resolve account access." }, { status: 503 });
+    }
+    if (adminRecord) return Response.json({ destination: "/admin" });
   } catch {
-    // Preview deployments may intentionally omit the server-only service-role key.
-    // Seller routing can still be resolved safely from the user's own membership RLS.
+    // Preview deployments intentionally omit the service-role key. Allow only
+    // RLS-scoped seller/customer routing there; production must fail closed.
+    if (process.env.VERCEL_ENV !== "preview") {
+      return Response.json({ error: "Administrator access lookup is temporarily unavailable." }, { status: 503 });
+    }
   }
 
   const { data: memberships, error: membershipError } = await session

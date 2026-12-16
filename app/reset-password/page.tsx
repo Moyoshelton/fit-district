@@ -40,8 +40,8 @@ export default function ResetPasswordPage() {
       setMessage("Request a new password-reset link from the sign-in page for the account you want to recover.");
       return;
     }
-    if (password.length < 8) {
-      setMessage("Use at least 8 characters for your new password.");
+    if (password.length < 12) {
+      setMessage("Use at least 12 characters for your new password.");
       return;
     }
     if (password !== confirmPassword) {
@@ -72,8 +72,8 @@ export default function ResetPasswordPage() {
           <p className="mt-2 border border-neutral-200 bg-neutral-50 px-3 py-3 text-sm font-semibold">{accountEmail}</p>
         </> : <p className="mt-3 text-sm text-neutral-600">No account has been selected for password recovery.</p>}
         {!checkingAccount && hasAccountSession && !complete && <form onSubmit={submit} className="mt-6 space-y-4">
-          <label className="block text-[10px] font-bold uppercase tracking-wider">New password<input required minLength={8} type="password" autoComplete="new-password" value={password} onChange={event => setPassword(event.target.value)} className="mt-2 w-full border border-neutral-300 px-3 py-3 text-sm font-normal normal-case outline-none focus:border-black" /></label>
-          <label className="block text-[10px] font-bold uppercase tracking-wider">Confirm new password<input required minLength={8} type="password" autoComplete="new-password" value={confirmPassword} onChange={event => setConfirmPassword(event.target.value)} className="mt-2 w-full border border-neutral-300 px-3 py-3 text-sm font-normal normal-case outline-none focus:border-black" /></label>
+          <label className="block text-[10px] font-bold uppercase tracking-wider">New password<input required minLength={12} type="password" autoComplete="new-password" value={password} onChange={event => setPassword(event.target.value)} className="mt-2 w-full border border-neutral-300 px-3 py-3 text-sm font-normal normal-case outline-none focus:border-black" /></label>
+          <label className="block text-[10px] font-bold uppercase tracking-wider">Confirm new password<input required minLength={12} type="password" autoComplete="new-password" value={confirmPassword} onChange={event => setConfirmPassword(event.target.value)} className="mt-2 w-full border border-neutral-300 px-3 py-3 text-sm font-normal normal-case outline-none focus:border-black" /></label>
           <button disabled={busy} className="w-full bg-black px-4 py-4 text-[10px] font-bold uppercase tracking-widest text-white disabled:opacity-50">{busy ? "Updating..." : "Update password"}</button>
         </form>}
         {message && <p role="status" aria-live="polite" className="mt-4 text-xs text-neutral-600">{message}</p>}

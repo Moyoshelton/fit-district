@@ -23,7 +23,7 @@ export default function LoginPage() {
         const requestedNext = new URLSearchParams(window.location.search).get("next");
         const nextPath = requestedNext && requestedNext.startsWith("/") && !requestedNext.startsWith("//") && !requestedNext.includes("\\")
           ? requestedNext
-          : "/seller";
+          : "/";
         callback.searchParams.set("next", nextPath);
         const { data, error } = await supabase.auth.signUp({
           email: email.trim(),
@@ -43,35 +43,38 @@ export default function LoginPage() {
           ? "Account created. You can now sign in."
           : "Account created. Check your email to confirm your account, then sign in.");
       } else {
-        const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+        const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
         if (error) throw error;
         const requestedNext = new URLSearchParams(window.location.search).get("next");
-        let nextPath = requestedNext && requestedNext.startsWith("/") && !requestedNext.startsWith("//") && !requestedNext.includes("\\")
+        const nextPath = requestedNext && requestedNext.startsWith("/") && !requestedNext.startsWith("//") && !requestedNext.includes("\\")
           ? requestedNext
           : null;
 
-        if (!nextPath) {
-          try {
-            const response = await fetch("/api/auth/landing", { cache: "no-store" });
-            const result = await response.json();
-            if (response.ok && typeof result.destination === "string" && result.destination.startsWith("/") && !result.destination.startsWith("//")) {
-              nextPath = result.destination;
-            }
-          } catch {
-            // Fall back to the user's own seller membership below.
-          }
+        if (nextPath) {
+          window.location.href = nextPath;
+          return;
         }
 
-        if (!nextPath && data.user) {
-          const { data: memberships } = await supabase
-            .from("seller_members")
-            .select("store_id")
-            .eq("user_id", data.user.id)
-            .limit(1);
-          nextPath = memberships?.length ? "/seller" : "/";
+        const response = await fetch("/api/auth/landing", { cache: "no-store" });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(
+            typeof result.error === "string"
+              ? result.error
+              : "We could not determine your account access. Please try again.",
+          );
+        }
+        const destination = result.destination;
+        if (
+          typeof destination !== "string" ||
+          !destination.startsWith("/") ||
+          destination.startsWith("//") ||
+          destination.includes("\\")
+        ) {
+          throw new Error("Your account destination could not be verified. Please try again.");
         }
 
-        window.location.href = nextPath ?? "/";
+        window.location.href = destination;
       }
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Something went wrong. Please try again.");
@@ -115,7 +118,8 @@ export default function LoginPage() {
         <form onSubmit={submit} className="mt-6 space-y-4">
           {mode === "signup" && <label className="block text-[10px] font-bold uppercase tracking-wider">Full name<input required value={name} onChange={e => setName(e.target.value)} className="mt-2 w-full border border-neutral-300 px-3 py-3 text-sm font-normal normal-case outline-none focus:border-black" /></label>}
           <label className="block text-[10px] font-bold uppercase tracking-wider">Email<input required type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} className="mt-2 w-full border border-neutral-300 px-3 py-3 text-sm font-normal normal-case outline-none focus:border-black" /></label>
-          <label className="block text-[10px] font-bold uppercase tracking-wider">Password<input required minLength={8} type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} value={password} onChange={e => setPassword(e.target.value)} className="mt-2 w-full border border-neutral-300 px-3 py-3 text-sm font-normal normal-case outline-none focus:border-black" /></label>
+          <label className="block text-[10px] font-bold uppercase tracking-wider">Password<input required minLength={mode === "signup" ? 12 : 8} type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} value={password} onChange={e => setPassword(e.target.value)} className="mt-2 w-full border border-neutral-300 px-3 py-3 text-sm font-normal normal-case outline-none focus:border-black" /></label>
+          {mode === "signup" && <p className="text-[10px] text-neutral-500">Use at least 12 characters for your password.</p>}
           {mode === "login" && <div className="space-y-1">
             <button type="button" disabled={busy || !email.trim()} onClick={() => void sendPasswordReset()} className="text-[10px] font-bold uppercase underline disabled:opacity-40">Reset password for this email</button>
             <p className="text-[10px] text-neutral-500">Enter the email of the account you cannot access, then use this option.</p>
