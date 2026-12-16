@@ -12,6 +12,7 @@ type PlatformUser = {
   fullName: string | null;
   roles: string[];
   platformAdmin: boolean;
+  isAllowlisted: boolean;
 };
 
 export default function AdminUsersPage() {
@@ -74,7 +75,6 @@ export default function AdminUsersPage() {
         <table className="w-full min-w-[760px] text-left text-xs">
           <thead className="bg-neutral-100 uppercase"><tr><th className="p-4">Account</th><th className="p-4">Email status</th><th className="p-4">Roles</th><th className="p-4">Last sign-in</th><th className="p-4">Platform access</th></tr></thead>
           <tbody>{users.map((user) => {
-            const allowlisted = ["admin@synexistech.co.zw", "info@synexistech.co.zw", "cipher@synexistech.co.zw", "shelton.moyo@synexistech.co.zw"].includes((user.email ?? "").toLowerCase());
             return <tr key={user.id} className="border-t border-neutral-100">
               <td className="p-4"><strong>{user.fullName ?? "Unnamed user"}</strong><p className="mt-1 text-neutral-500">{user.email ?? "No email"}</p></td>
               <td className="p-4">{user.emailVerified ? "Verified" : "Unverified"}</td>
@@ -82,7 +82,7 @@ export default function AdminUsersPage() {
               <td className="p-4">{user.lastSignInAt ? new Date(user.lastSignInAt).toLocaleString() : "Never"}</td>
               <td className="p-4">
                 <span className={user.platformAdmin ? "font-bold text-emerald-700" : "text-neutral-500"}>{user.platformAdmin ? "Administrator" : "Standard access"}</span>
-                {allowlisted && user.emailVerified && <button type="button" disabled={busyId !== null} onClick={() => void setAdminAccess(user, !user.platformAdmin)} className="ml-3 underline disabled:opacity-40">{busyId === user.id ? "Saving..." : user.platformAdmin ? "Revoke" : "Grant"}</button>}
+                {user.isAllowlisted && user.emailVerified && <button type="button" disabled={busyId !== null} onClick={() => void setAdminAccess(user, !user.platformAdmin)} className="ml-3 underline disabled:opacity-40">{busyId === user.id ? "Saving..." : user.platformAdmin ? "Revoke" : "Grant"}</button>}
               </td>
             </tr>;
           })}</tbody>
