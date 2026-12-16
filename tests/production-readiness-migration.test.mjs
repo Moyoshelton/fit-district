@@ -10,6 +10,10 @@ const betaOrderMigration = await readFile(
   new URL("../supabase/migrations/20261216170000_beta_offline_order_flow.sql", import.meta.url),
   "utf8",
 );
+const betaFulfilmentFixMigration = await readFile(
+  new URL("../supabase/migrations/20261216173000_fix_offline_beta_inventory_fulfilment.sql", import.meta.url),
+  "utf8",
+);
 const betaCheckoutApi = await readFile(new URL("../app/api/checkout/route.ts", import.meta.url), "utf8");
 const betaOrderApi = await readFile(new URL("../app/api/orders/[orderId]/route.ts", import.meta.url), "utf8");
 const betaCheckoutPage = await readFile(new URL("../app/checkout/page.tsx", import.meta.url), "utf8");
@@ -175,4 +179,12 @@ test("offline beta seller fulfilment releases stock on decline and consumes it o
   assert.match(betaOrderMigration, /o\.payment_method <> 'offline_beta'/i);
   assert.match(betaSellerFulfilmentApi, /"cancelled"/);
   assert.match(betaSellerOrdersPage, /Decline order/);
+});
+
+
+test("seller fulfilment temporarily clears and restores the JWT subject only around protected stock movement", () => {
+  assert.match(betaFulfilmentFixMigration, /seller_members[\\s\\S]*?sm\.user_id = v_user_id/i);
+  assert.match(betaFulfilmentFixMigration, /set_config\('request\.jwt\.claim\.sub', '', true\)/i);
+  assert.match(betaFulfilmentFixMigration, /set_config\('request\.jwt\.claim\.sub', v_user_id::text, true\)/i);
+  assert.match(betaFulfilmentFixMigration, /grant execute on function public\.update_seller_order_fulfilment[\\s\\S]*?to authenticated/i);
 });
