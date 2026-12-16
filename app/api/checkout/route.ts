@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { createClient } from "../../../lib/supabase/server";
-import { createAdminClient } from "../../../lib/supabase/admin";
 import { isValidCheckoutIdempotencyKey } from "../../../lib/cart/validation";
 
 
@@ -95,8 +94,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const admin = createAdminClient();
-    const { data, error } = await admin.rpc("create_order_from_cart", {
+    const { data, error } = await session.rpc("create_order_from_cart", {
       p_user_id: user.id,
       p_shipping_address: shippingAddress,
       p_delivery_cents: deliveryFee,
