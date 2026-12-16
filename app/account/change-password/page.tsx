@@ -27,9 +27,15 @@ export default function ChangePasswordPage() {
       if (userError || !user) throw new Error("Your session has expired. Sign in again to continue.");
       const { error } = await supabase.auth.updateUser({ password });
       if (error) throw error;
-      const { data: stillRequired, error: requirementError } = await supabase.rpc("current_user_must_change_password");
+
+      // Auth's password-hash trigger removes this row only after the password changes.
+      const { data: requirement, error: requirementError } = await supabase
+        .from("user_password_change_requirements")
+        .select("user_id")
+        .maybeSingle();
       if (requirementError) throw requirementError;
-      if (stillRequired) throw new Error("Your password was updated, but the security check has not completed. Please retry.");
+      if (requirement) throw new Error("Your password was updated, but the security check has not completed. Please retry.");
+
       setComplete(true);
       const response = await fetch("/api/auth/landing", { cache: "no-store" });
       const result = await response.json();
