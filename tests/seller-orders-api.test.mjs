@@ -30,7 +30,7 @@ test("seller order desk exposes the guarded fulfilment lifecycle and status hist
   assert.match(page, /Items to fulfil/);
   assert.match(page, /Status history/);
   assert.match(page, /method: "PATCH"/);
-  assert.match(page, /Start processing/);
+  assert.match(page, /Accept & process/);
   assert.match(page, /Mark as shipped/);
   assert.match(page, /Mark as delivered/);
   assert.match(fulfilmentRoute, /update_seller_order_fulfilment/);
