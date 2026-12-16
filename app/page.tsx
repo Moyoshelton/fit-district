@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import ProductPurchaseModal from "../components/ProductPurchaseModal";
 
 function BrandLogo() {
   return (
@@ -219,28 +220,87 @@ export default function Home() {
   const [liveCampaigns, setLiveCampaigns] = useState<any[]>([]);
   const [liveOutfits, setLiveOutfits] = useState<any[]>([]);
   const [liveCategories, setLiveCategories] = useState<string[]>([]);
-  const [bag, setBag] = useState<any[]>([]);
+  const [cartItems, setCartItems] = useState<any[]>([]);
+  const [cartSubtotalCents, setCartSubtotalCents] = useState(0);
+  const [cartError, setCartError] = useState("");
+  const [purchaseProduct, setPurchaseProduct] = useState<any | null>(null);
+  const [cartLoading, setCartLoading] = useState(true);
+
+  const applyCart = (result: any) => {
+    setCartItems(Array.isArray(result.items) ? result.items : []);
+    setCartSubtotalCents(Number.isSafeInteger(result.subtotalCents) ? result.subtotalCents : 0);
+  };
+
+  const loadCart = async () => {
+    const response = await fetch("/api/cart", { cache: "no-store" });
+    if (response.status === 401) { setCartItems([]); setCartSubtotalCents(0); return false; }
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error ?? "Unable to load your bag.");
+    applyCart(result);
+    return true;
+  };
 
   useEffect(() => {
-    try { setBag(JSON.parse(window.localStorage.getItem("fit-district-bag") || "[]")); } catch { setBag([]); }
+    let active = true;
+    const initialiseCart = async () => {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const resume = params.get("resumeBag") === "1";
+        const signedIn = await loadCart();
+        if (resume && signedIn) {
+          const pendingRaw = window.localStorage.getItem("fit-district-pending-add");
+          if (pendingRaw) {
+            const pending = JSON.parse(pendingRaw) as { productId: string; variantId: string; quantity: number };
+            const response = await fetch("/api/cart", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(pending) });
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.error ?? "Your saved selection could not be added.");
+            window.localStorage.removeItem("fit-district-pending-add");
+            if (active) applyCart(result);
+          }
+          window.history.replaceState({}, "", window.location.pathname + window.location.hash);
+        }
+      } catch (cause) {
+        if (active) setCartError(cause instanceof Error ? cause.message : "Unable to load your bag.");
+      } finally {
+        if (active) setCartLoading(false);
+      }
+    };
+    void initialiseCart();
+    return () => { active = false; };
+    // Cart is loaded once on page entry; actions refresh it explicitly.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const addToBag = (product: any) => {
-    const next = [...bag];
-    const found = next.find((item) => item.id === product.id);
-    if (found) found.quantity += 1;
-    else next.push({ ...product, quantity: 1 });
-    setBag(next);
-    window.localStorage.setItem("fit-district-bag", JSON.stringify(next));
+  const addToBag = async (product: any, variantId: string, quantity: number) => {
+    if (product.type !== "PRODUCT" || product.pricingMode !== "fixed" || product.currency !== "USD") return;
+    const payload = { productId: product.id, variantId, quantity };
+    const response = await fetch("/api/cart", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+    const result = await response.json();
+    if (response.status === 401) {
+      window.localStorage.setItem("fit-district-pending-add", JSON.stringify(payload));
+      window.location.href = `/login?next=${encodeURIComponent("/?resumeBag=1")}`;
+      return;
+    }
+    if (!response.ok) throw new Error(result.error ?? "Unable to add this item.");
+    applyCart(result);
+    setCartError("");
   };
 
-  const removeFromBag = (id: string | number) => {
-    const next = bag.filter((item) => item.id !== id);
-    setBag(next);
-    window.localStorage.setItem("fit-district-bag", JSON.stringify(next));
+  const removeFromBag = async (id: string) => {
+    const response = await fetch(`/api/cart?itemId=${encodeURIComponent(id)}`, { method: "DELETE" });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error ?? "Unable to remove this item.");
+    applyCart(result);
   };
 
-  const bagCount = bag.reduce((sum, item) => sum + item.quantity, 0);
+  const updateCartQuantity = async (id: string, quantity: number) => {
+    const response = await fetch("/api/cart", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ itemId: id, quantity }) });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error ?? "Unable to update quantity.");
+    applyCart(result);
+  };
+
+  const bagCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
 
   useEffect(() => {
     let cancelled = false;
@@ -250,7 +310,7 @@ export default function Home() {
         const supabase = createClient();
         const [storesResult, productsResult, campaignsResult, outfitsResult, categoriesResult] = await Promise.all([
           supabase.from("seller_stores").select("id,name,slug,description,logo_url,status").eq("status", "approved").order("name", { ascending: true }),
-          supabase.from("products").select("id,store_id,name,description,price_cents,status,created_at,seller_stores!inner(id,name,slug,logo_url,status),product_images(image_url,alt_text,is_primary,display_order),categories(name)").eq("status", "published").eq("seller_stores.status", "approved").order("created_at", { ascending: false }).limit(96),
+          supabase.from("products").select("id,store_id,name,description,price_cents,pricing_mode,currency,status,created_at,seller_stores!inner(id,name,slug,logo_url,status),product_images(image_url,alt_text,is_primary,display_order),categories(name)").eq("status", "published").eq("seller_stores.status", "approved").order("created_at", { ascending: false }).limit(96),
           supabase.from("brand_campaigns").select("id,store_id,title,subtitle,description,image_url,mobile_image_url,destination_url,campaign_type,display_order,starts_at,ends_at,seller_stores(name,slug,logo_url,status)").eq("status", "active").order("display_order", { ascending: true }).limit(12),
           supabase.from("outfits").select("id,title,description,cover_image_url,published_at,creator_profiles!inner(display_name,status)").eq("status", "published").order("published_at", { ascending: false }).limit(48),
           supabase.from("categories").select("name").eq("is_active", true).order("display_order", { ascending: true })
@@ -265,7 +325,12 @@ export default function Home() {
           const store = Array.isArray(row.seller_stores) ? row.seller_stores[0] : row.seller_stores;
           const images = [...(row.product_images || [])].sort((a: any, b: any) => Number(b.is_primary) - Number(a.is_primary) || a.display_order - b.display_order);
           const category = Array.isArray(row.categories) ? row.categories[0] : row.categories;
-          return { id: row.id, storeId: row.store_id, name: row.name, seller: store?.name || "", category: category?.name || "Clothing", type: "PRODUCT", price: `$${(Number(row.price_cents) / 100).toFixed(2)}`, image: images[0]?.image_url || null, description: row.description };
+          const pricingMode = row.pricing_mode === "on_request" ? "on_request" : "fixed";
+          const currency = row.currency === "BWP" ? "BWP" : "USD";
+          const price = pricingMode === "on_request"
+            ? "Price on request"
+            : new Intl.NumberFormat("en-US", { style: "currency", currency, currencyDisplay: "code" }).format(Number(row.price_cents) / 100);
+          return { id: row.id, storeId: row.store_id, name: row.name, seller: store?.name || "", category: category?.name || "Clothing", type: "PRODUCT", price, pricingMode, currency, canPurchase: pricingMode === "fixed" && currency === "USD", image: images[0]?.image_url || null, description: row.description };
         });
 
         const productsByStore = new Map<string, any[]>();
@@ -538,7 +603,8 @@ export default function Home() {
                   </span>
                 </div>
               </div>
-                {product.type === "PRODUCT" && <button type="button" onClick={() => addToBag(product)} className="mt-3 w-full border border-black px-3 py-3 text-[8px] font-bold uppercase tracking-widest transition hover:bg-black hover:text-white">Add to bag</button>}
+                {product.type === "PRODUCT" && product.canPurchase && <button type="button" onClick={() => setPurchaseProduct(product)} className="mt-3 w-full border border-black px-3 py-3 text-[8px] font-bold uppercase tracking-widest transition hover:bg-black hover:text-white">Choose size & colour</button>}
+                {product.type === "PRODUCT" && !product.canPurchase && <p className="mt-3 border border-neutral-200 px-3 py-3 text-center text-[8px] font-bold uppercase tracking-widest text-neutral-500">{product.pricingMode === "on_request" ? "Price on request" : "Catalogue only · BWP"}</p>}
             </article>
           ))}
         </div>
@@ -564,22 +630,27 @@ export default function Home() {
         )}
       </section>
 
-      {/* BAG */}
+      {/* CUSTOMER CART */}
       <section id="bag" className="mx-auto max-w-[1500px] px-4 py-12 sm:px-7 lg:px-12">
         <div className="flex items-end justify-between border-b border-black pb-3">
           <div><p className="text-[9px] font-bold uppercase tracking-[.2em] text-neutral-500">YOUR PICKS</p><h2 className="mt-1 text-2xl font-black uppercase">THE BAG ({bagCount})</h2></div>
-          {bag.length>0 && <button onClick={()=>{setBag([]);window.localStorage.removeItem("fit-district-bag");}} className="text-[9px] font-bold uppercase underline">Clear bag</button>}
         </div>
-        {bag.length===0 ? <p className="py-8 text-sm text-neutral-500">Your bag is waiting for something good.</p> : <div className="mt-5 space-y-4">
-          {bag.map(item=><div key={item.id} className="flex items-center gap-4 border-b border-neutral-200 pb-4">
-            <img src={item.image} alt="" className="h-20 w-16 object-cover bg-neutral-100"/>
-            <div className="min-w-0 flex-1"><p className="truncate text-xs font-bold">{item.name}</p><p className="mt-1 text-[9px] uppercase text-neutral-500">{item.seller} · Qty {item.quantity}</p><p className="mt-1 text-xs font-bold">{item.price}</p></div>
-            <button onClick={()=>removeFromBag(item.id)} className="text-[9px] font-bold uppercase underline">Remove</button>
+        {cartError && <p role="alert" className="mt-4 border border-red-200 p-3 text-xs text-red-700">{cartError}</p>}
+        {cartLoading ? <p className="py-8 text-sm text-neutral-500">Loading your bag...</p> : cartItems.length===0 ? <p className="py-8 text-sm text-neutral-500">Your bag is waiting for something good. Choose a size and colour to get started.</p> : <div className="mt-5 space-y-5">
+          {cartItems.map((item) => <div key={item.id} className="flex items-center gap-3 border-b border-neutral-200 pb-4 sm:gap-4">
+            {item.imageUrl ? <img src={item.imageUrl} alt="" className="h-20 w-16 shrink-0 bg-neutral-100 object-cover"/> : <div className="h-20 w-16 shrink-0 bg-neutral-100"/>}
+            <div className="min-w-0 flex-1"><p className="truncate text-xs font-bold">{item.productName}</p><p className="mt-1 text-[9px] uppercase text-neutral-500">{item.sellerName} · {item.size} · {item.colour}</p><p className="mt-1 text-xs font-bold">{item.unitPriceCents !== null ? `USD ${(item.unitPriceCents/100).toFixed(2)} each` : "Price unavailable"}</p>
+              {!item.purchasable && <p className="mt-1 text-[9px] text-red-700">{item.unavailableReason}</p>}
+              <div className="mt-2 flex items-center gap-3"><label className="text-[8px] font-bold uppercase">Qty <select aria-label={`Quantity for ${item.productName}`} value={item.quantity} onChange={(event) => void updateCartQuantity(item.id, Number(event.target.value)).catch((cause: unknown) => setCartError(cause instanceof Error ? cause.message : "Could not update quantity."))} className="ml-1 border border-neutral-300 bg-white p-1 text-xs">{Array.from({length:Math.max(1,item.quantity,Math.min(25,item.availableQuantity))},(_,i)=>i+1).map((value)=><option key={value} value={value}>{value}</option>)}</select></label><button onClick={() => void removeFromBag(item.id).catch((cause: unknown) => setCartError(cause instanceof Error ? cause.message : "Could not remove item."))} className="text-[8px] font-bold uppercase underline">Remove</button></div>
+            </div>
+            <p className="shrink-0 text-xs font-black">{item.lineTotalCents !== null ? `USD ${(item.lineTotalCents/100).toFixed(2)}` : "—"}</p>
           </div>)}
-          <p className="text-[9px] leading-5 text-neutral-500">Demo bag only. Live payment and order placement will be enabled after a Zimbabwe-compatible payment provider is connected.</p>
-          <a href="/login?next=/checkout" className="inline-flex bg-black px-6 py-4 text-[9px] font-bold uppercase tracking-widest text-white">Continue</a>
+          <div className="flex items-center justify-between"><span className="text-[9px] font-bold uppercase tracking-widest">Current subtotal</span><strong className="text-lg">USD {(cartSubtotalCents/100).toFixed(2)}</strong></div>
+          {cartItems.some((item) => !item.purchasable) && <p className="text-[9px] leading-5 text-red-700">Some items need attention before checkout. Remove unavailable items or adjust quantities.</p>}
+          <a href={cartItems.every((item) => item.purchasable) ? "/checkout" : undefined} aria-disabled={!cartItems.every((item) => item.purchasable)} className={`inline-flex px-6 py-4 text-[9px] font-bold uppercase tracking-widest text-white ${cartItems.every((item) => item.purchasable) ? "bg-black" : "cursor-not-allowed bg-neutral-400"}`}>Continue to checkout</a>
         </div>}
       </section>
+      {purchaseProduct && <ProductPurchaseModal productId={purchaseProduct.id} productName={purchaseProduct.name} onClose={() => setPurchaseProduct(null)} onAdd={(variantId, quantity) => addToBag(purchaseProduct, variantId, quantity)} />}
 
       {/* SHOPPING CTA */}
       <section

@@ -17,6 +17,7 @@ Configure these in local `.env.local` and in Vercel for every environment that s
 - `ECOCASH_EIP_SUPER_MERCHANT_NAME` — super-merchant name supplied by EcoCash. Sandbox documentation sample: `ECOCASH`.
 - `ECOCASH_EIP_MERCHANT_NAME` — merchant display name supplied/approved by EcoCash. Sandbox documentation sample: `UAT STORE 3`.
 - `SUPABASE_SERVICE_ROLE_KEY` — server-only Supabase service key already used by trusted backend operations.
+- `CRON_SECRET` — high-entropy bearer token used only by the protected scheduled maintenance routes. Store the same value in Supabase Vault as `fit_district_cron_secret` for the Postgres scheduler.
 
 Do not copy production credentials into preview or development environments. Do not commit real values.
 
@@ -61,8 +62,8 @@ The current integration uses transaction lookup rather than `notifyUrl` callback
 - Do not retry a charge when the request timed out or returned an ambiguous result. Call the verify endpoint first.
 - Failed attempts can be retried with a new correlator.
 - The existing database currently supports USD only for orders and payments.
-- The current routes confirm the order after verified payment. Inventory reservation/consumption and seller settlement are separate workflows and must be completed before public launch.
-- Refunds require the original EcoCash reference and an authorised admin workflow. No customer-facing refund endpoint is exposed.
+- The transactional checkout migration reserves stock during order creation and consumes the reservation only after verified EcoCash success. Expired unpaid reservations are released by the scheduled database worker. Seller settlement remains a separate workflow and must be completed before public launch.
+- Refunds require the original EcoCash reference and an active platform administrator. Admins can inspect payment/refund history and submit partial or full refunds from `/admin/refunds`; no customer-facing refund endpoint is exposed.
 - Sandbox transactions are simulated and do not move real money.
 
 
@@ -114,7 +115,15 @@ Two server-only maintenance endpoints are available and require `Authorization: 
 - `GET /api/cron/reconcile-ecocash-payments` checks up to 20 pending/processing EcoCash attempts older than 60 seconds using EIP transaction lookup. Verified success atomically finalises inventory and order state.
 - `GET /api/cron/release-expired-checkouts` releases expired stock reservations for unpaid orders that have no pending/processing payment.
 
-Set a high-entropy `CRON_SECRET` in the hosting environment and invoke both endpoints from a trusted scheduler. Do not expose these endpoints to browser clients. Configure the scheduler only after the transactional migration has been applied and tested in a non-production environment. Monitor worker response codes and the returned counters; failed or unresolved payment attempts must be reconciled rather than charged again.
+The migration `20261212150000_schedule_reliability_workers.sql` enables Supabase Vault, `pg_cron` and `pg_net`, then configures both jobs on the existing Postgres scheduler once per minute. `pg_net` lets Postgres invoke the existing protected Vercel reconciliation route, while Vault keeps the shared cron token encrypted. This avoids adding a separate paid scheduler or infrastructure service.
+
+Before this migration is applied during final database integration:
+
+1. Set a high-entropy `CRON_SECRET` in the Vercel production environment.
+2. In the Supabase Dashboard, open **Database → Vault** and create a secret named `fit_district_cron_secret`. Paste the exact same value there. Keep the value out of GitHub, chat and migration files. If using the SQL Editor instead, the equivalent command is `select vault.create_secret('<same high-entropy value>', 'fit_district_cron_secret', 'FIT DISTRICT scheduled EcoCash reconciliation');`.
+3. Apply the ordered migration chain only after the implementation and migration review is complete.
+
+The expiry job calls the database function directly. The EcoCash job calls `GET /api/cron/reconcile-ecocash-payments` with the Vault secret as its bearer token. If the Vault secret is absent, the reconciliation helper logs a warning and does not make an unauthenticated request. Do not expose these endpoints to browser clients. Monitor `cron.job_run_details`, `net._http_response` and the returned counters; failed or unresolved payment attempts must be reconciled rather than charged again.
 
 
 ## Platform-admin refunds

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "../../../lib/supabase/server";
-import { createAdminClient } from "../../../lib/supabase/admin";
+import { isValidCheckoutIdempotencyKey } from "../../../lib/cart/validation";
 
 
 type ShippingAddress = {
@@ -30,7 +30,7 @@ export async function POST(request: Request) {
   }
 
   const idempotencyKey = request.headers.get("idempotency-key")?.trim() ?? "";
-  if (!/^[A-Za-z0-9._:-]{16,128}$/.test(idempotencyKey)) {
+  if (!isValidCheckoutIdempotencyKey(idempotencyKey)) {
     return NextResponse.json(
       { error: "A valid Idempotency-Key header (16–128 characters) is required." },
       { status: 400 },
@@ -82,7 +82,10 @@ export async function POST(request: Request) {
     );
   }
 
-  const deliveryFee = Number(process.env.FIT_DISTRICT_DELIVERY_FEE_CENTS);
+  // Beta orders do not collect delivery payment online. When no delivery
+  // fee is configured, keep it out of the order total and confirm it with the seller.
+  const deliveryFeeSetting = process.env.FIT_DISTRICT_DELIVERY_FEE_CENTS?.trim();
+  const deliveryFee = deliveryFeeSetting ? Number(deliveryFeeSetting) : 0;
   if (!Number.isSafeInteger(deliveryFee) || deliveryFee < 0 || deliveryFee > 2_147_483_647) {
     return NextResponse.json(
       { error: "Checkout is temporarily unavailable because delivery pricing is not configured." },
@@ -91,8 +94,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const admin = createAdminClient();
-    const { data, error } = await admin.rpc("create_order_from_cart", {
+    const { data, error } = await session.rpc("create_order_from_cart", {
       p_user_id: user.id,
       p_shipping_address: shippingAddress,
       p_delivery_cents: deliveryFee,
