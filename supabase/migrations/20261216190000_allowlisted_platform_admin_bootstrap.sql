@@ -29,6 +29,7 @@ revoke truncate, references, trigger on table public.platform_admins, public.adm
 -- Only the server-side service-role client can read the allowlist or administer access.
 grant select on public.platform_admin_email_allowlist to service_role;
 grant select, insert, update on public.platform_admins to service_role;
+grant select on public.profiles, public.user_roles, public.seller_applications, public.seller_members, public.seller_stores to service_role;
 grant select, insert on public.admin_permissions, public.admin_user_permissions to service_role;
 
 create or replace function public.grant_allowlisted_platform_admin(
