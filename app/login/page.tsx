@@ -43,7 +43,7 @@ export default function LoginPage() {
           ? "Account created. You can now sign in."
           : "Account created. Check your email to confirm your account, then sign in.");
       } else {
-        const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+        const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
         if (error) throw error;
         const requestedNext = new URLSearchParams(window.location.search).get("next");
         let nextPath = requestedNext && requestedNext.startsWith("/") && !requestedNext.startsWith("//") && !requestedNext.includes("\\")
