@@ -31,10 +31,15 @@ export async function updateSession(request: NextRequest) {
 
   const { data: mustChange, error: requirementError } = await supabase.rpc("current_user_must_change_password");
   if (requirementError) {
-    if (pathname.startsWith("/admin") || pathname.startsWith("/api/admin")) {
+    // Fail closed: protected requests cannot proceed when the mandatory
+    // password-change requirement cannot be evaluated.
+    if (pathname.startsWith("/api/")) {
       return NextResponse.json({ error: "Account security verification is temporarily unavailable." }, { status: 503 });
     }
-    return response;
+    return new NextResponse("Account security verification is temporarily unavailable. Please retry.", {
+      status: 503,
+      headers: { "Cache-Control": "private, no-store" },
+    });
   }
 
   if (mustChange) {
