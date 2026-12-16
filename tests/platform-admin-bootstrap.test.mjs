@@ -9,6 +9,8 @@ const migration = await readFile(
 const usersApi = await readFile(new URL("../app/api/admin/users/route.ts", import.meta.url), "utf8");
 const dashboard = await readFile(new URL("../app/admin/page.tsx", import.meta.url), "utf8");
 const usersPage = await readFile(new URL("../app/admin/users/page.tsx", import.meta.url), "utf8");
+const loginPage = await readFile(new URL("../app/login/page.tsx", import.meta.url), "utf8");
+const landingRoute = await readFile(new URL("../app/api/auth/landing/route.ts", import.meta.url), "utf8");
 
 test("Synexis admin allowlist contains only the four explicitly requested email addresses", () => {
   for (const email of [
@@ -68,6 +70,14 @@ test("admin users API requires an authenticated active platform administrator an
   assert.match(usersApi, /set_allowlisted_platform_admin_access/);
   assert.match(usersApi, /auth\.admin\.listUsers/);
   assert.doesNotMatch(usersApi, /NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY/);
+});
+
+test("post-login routing sends active admins and approved seller members to their own workspaces", () => {
+  assert.match(loginPage, /\/api\/auth\/landing/);
+  assert.match(landingRoute, /platform_admins[\s\S]*?is_active", true/);
+  assert.match(landingRoute, /seller_members[\s\S]*?eq\("user_id", user\.id\)/);
+  assert.match(landingRoute, /destination: "\/admin"/);
+  assert.match(landingRoute, /destination: memberships\?\.length \? "\/seller" : "\/"/);
 });
 
 test("admin dashboard exposes user administration and existing moderation workflows", () => {
