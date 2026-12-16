@@ -67,14 +67,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "This order is not payable." }, { status: 409 });
   }
 
-  const { error: paymentMethodError } = await admin
-    .from("orders")
-    .update({ payment_method: "ecocash_eip" })
-    .eq("id", order.id)
-    .eq("user_id", user.id);
-  if (paymentMethodError) {
-    return NextResponse.json({ error: "Unable to prepare the payment method for this order." }, { status: 500 });
-  }
 
   if (!order.checkout_session_id) {
     return NextResponse.json({ error: "This order has no active checkout session." }, { status: 409 });
@@ -162,6 +154,15 @@ export async function POST(request: Request) {
   const attemptKey = `ecocash:${order.id}:${(attemptCount ?? 0) + 1}`;
   const correlator = `FD${Date.now()}${randomBytes(4).toString("hex")}`;
   const referenceCode = `FD-${order.order_number}`;
+
+  const { error: paymentMethodError } = await admin
+    .from("orders")
+    .update({ payment_method: "ecocash_eip" })
+    .eq("id", order.id)
+    .eq("user_id", user.id);
+  if (paymentMethodError) {
+    return NextResponse.json({ error: "Unable to prepare the payment method for this order." }, { status: 500 });
+  }
 
   const { data: payment, error: paymentInsertError } = await admin
     .from("payments")
