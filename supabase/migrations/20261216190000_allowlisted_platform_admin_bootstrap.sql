@@ -117,7 +117,7 @@ returns jsonb
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_actor_admin_id uuid;
   v_target_email text;
