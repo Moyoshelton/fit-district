@@ -220,7 +220,7 @@ begin
     'admin_id', v_admin_id
   );
 end;
-$;
+$$;
 
 revoke all on function public.set_allowlisted_platform_admin_access(uuid, uuid, boolean)
   from public, anon, authenticated;
