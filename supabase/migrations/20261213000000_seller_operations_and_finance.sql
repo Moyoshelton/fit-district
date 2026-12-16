@@ -30,7 +30,19 @@ alter table public.seller_applications
   drop constraint if exists seller_applications_review_status_check;
 alter table public.seller_applications
   add constraint seller_applications_review_status_check
-  check (status in ('pending', 'approved', 'rejected')) not valid;
+  check (status in ('pending', 'approved', 'rejected', 'suspended')) not valid;
+
+-- Preserve the existing application lifecycle and its store relationship when
+-- introducing the compatibility status column on the established MVP schema.
+update public.seller_applications sa
+   set status = sa.application_status::text,
+       store_id = coalesce(sa.store_id, ss.id)
+  from public.seller_stores ss
+ where ss.application_id = sa.id;
+
+update public.seller_applications sa
+   set status = sa.application_status::text
+ where sa.status is distinct from sa.application_status::text;
 
 create index if not exists seller_applications_status_created_idx
   on public.seller_applications (status, created_at);
@@ -88,6 +100,7 @@ begin
   if p_decision = 'reject' then
     update public.seller_applications
        set status = 'rejected',
+           application_status = 'rejected',
            reviewed_by = p_admin_user_id,
            reviewed_at = pg_catalog.now(),
            rejection_reason = v_reason
@@ -165,6 +178,7 @@ begin
     'store_id', v_store_id,
     'user_id', v_application.user_id,
     'role', 'owner',
+    'access_role', 'owner',
     'created_by', v_application.user_id,
     'added_by', v_application.user_id
   );
@@ -179,7 +193,7 @@ begin
   from information_schema.columns c
   where c.table_schema = 'public'
     and c.table_name = 'seller_members'
-    and c.column_name = any (array['store_id', 'user_id', 'role', 'created_by', 'added_by'])
+    and c.column_name = any (array['store_id', 'user_id', 'role', 'access_role', 'created_by', 'added_by'])
     and c.is_generated = 'NEVER'
     and c.is_identity = 'NO';
 
@@ -198,6 +212,7 @@ begin
 
   update public.seller_applications
      set status = 'approved',
+         application_status = 'approved',
          reviewed_by = p_admin_user_id,
          reviewed_at = pg_catalog.now(),
          rejection_reason = null,
