@@ -14,6 +14,11 @@ const betaFulfilmentFixMigration = await readFile(
   new URL("../supabase/migrations/20261216173000_fix_offline_beta_inventory_fulfilment.sql", import.meta.url),
   "utf8",
 );
+const authenticatedCheckoutMigration = await readFile(
+  new URL("../supabase/migrations/20261216180000_authenticated_checkout_rpc.sql", import.meta.url),
+  "utf8",
+);
+const checkoutRouteSource = await readFile(new URL("../app/api/checkout/route.ts", import.meta.url), "utf8");
 const betaCheckoutApi = await readFile(new URL("../app/api/checkout/route.ts", import.meta.url), "utf8");
 const betaOrderApi = await readFile(new URL("../app/api/orders/[orderId]/route.ts", import.meta.url), "utf8");
 const betaCheckoutPage = await readFile(new URL("../app/checkout/page.tsx", import.meta.url), "utf8");
@@ -187,4 +192,13 @@ test("seller fulfilment temporarily clears and restores the JWT subject only aro
   assert.match(betaFulfilmentFixMigration, /set_config\('request\.jwt\.claim\.sub', '', true\)/i);
   assert.match(betaFulfilmentFixMigration, /set_config\('request\.jwt\.claim\.sub', v_user_id::text, true\)/i);
   assert.match(betaFulfilmentFixMigration, /grant execute on function public\.update_seller_order_fulfilment[\s\S]*?to authenticated/i);
+});
+
+
+test("checkout RPC is safe for authenticated sessions and checkout route does not need service-role credentials", () => {
+  assert.match(authenticatedCheckoutMigration, /v_authenticated_user_id <> p_user_id/i);
+  assert.match(authenticatedCheckoutMigration, /You may only check out your own cart/i);
+  assert.match(authenticatedCheckoutMigration, /grant execute on function public\.create_order_from_cart[\\s\\S]*?to authenticated, service_role/i);
+  assert.match(checkoutRouteSource, /session\.rpc\("create_order_from_cart"/);
+  assert.doesNotMatch(checkoutRouteSource, /createAdminClient/);
 });
