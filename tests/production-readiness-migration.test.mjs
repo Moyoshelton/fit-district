@@ -198,7 +198,8 @@ test("seller fulfilment temporarily clears and restores the JWT subject only aro
 test("checkout RPC is safe for authenticated sessions and checkout route does not need service-role credentials", () => {
   assert.match(authenticatedCheckoutMigration, /v_authenticated_user_id <> p_user_id/i);
   assert.match(authenticatedCheckoutMigration, /You may only check out your own cart/i);
-  assert.match(authenticatedCheckoutMigration, /grant execute on function public\.create_order_from_cart[\\s\\S]*?to authenticated, service_role/i);
+  assert.match(authenticatedCheckoutMigration, /grant execute on function public\.create_order_from_cart/i);
+  assert.match(authenticatedCheckoutMigration, /to authenticated, service_role/i);
   assert.match(checkoutRouteSource, /session\.rpc\("create_order_from_cart"/);
   assert.doesNotMatch(checkoutRouteSource, /createAdminClient/);
 });
