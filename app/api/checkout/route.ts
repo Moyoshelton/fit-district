@@ -83,7 +83,10 @@ export async function POST(request: Request) {
     );
   }
 
-  const deliveryFee = Number(process.env.FIT_DISTRICT_DELIVERY_FEE_CENTS);
+  // Beta orders do not collect delivery payment online. When no delivery
+  // fee is configured, keep it out of the order total and confirm it with the seller.
+  const deliveryFeeSetting = process.env.FIT_DISTRICT_DELIVERY_FEE_CENTS?.trim();
+  const deliveryFee = deliveryFeeSetting ? Number(deliveryFeeSetting) : 0;
   if (!Number.isSafeInteger(deliveryFee) || deliveryFee < 0 || deliveryFee > 2_147_483_647) {
     return NextResponse.json(
       { error: "Checkout is temporarily unavailable because delivery pricing is not configured." },
