@@ -38,6 +38,7 @@ test("allowlist and admin access records remain inaccessible to browser roles", 
   assert.match(migration, /revoke truncate, references, trigger on all tables in schema public from public, anon, authenticated/i);
   assert.ok(migration.includes("revoke all on public.platform_admins, public.admin_permissions, public.admin_user_permissions, public.admin_audit_logs"));
   assert.match(migration, /grant select, insert, update on public\.platform_admins to service_role/i);
+  assert.match(migration, /grant select on public\.profiles, public\.user_roles, public\.seller_applications, public\.seller_members, public\.seller_stores to service_role/i);
   assert.ok(migration.includes("revoke truncate, references, trigger on table public.platform_admins, public.admin_permissions, public.admin_user_permissions, public.admin_audit_logs"));
   assert.match(migration, /revoke all on function public\.set_allowlisted_platform_admin_access\(uuid, uuid, boolean\)[\s\S]*?from public, anon, authenticated/i);
   assert.match(migration, /grant execute on function public\.set_allowlisted_platform_admin_access\(uuid, uuid, boolean\)[\s\S]*?to service_role/i);
@@ -72,6 +73,9 @@ test("admin users API requires an authenticated active platform administrator an
   assert.match(usersApi, /is_active", true/);
   assert.match(usersApi, /set_allowlisted_platform_admin_access/);
   assert.match(usersApi, /auth\.admin\.listUsers/);
+  assert.match(usersApi, /seller_members/);
+  assert.match(usersApi, /seller_applications/);
+  assert.match(usersApi, /seller_stores/);
   assert.doesNotMatch(usersApi, /NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY/);
 });
 
