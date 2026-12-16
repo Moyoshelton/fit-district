@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 type Order = {
   id: string; orderNumber: string; status: string; currency: string; subtotalCents: number; deliveryCents: number; discountCents: number; totalCents: number;
   shippingAddress: { full_name?: string; phone?: string; address_line1?: string; address_line2?: string; city?: string; province?: string; postal_code?: string; country?: string };
-  placedAt: string; paymentStatus: string;
+  placedAt: string; paymentStatus: string; paymentMethod: string;
   items: { id: string; product_name: string; selected_size: string | null; selected_colour: string | null; unit_price_cents: number; quantity: number; line_total_cents: number }[];
 };
 const money = (cents: number, currency: string) => `${currency} ${(cents/100).toFixed(2)}`;
@@ -70,8 +70,9 @@ export default function OrderStatusPage({ params }: { params: Promise<{ orderId:
     {error && <p role="alert" className="mt-6 border border-red-200 p-4 text-sm text-red-700">{error}</p>}
     {order && <div className="mt-7 border border-neutral-200 p-5 sm:p-7">
       <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-[9px] uppercase tracking-widest text-neutral-500">Order number</p><h2 className="mt-1 text-2xl font-black">{order.orderNumber}</h2></div><span className="border border-neutral-300 px-3 py-2 text-[9px] font-bold uppercase">{order.status.replace(/_/g," ")}</span></div>
-      <div className="mt-6 grid gap-4 border-y border-neutral-200 py-4 sm:grid-cols-2"><div><p className="text-[9px] font-bold uppercase tracking-widest text-neutral-500">Payment</p><p className="mt-1 text-sm font-bold">{order.paymentStatus.replace(/_/g," ")}</p></div><div><p className="text-[9px] font-bold uppercase tracking-widest text-neutral-500">Placed</p><p className="mt-1 text-sm">{new Date(order.placedAt).toLocaleString()}</p></div></div>
-      {order.paymentStatus === "pending" || order.paymentStatus === "processing" ? (
+      <div className="mt-6 grid gap-4 border-y border-neutral-200 py-4 sm:grid-cols-2"><div><p className="text-[9px] font-bold uppercase tracking-widest text-neutral-500">Payment</p><p className="mt-1 text-sm font-bold">{order.paymentMethod === "offline_beta" ? "Arrange directly with seller" : order.paymentStatus.replace(/_/g," ")}</p></div><div><p className="text-[9px] font-bold uppercase tracking-widest text-neutral-500">Placed</p><p className="mt-1 text-sm">{new Date(order.placedAt).toLocaleString()}</p></div></div>
+      {order.paymentMethod === "offline_beta" ? <div className="mt-4 border border-neutral-200 p-4"><p className="text-xs font-bold">Offline beta order.</p><p className="mt-1 text-[10px] leading-5 text-neutral-600">FIT DISTRICT has recorded your order, but has not collected payment. Contact the seller to agree on payment and delivery arrangements.</p></div> : null}
+      {order.paymentMethod !== "offline_beta" && (order.paymentStatus === "pending" || order.paymentStatus === "processing") ? (
         <div className="mt-4 border border-amber-200 bg-amber-50 p-4">
           <p className="text-xs font-bold">Payment is awaiting confirmation.</p>
           <p className="mt-1 text-[10px] text-neutral-600">Verify the original EcoCash attempt before trying another payment.</p>
@@ -81,7 +82,7 @@ export default function OrderStatusPage({ params }: { params: Promise<{ orderId:
           {paymentMessage && <p role="status" className="mt-3 text-xs text-neutral-600">{paymentMessage}</p>}
         </div>
       ) : null}
-      {order.status === "pending" && ["not_started", "failed"].includes(order.paymentStatus) ? (
+      {order.paymentMethod !== "offline_beta" && order.status === "pending" && ["not_started", "failed"].includes(order.paymentStatus) ? (
         <div className="mt-4 border border-neutral-200 p-4">
           <p className="text-xs font-bold">No successful payment is recorded.</p>
           <p className="mt-1 text-[10px] text-neutral-600">You can return to checkout to start or retry EcoCash payment for this order.</p>
