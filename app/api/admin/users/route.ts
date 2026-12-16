@@ -32,14 +32,16 @@ export async function GET() {
   const ids = users.map((user) => user.id);
   if (ids.length === 0) return Response.json({ users: [] });
 
-  const [profiles, roles, platformAdmins, allowlist] = await Promise.all([
+  const [profiles, roles, platformAdmins, allowlist, memberships, applications] = await Promise.all([
     admin.from("profiles").select("id,full_name,email").in("id", ids),
     admin.from("user_roles").select("user_id,role").in("user_id", ids),
     admin.from("platform_admins").select("id,user_id,is_active,created_at").in("user_id", ids),
     admin.from("platform_admin_email_allowlist").select("email"),
+    admin.from("seller_members").select("user_id,store_id,access_role").in("user_id", ids),
+    admin.from("seller_applications").select("user_id,business_name,status,application_status").in("user_id", ids),
   ]);
 
-  if (profiles.error || roles.error || platformAdmins.error || allowlist.error) {
+  if (profiles.error || roles.error || platformAdmins.error || allowlist.error || memberships.error || applications.error) {
     return Response.json({ error: "Unable to load platform user permissions." }, { status: 503 });
   }
 
@@ -50,6 +52,24 @@ export async function GET() {
   }
   const adminById = new Map((platformAdmins.data ?? []).map((record) => [record.user_id, record]));
   const allowlistedEmails = new Set((allowlist.data ?? []).map((entry) => entry.email));
+
+  const storeIds = [...new Set((memberships.data ?? []).map((membership) => membership.store_id))];
+  const { data: stores, error: storesError } = storeIds.length
+    ? await admin.from("seller_stores").select("id,name,slug,status").in("id", storeIds)
+    : { data: [], error: null };
+  if (storesError) return Response.json({ error: "Unable to load registered seller stores." }, { status: 503 });
+
+  const storesById = new Map((stores ?? []).map((store) => [store.id, store]));
+  const membershipsByUser = new Map<string, Array<{ id: string; name: string; slug: string; status: string; accessRole: string }>>();
+  for (const membership of memberships.data ?? []) {
+    const store = storesById.get(membership.store_id);
+    if (!store) continue;
+    membershipsByUser.set(membership.user_id, [
+      ...(membershipsByUser.get(membership.user_id) ?? []),
+      { ...store, accessRole: membership.access_role },
+    ]);
+  }
+  const applicationByUser = new Map((applications.data ?? []).map((application) => [application.user_id, application]));
 
   return Response.json({
     users: users.map((user) => {
@@ -64,6 +84,8 @@ export async function GET() {
         roles: rolesById.get(user.id) ?? [],
         platformAdmin: Boolean(adminRecord?.is_active),
         isAllowlisted: Boolean(user.email && allowlistedEmails.has(user.email.toLowerCase())),
+        stores: membershipsByUser.get(user.id) ?? [],
+        sellerApplication: applicationByUser.get(user.id) ?? null,
         platformAdminRecordId: adminRecord?.id ?? null,
       };
     }).sort((a, b) => (a.email ?? "").localeCompare(b.email ?? "")),
