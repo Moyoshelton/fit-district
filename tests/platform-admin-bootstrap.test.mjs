@@ -35,6 +35,7 @@ test("allowlist and admin access records remain inaccessible to browser roles", 
   assert.match(migration, /alter table public\.platform_admin_email_allowlist enable row level security/i);
   assert.match(migration, /revoke all on public\.platform_admin_email_allowlist from public, anon, authenticated, service_role/i);
   assert.match(migration, /grant select on public\.platform_admin_email_allowlist to service_role/i);
+  assert.match(migration, /revoke all on public\\.platform_admins, public\\.admin_permissions, public\\.admin_user_permissions, public\\.admin_audit_logs[\\s\\S]*?from public, anon, authenticated/i);
   assert.match(migration, /grant select, insert, update on public\.platform_admins to service_role/i);
   assert.match(migration, /revoke all on function public\.set_allowlisted_platform_admin_access\(uuid, uuid, boolean\)[\s\S]*?from public, anon, authenticated/i);
   assert.match(migration, /grant execute on function public\.set_allowlisted_platform_admin_access\(uuid, uuid, boolean\)[\s\S]*?to service_role/i);
