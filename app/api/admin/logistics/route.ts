@@ -8,11 +8,13 @@ async function requireAdmin() {
  if(error||!user) return {response:Response.json({error:"Authentication required."},{status:401})};
  const admin=createAdminClient(); const {data}=await admin.from("platform_admins").select("id").eq("user_id",user.id).eq("is_active",true).maybeSingle();
  if(!data) return {response:Response.json({error:"Platform administrator access required."},{status:403})};
+ const {data:permission}=await admin.from("admin_user_permissions").select("admin_permissions!inner(permission_key)").eq("admin_id",data.id).eq("admin_permissions.permission_key","orders.manage").maybeSingle();
+ if(!permission) return {response:Response.json({error:"The orders.manage permission is required to operate logistics."},{status:403})};
  return {user,admin};
 }
 export async function GET() {
  const access=await requireAdmin(); if(access.response)return access.response;
- const {data,error}=await access.admin.from("shipments").select("id,seller_order_id,carrier_name,tracking_number,tracking_url,status,dispatch_address,delivery_address,dispatched_at,estimated_delivery_at,delivered_at,delivery_method,package_reference,courier_contact,delivery_notes,pickup_ready_at,collected_at,created_at,seller_orders!inner(seller_order_number,store_id,orders!inner(order_number,shipping_address)),shipment_events(id,status,public_note,internal_note,location,created_at)").order("created_at",{ascending:false}).limit(300);
+ const {data,error}=await access.admin.from("shipments").select("id,seller_order_id,carrier_name,tracking_number,tracking_url,status,dispatch_address,delivery_address,dispatched_at,estimated_delivery_at,delivered_at,delivery_method,package_reference,courier_contact,delivery_notes,pickup_ready_at,collected_at,created_at,seller_orders!inner(seller_order_number,store_id,orders!inner(order_number,shipping_address)),shipment_events(id,status,public_note,location,created_at)").order("created_at",{ascending:false}).limit(300);
  if(error)return Response.json({error:"Unable to load logistics shipments."},{status:503});
  const {data:openOrders,error:openError}=await access.admin.from("seller_orders").select("id,seller_order_number,status,orders!inner(order_number)").order("created_at",{ascending:false}).limit(300);
  if(openError)return Response.json({error:"Unable to load seller orders for shipment creation."},{status:503});
@@ -61,7 +63,7 @@ export async function PATCH(request:Request) {
  if(next==="collected")patch.collected_at=new Date().toISOString();
  const {data:shipment,error}=await access.admin.from("shipments").update(patch).eq("id",current.id).eq("status",current.status).select("id,status,delivery_method,carrier_name,tracking_number,estimated_delivery_at,delivered_at,pickup_ready_at,collected_at").maybeSingle();
  if(error||!shipment)return Response.json({error:"Shipment update conflicted or could not be saved."},{status:409});
- const {error:eventError}=await access.admin.from("shipment_events").insert({shipment_id:current.id,status:next,public_note:typeof input.publicNote==="string"?input.publicNote.trim().slice(0,240)||null:null,internal_note:typeof input.internalNote==="string"?input.internalNote.trim().slice(0,1000)||null:null,location:typeof input.location==="string"?input.location.trim().slice(0,160)||null:null,created_by:access.user.id});
+ const {error:eventError}=await access.admin.from("shipment_events").insert({shipment_id:current.id,status:next,public_note:typeof input.publicNote==="string"?input.publicNote.trim().slice(0,240)||null:null,location:typeof input.location==="string"?input.location.trim().slice(0,160)||null:null,created_by:access.user.id});
  if(eventError)return Response.json({error:"Status saved but tracking event failed. Contact support."},{status:503});
  return Response.json({shipment});
 }
