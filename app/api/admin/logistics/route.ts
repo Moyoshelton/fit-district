@@ -38,7 +38,7 @@ export async function POST(request:Request) {
  const reference="FD-"+Date.now().toString(36).toUpperCase();
  const {data:shipment,error}=await access.admin.from("shipments").insert({seller_order_id:so.id,delivery_method:method,package_reference:reference,status:initial,delivery_address:order.shipping_address}).select("id,seller_order_id,delivery_method,package_reference,status,delivery_address,created_at").single();
  if(error||!shipment)return Response.json({error:"Unable to create shipment."},{status:503});
- const {error:eventError}=await access.admin.from("shipment_events").insert({shipment_id:shipment.id,status:initial,public_note:"Your delivery has been arranged.",internal_note:"Shipment created by logistics administration.",created_by:access.user.id});
+ const {error:eventError}=await access.admin.from("shipment_events").insert({shipment_id:shipment.id,status:initial,public_note:"Your delivery has been arranged.",created_by:access.user.id});
  if(eventError){await access.admin.from("shipments").delete().eq("id",shipment.id);return Response.json({error:"Unable to initialise shipment tracking. Please retry."},{status:503});}
  return Response.json({shipment},{status:201});
 }
