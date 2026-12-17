@@ -27,6 +27,6 @@ test("database prevents duplicate active applications but permits a rejected sel
 });
 
 test("duplicate application submissions return a conflict instead of a generic server error", () => {
-  assert.match(api, /error\\?\\.code === "23505"/);
+  assert.match(api, /error\?\.code === "23505"/);
   assert.match(api, /status: 409/);
 });
