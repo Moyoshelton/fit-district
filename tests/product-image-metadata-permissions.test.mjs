@@ -7,11 +7,12 @@ const route = readFileSync(new URL("../app/api/seller/products/[productId]/image
 const imageRoute = readFileSync(new URL("../app/api/seller/products/[productId]/images/[imageId]/route.ts", import.meta.url), "utf8");
 
 test("seller image metadata migration grants only the operations and columns used by the gallery", () => {
-  assert.match(migration, /grant insert \(product_id, image_url, alt_text, display_order, is_primary\)/);
-  assert.match(migration, /grant update \(is_primary\)/);
-  assert.match(migration, /grant delete/);
-  assert.match(migration, /to authenticated/);
-  assert.doesNotMatch(migration, /to anon/);
+  const executableSql = migration.replace(/--.*$/gm, "");
+  assert.match(executableSql, /grant insert (product_id, image_url, alt_text, display_order, is_primary)/);
+  assert.match(executableSql, /grant update (is_primary)/);
+  assert.match(executableSql, /grant delete/);
+  assert.match(executableSql, /to authenticated/);
+  assert.doesNotMatch(executableSql, /to anon/);
 });
 
 test("gallery API uses the granted insert, primary-image update and delete operations", () => {
