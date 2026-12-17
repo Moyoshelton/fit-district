@@ -8,6 +8,7 @@ type Order = {
   shippingAddress: { full_name?: string; phone?: string; address_line1?: string; address_line2?: string; city?: string; province?: string; postal_code?: string; country?: string };
   placedAt: string; paymentStatus: string; paymentMethod: string;
   items: { id: string; product_name: string; selected_size: string | null; selected_colour: string | null; unit_price_cents: number; quantity: number; line_total_cents: number }[];
+  shipments: { id: string; status: string; delivery_method: string; package_reference: string | null; carrier_name: string | null; tracking_number: string | null; tracking_url: string | null; estimated_delivery_at: string | null; events: { id: string; status: string; publicNote: string | null; location: string | null; createdAt: string }[] }[];
 };
 const money = (cents: number, currency: string) => `${currency} ${(cents/100).toFixed(2)}`;
 
