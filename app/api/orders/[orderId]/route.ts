@@ -15,6 +15,7 @@ export async function GET(_request: Request, context: { params: Promise<{ orderI
     id: order.id, orderNumber: order.order_number, status: order.status, paymentMethod: order.payment_method, currency: order.currency,
     subtotalCents: order.subtotal_cents, deliveryCents: order.delivery_cents, discountCents: order.discount_cents,
     totalCents: order.total_cents, shippingAddress: order.shipping_address, placedAt: order.placed_at ?? order.created_at,
-    paymentStatus: payments.at(-1)?.status ?? "not_started", items: order.order_items ?? [],\n    shipments: (order.shipments ?? []).map((shipment: any) => ({ ...shipment, events: (shipment.shipment_events ?? []).map((event: any) => ({ id: event.id, status: event.status, publicNote: event.public_note, location: event.location, createdAt: event.created_at })) })),
+    paymentStatus: payments.at(-1)?.status ?? "not_started", items: order.order_items ?? [],
+    shipments: (order.shipments ?? []).map((shipment: { shipment_events?: { id: string; status: string; public_note: string | null; location: string | null; created_at: string }[] }) => ({ ...shipment, events: (shipment.shipment_events ?? []).map((event: { id: string; status: string; public_note: string | null; location: string | null; created_at: string }) => ({ id: event.id, status: event.status, publicNote: event.public_note, location: event.location, createdAt: event.created_at })) })),
   }});
 }
