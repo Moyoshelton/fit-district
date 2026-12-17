@@ -56,6 +56,12 @@ export async function POST(request: Request) {
     contact_phone: phone,
   });
 
+  if (error?.code === "23505") {
+    return Response.json({
+      error: "You already have an active seller application. Check its status or contact the FIT DISTRICT team if you need help.",
+    }, { status: 409 });
+  }
+
   if (error) {
     return Response.json({ error: "Your application could not be submitted. Please try again or contact the FIT DISTRICT team." }, { status: 500 });
   }
