@@ -430,7 +430,7 @@ export default function Home() {
               </svg>
             </a>
 
-            <a href="/login" aria-label="Account">
+            <a href="/dashboard" aria-label="Dashboard" title="Dashboard">
               <svg
                 viewBox="0 0 24 24"
                 className="h-5 w-5"
