@@ -16,11 +16,11 @@ export async function GET() {
  const access=await requireAdmin(); if(access.response)return access.response;
  const {data,error}=await access.admin.from("shipments").select("id,seller_order_id,carrier_name,tracking_number,tracking_url,status,dispatch_address,delivery_address,dispatched_at,estimated_delivery_at,delivered_at,delivery_method,package_reference,courier_contact,delivery_notes,pickup_ready_at,collected_at,created_at,seller_orders!inner(seller_order_number,store_id,orders!inner(order_number,shipping_address)),shipment_events(id,status,public_note,location,created_at)").order("created_at",{ascending:false}).limit(300);
  if(error)return Response.json({error:"Unable to load logistics shipments."},{status:503});
- const {data:openOrders,error:openError}=await access.admin.from("seller_orders").select("id,seller_order_number,status,orders!inner(order_number)").order("created_at",{ascending:false}).limit(300);
+ const {data:openOrders,error:openError}=await access.admin.from("seller_orders").select("id,seller_order_number,status").order("created_at",{ascending:false}).limit(300);
  if(openError)return Response.json({error:"Unable to load seller orders for shipment creation."},{status:503});
  const {data:existing}=await access.admin.from("shipments").select("seller_order_id");
  const used=new Set((existing??[]).map((row)=>row.seller_order_id));
- const available=(openOrders??[]).filter((row)=>!used.has(row.id)&&!["cancelled","delivered","returned"].includes(row.status)).map((row)=>({id:row.id,sellerOrderNumber:row.seller_order_number,orderNumber:Array.isArray(row.orders)?row.orders[0]?.order_number:row.orders?.order_number,status:row.status}));
+ const available=(openOrders??[]).filter((row)=>!used.has(row.id)&&!["cancelled","delivered","returned"].includes(row.status)).map((row)=>({id:row.id,sellerOrderNumber:row.seller_order_number,status:row.status}));
  return Response.json({shipments:data??[],availableSellerOrders:available});
 }
 export async function POST(request:Request) {
