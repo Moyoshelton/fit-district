@@ -25,6 +25,7 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const code = url.searchParams.get("code");
   const next = safeRedirectPath(url.searchParams.get("next"), url.origin);
+  const isPasswordRecovery = next === "/reset-password" || next.startsWith("/reset-password?");
 
   if (!code) {
     return redirectWithoutCaching("/login?error=missing_auth_code", url.origin);
@@ -46,14 +47,19 @@ export async function GET(request: Request) {
     return redirectWithoutCaching("/login?error=auth_callback_failed", url.origin);
   }
 
-  const { error: profileError } = await supabase.from("profiles").upsert({
-    id: user.id,
-    full_name: user.user_metadata?.full_name || null,
-    email: user.email || null,
-  });
+  // Recovery callbacks must reach the password form immediately. A profile
+  // upsert is unrelated to password recovery and can fail under profile RLS,
+  // incorrectly sending a valid recovery session back to the sign-in page.
+  if (!isPasswordRecovery) {
+    const { error: profileError } = await supabase.from("profiles").upsert({
+      id: user.id,
+      full_name: user.user_metadata?.full_name || null,
+      email: user.email || null,
+    });
 
-  if (profileError) {
-    return redirectWithoutCaching("/login?error=profile_sync_failed", url.origin);
+    if (profileError) {
+      return redirectWithoutCaching("/login?error=profile_sync_failed", url.origin);
+    }
   }
 
   return redirectWithoutCaching(next, url.origin);
