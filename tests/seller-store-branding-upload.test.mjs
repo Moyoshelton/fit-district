@@ -21,7 +21,7 @@ test("store branding API only updates image URL columns and removes only owned o
   assert.match(route, /logo_url/);
   assert.match(route, /banner_url/);
   assert.match(route, /publicObjectPath/);
-  assert.match(route, /userId, storeId/);
+  assert.match(route, /userId: string, storeId: string/);
   assert.match(route, /Only the store owner can manage store branding/);
   assert.match(migration, /grant update \(logo_url, banner_url, updated_at\)/);
   assert.match(migration, /to service_role/);
@@ -33,5 +33,5 @@ test("seller dashboard exposes logo and banner upload controls", () => {
   assert.match(component, /Remove logo/);
   assert.match(component, /Remove banner/);
   assert.match(sellerPage, /StoreBrandingUpload/);
-  assert.match(sellerPage, /logo_url,banner_url/);
+  assert.match(sellerPage, /logo_url: string \\| null/);\n  assert.match(sellerPage, /banner_url: string \\| null/);
 });
