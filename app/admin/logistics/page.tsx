@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import {useEffect,useState} from "react";
-type SellerOrder={id:string;sellerOrderNumber:string;orderNumber:string;status:string};\ntype Shipment={id:string;seller_order_id:string;status:string;delivery_method:string;package_reference:string;carrier_name:string|null;tracking_number:string|null;seller_orders?:{seller_order_number?:string;orders?:{order_number?:string}};shipment_events?:{id:string;status:string;public_note:string|null;created_at:string}[]};
+type SellerOrder={id:string;sellerOrderNumber:string;orderNumber:string;status:string};
+type Shipment={id:string;seller_order_id:string;status:string;delivery_method:string;package_reference:string;carrier_name:string|null;tracking_number:string|null;seller_orders?:{seller_order_number?:string;orders?:{order_number?:string}};shipment_events?:{id:string;status:string;public_note:string|null;created_at:string}[]};
 const methods=[["hub_delivery","FIT DISTRICT hub delivery"],["seller_direct","Seller direct delivery"],["hub_pickup","Customer pickup at hub"]];
 const statuses=["label_created","awaiting_collection","collected_from_seller","received_at_hub","verified_at_hub","ready_for_collection","in_transit","out_for_delivery","delivered","failed","returned","collected"];
 export default function LogisticsPage(){
