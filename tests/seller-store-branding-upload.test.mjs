@@ -8,13 +8,13 @@ const migration = readFileSync(new URL("../supabase/migrations/20261217180000_se
 const sellerPage = readFileSync(new URL("../app/seller/page.tsx", import.meta.url), "utf8");
 
 test("store branding uploads require an authenticated store owner and verify image bytes", () => {
-  assert.match(route, /auth\\.getUser/);
+  assert.match(route, /auth\.getUser/);
   assert.match(route, /seller_members/);
   assert.match(route, /access_role !== "owner"/);
   assert.match(route, /detectImageMime/);
-  assert.match(route, /MAX_IMAGE_BYTES = 8 \\* 1024 \\* 1024/);
+  assert.match(route, /MAX_IMAGE_BYTES = 8 \* 1024 \* 1024/);
   assert.match(route, /seller-media/);
-  assert.match(route, /crypto\\.randomUUID/);
+  assert.match(route, /crypto\.randomUUID/);
 });
 
 test("store branding API only updates image URL columns and removes only owned objects", () => {
@@ -23,7 +23,7 @@ test("store branding API only updates image URL columns and removes only owned o
   assert.match(route, /publicObjectPath/);
   assert.match(route, /userId: string, storeId: string/);
   assert.match(route, /Only the store owner can manage store branding/);
-  assert.match(migration, /grant update \\(logo_url, banner_url, updated_at\\)/);
+  assert.match(migration, /grant update \(logo_url, banner_url, updated_at\)/);
   assert.match(migration, /to service_role/);
 });
 
@@ -33,6 +33,6 @@ test("seller dashboard exposes logo and banner upload controls", () => {
   assert.match(component, /Remove logo/);
   assert.match(component, /Remove banner/);
   assert.match(sellerPage, /StoreBrandingUpload/);
-  assert.match(sellerPage, /logo_url: string \\| null/);
-  assert.match(sellerPage, /banner_url: string \\| null/);
+  assert.match(sellerPage, /logo_url: string \| null/);
+  assert.match(sellerPage, /banner_url: string \| null/);
 });
