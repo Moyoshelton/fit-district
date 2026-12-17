@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { createAdminClient } from "../../../lib/supabase/admin";
 import { createClient } from "../../../lib/supabase/server";
 
 function safeRedirectPath(candidate: string | null, origin: string) {
@@ -24,7 +25,8 @@ function redirectWithoutCaching(path: string, origin: string) {
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const code = url.searchParams.get("code");
-  const next = safeRedirectPath(url.searchParams.get("next"), url.origin);
+  const requestedNext = url.searchParams.get("next");
+  const next = safeRedirectPath(requestedNext, url.origin);
   const isPasswordRecovery = next === "/reset-password" || next.startsWith("/reset-password?");
 
   if (!code) {
@@ -62,5 +64,43 @@ export async function GET(request: Request) {
     }
   }
 
-  return redirectWithoutCaching(next, url.origin);
+  // Explicit destinations (including password recovery) always win. For
+  // invitation links without a "next" parameter, resolve the authenticated
+  // account's role before choosing a landing page so invited administrators
+  // do not fall through to the public storefront.
+  if (requestedNext !== null) {
+    return redirectWithoutCaching(next, url.origin);
+  }
+
+  if (!isPasswordRecovery) {
+    try {
+      const admin = createAdminClient();
+      const { data: adminRecord, error: adminError } = await admin
+        .from("platform_admins")
+        .select("id")
+        .eq("user_id", user.id)
+        .eq("is_active", true)
+        .maybeSingle();
+
+      if (adminError) {
+        return redirectWithoutCaching("/login?error=account_access_lookup_failed", url.origin);
+      }
+      if (adminRecord) return redirectWithoutCaching("/admin", url.origin);
+    } catch {
+      return redirectWithoutCaching("/login?error=account_access_lookup_failed", url.origin);
+    }
+
+    const { data: memberships, error: membershipError } = await supabase
+      .from("seller_members")
+      .select("store_id")
+      .eq("user_id", user.id)
+      .limit(1);
+
+    if (membershipError) {
+      return redirectWithoutCaching("/login?error=account_access_lookup_failed", url.origin);
+    }
+    if (memberships?.length) return redirectWithoutCaching("/seller", url.origin);
+  }
+
+  return redirectWithoutCaching("/", url.origin);
 }
