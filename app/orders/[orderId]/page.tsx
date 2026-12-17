@@ -8,6 +8,7 @@ type Order = {
   shippingAddress: { full_name?: string; phone?: string; address_line1?: string; address_line2?: string; city?: string; province?: string; postal_code?: string; country?: string };
   placedAt: string; paymentStatus: string; paymentMethod: string;
   items: { id: string; product_name: string; selected_size: string | null; selected_colour: string | null; unit_price_cents: number; quantity: number; line_total_cents: number }[];
+  shipments: { id: string; status: string; delivery_method: string; package_reference: string | null; carrier_name: string | null; tracking_number: string | null; tracking_url: string | null; estimated_delivery_at: string | null; events: { id: string; status: string; publicNote: string | null; location: string | null; createdAt: string }[] }[];
 };
 const money = (cents: number, currency: string) => `${currency} ${(cents/100).toFixed(2)}`;
 
@@ -89,6 +90,14 @@ export default function OrderStatusPage({ params }: { params: Promise<{ orderId:
           <Link href={`/checkout?resumeOrder=${order.id}`} className="mt-3 inline-flex bg-black px-4 py-3 text-[9px] font-bold uppercase tracking-widest text-white">Continue payment</Link>
         </div>
       ) : null}
+      <h3 className="mt-7 text-xs font-black uppercase">Delivery tracking</h3>
+      {order.shipments?.length ? <div className="mt-3 space-y-4">{order.shipments.map((shipment) => <section key={shipment.id} className="border border-neutral-200 p-4">
+        <div className="flex flex-wrap justify-between gap-2"><div><p className="text-[9px] font-bold uppercase tracking-widest text-neutral-500">Package reference</p><p className="mt-1 text-sm font-black">{shipment.package_reference ?? "Shipment"}</p></div><span className="text-[9px] font-bold uppercase">{shipment.status.replace(/_/g," ")}</span></div>
+        <p className="mt-2 text-[10px] text-neutral-600">{shipment.delivery_method.replace(/_/g," ")}{shipment.carrier_name ? " · "+shipment.carrier_name : ""}{shipment.tracking_number ? " · "+shipment.tracking_number : ""}</p>
+        {shipment.estimated_delivery_at ? <p className="mt-2 text-[10px] text-neutral-600">Estimated delivery: {new Date(shipment.estimated_delivery_at).toLocaleString()}</p> : null}
+        {shipment.tracking_url ? <a href={shipment.tracking_url} target="_blank" rel="noreferrer" className="mt-2 inline-block text-[9px] font-bold uppercase underline">Open courier tracking</a> : null}
+        <ol className="mt-4 space-y-3 border-l border-neutral-300 pl-4">{shipment.events.map((event) => <li key={event.id} className="relative"><p className="text-[10px] font-bold uppercase">{event.status.replace(/_/g," ")}</p>{event.publicNote ? <p className="mt-1 text-[10px] text-neutral-600">{event.publicNote}</p> : null}{event.location ? <p className="text-[9px] text-neutral-500">{event.location}</p> : null}<time className="text-[9px] text-neutral-400">{new Date(event.createdAt).toLocaleString()}</time></li>)}</ol>
+      </section>)}</div> : <p className="mt-2 border border-neutral-200 p-4 text-[10px] leading-5 text-neutral-600">Your seller is preparing the order. Tracking details will appear here once FIT DISTRICT or the seller creates a shipment.</p>}
       <h3 className="mt-6 text-xs font-black uppercase">Items</h3>
       {order.items.map((item) => <div key={item.id} className="mt-4 flex justify-between gap-4 border-b border-neutral-100 pb-3 text-xs"><div><p className="font-bold">{item.product_name}</p><p className="mt-1 text-[9px] text-neutral-500">{item.selected_size ?? "—"} · {item.selected_colour ?? "—"} · Qty {item.quantity}</p></div><strong>{money(item.line_total_cents,order.currency)}</strong></div>)}
       <h3 className="mt-6 text-xs font-black uppercase">Delivery</h3><div className="mt-2 text-xs leading-6 text-neutral-600"><p className="font-bold text-black">{order.shippingAddress.full_name}</p><p>{order.shippingAddress.phone}</p><p>{order.shippingAddress.address_line1} {order.shippingAddress.address_line2}</p><p>{order.shippingAddress.city} {order.shippingAddress.province} {order.shippingAddress.postal_code}</p><p>{order.shippingAddress.country}</p></div>

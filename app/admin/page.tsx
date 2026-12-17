@@ -13,6 +13,7 @@ const links = [
   ["/admin/settlements", "Seller settlements"],
   ["/admin/refunds", "Refund management"],
   ["/admin/finance", "Finance settings"],
+  ["/admin/logistics", "Package delivery & tracking"],
 ] as const;
 
 export default function AdminDashboardPage() {
