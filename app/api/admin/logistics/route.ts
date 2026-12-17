@@ -14,7 +14,12 @@ export async function GET() {
  const access=await requireAdmin(); if(access.response)return access.response;
  const {data,error}=await access.admin.from("shipments").select("id,seller_order_id,carrier_name,tracking_number,tracking_url,status,dispatch_address,delivery_address,dispatched_at,estimated_delivery_at,delivered_at,delivery_method,package_reference,courier_contact,delivery_notes,pickup_ready_at,collected_at,created_at,seller_orders!inner(seller_order_number,store_id,orders!inner(order_number,shipping_address)),shipment_events(id,status,public_note,internal_note,location,created_at)").order("created_at",{ascending:false}).limit(300);
  if(error)return Response.json({error:"Unable to load logistics shipments."},{status:503});
- return Response.json({shipments:data??[]});
+ const {data:openOrders,error:openError}=await access.admin.from("seller_orders").select("id,seller_order_number,status,orders!inner(order_number)").order("created_at",{ascending:false}).limit(300);
+ if(openError)return Response.json({error:"Unable to load seller orders for shipment creation."},{status:503});
+ const {data:existing}=await access.admin.from("shipments").select("seller_order_id");
+ const used=new Set((existing??[]).map((row)=>row.seller_order_id));
+ const available=(openOrders??[]).filter((row)=>!used.has(row.id)&&!["cancelled","delivered","returned"].includes(row.status)).map((row)=>({id:row.id,sellerOrderNumber:row.seller_order_number,orderNumber:Array.isArray(row.orders)?row.orders[0]?.order_number:row.orders?.order_number,status:row.status}));
+ return Response.json({shipments:data??[],availableSellerOrders:available});
 }
 export async function POST(request:Request) {
  const access=await requireAdmin(); if(access.response)return access.response;
@@ -32,7 +37,7 @@ export async function POST(request:Request) {
  const {data:shipment,error}=await access.admin.from("shipments").insert({seller_order_id:so.id,delivery_method:method,package_reference:reference,status:initial,delivery_address:order.shipping_address}).select("id,seller_order_id,delivery_method,package_reference,status,delivery_address,created_at").single();
  if(error||!shipment)return Response.json({error:"Unable to create shipment."},{status:503});
  const {error:eventError}=await access.admin.from("shipment_events").insert({shipment_id:shipment.id,status:initial,public_note:"Your delivery has been arranged.",internal_note:"Shipment created by logistics administration.",created_by:access.user.id});
- if(eventError)return Response.json({error:"Shipment created but its tracking event could not be recorded. Contact support before retrying."},{status:503});
+ if(eventError){await access.admin.from("shipments").delete().eq("id",shipment.id);return Response.json({error:"Unable to initialise shipment tracking. Please retry."},{status:503});}
  return Response.json({shipment},{status:201});
 }
 export async function PATCH(request:Request) {
