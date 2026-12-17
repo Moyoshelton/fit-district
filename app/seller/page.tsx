@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { createClient } from "../../lib/supabase/client";
+import StoreBrandingUpload from "../../components/seller/StoreBrandingUpload";
 
-type Store = { id: string; name: string; status: string; accessRole?: string };
+type Store = { id: string; name: string; status: string; logo_url: string | null; banner_url: string | null; accessRole?: string };
 type Category = { id: string; name: string; slug?: string };
 type Variant = {
   id?: string;
@@ -327,6 +328,13 @@ export default function SellerPage() {
                 </select>
               )}
             </div>
+
+            {selectedStore && (
+              <StoreBrandingUpload
+                store={selectedStore}
+                onUpdated={(updated) => setStores((current) => current.map((store) => store.id === updated.id ? { ...store, logo_url: updated.logo_url, banner_url: updated.banner_url } : store))}
+              />
+            )}
 
             {selectedStore?.status !== "approved" && <p className="mt-4 border border-neutral-200 bg-white p-4 text-sm text-neutral-600">Your store is awaiting approval. Catalogue publishing is unavailable until approval.</p>}
             {message && <p role="status" className="mt-4 border border-neutral-200 bg-white p-3 text-sm">{message}</p>}
