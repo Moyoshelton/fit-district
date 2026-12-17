@@ -23,7 +23,10 @@ test("logistics API requires an active admin with orders.manage", () => {
   assert.match(route, /orders\.manage/);
   assert.match(route, /export async function POST/);
   assert.match(route, /export async function PATCH/);
-  assert.match(route, /Invalid .* transition/);\n  assert.match(route, /hub_delivery:/);\n  assert.match(route, /seller_direct:/);\n  assert.match(route, /hub_pickup:/);
+  assert.match(route, /Invalid .* transition/);
+  assert.match(route, /hub_delivery:/);
+  assert.match(route, /seller_direct:/);
+  assert.match(route, /hub_pickup:/);
 });
 
 test("customers receive only their order's public shipment timeline", () => {
