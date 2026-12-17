@@ -48,11 +48,15 @@ export async function PATCH(request:Request) {
  if(!body||typeof body!=="object"||Array.isArray(body))return Response.json({error:"A JSON object is required."},{status:400});
  const input=body as Record<string,unknown>;
  if(typeof input.shipmentId!=="string"||!UUID.test(input.shipmentId)||!STATUSES.includes(input.status as typeof STATUSES[number]))return Response.json({error:"A valid shipment and tracking status are required."},{status:400});
- const {data:current,error:readError}=await access.admin.from("shipments").select("id,status").eq("id",input.shipmentId).maybeSingle();
+ const {data:current,error:readError}=await access.admin.from("shipments").select("id,status,delivery_method").eq("id",input.shipmentId).maybeSingle();
  if(readError||!current)return Response.json({error:"Shipment not found."},{status:404});
  const next=input.status as typeof STATUSES[number];
- const transitions:Record<string,string[]>={pending:["label_created","awaiting_collection","received_at_hub","failed"],label_created:["awaiting_collection","in_transit","failed"],awaiting_collection:["collected_from_seller","in_transit","failed"],collected_from_seller:["received_at_hub","in_transit","failed"],received_at_hub:["verified_at_hub","returned"],verified_at_hub:["ready_for_collection","in_transit","returned"],ready_for_collection:["collected","returned"],in_transit:["out_for_delivery","delivered","failed","returned"],out_for_delivery:["delivered","failed","returned"],failed:["awaiting_collection","in_transit","returned"],returned:[],delivered:[],collected:[]};
- if(!transitions[current.status]?.includes(next))return Response.json({error:"Invalid tracking transition from "+current.status+" to "+next+"."},{status:409});
+ const transitions:Record<string,Record<string,string[]>>={
+ hub_delivery:{pending:["label_created","awaiting_collection","failed"],label_created:["awaiting_collection","failed"],awaiting_collection:["collected_from_seller","failed"],collected_from_seller:["received_at_hub","failed"],received_at_hub:["verified_at_hub","returned"],verified_at_hub:["in_transit","returned"],in_transit:["out_for_delivery","delivered","failed","returned"],out_for_delivery:["delivered","failed","returned"],failed:["awaiting_collection","in_transit","returned"]},
+ seller_direct:{awaiting_collection:["collected_from_seller","in_transit","failed"],collected_from_seller:["in_transit","failed"],in_transit:["out_for_delivery","delivered","failed","returned"],out_for_delivery:["delivered","failed","returned"],failed:["awaiting_collection","in_transit","returned"]},
+ hub_pickup:{pending:["received_at_hub","failed"],received_at_hub:["verified_at_hub","returned"],verified_at_hub:["ready_for_collection","returned"],ready_for_collection:["collected","returned"],failed:["received_at_hub","returned"]}
+ };
+ if(!transitions[current.delivery_method]?.[current.status]?.includes(next))return Response.json({error:"Invalid "+current.delivery_method.replace(/_/g," ")+" transition from "+current.status+" to "+next+"."},{status:409});
  const patch:Record<string,unknown>={status:next,updated_at:new Date().toISOString()};
  if(typeof input.carrierName==="string")patch.carrier_name=input.carrierName.trim().slice(0,120)||null;
  if(typeof input.trackingNumber==="string")patch.tracking_number=input.trackingNumber.trim().slice(0,120)||null;
