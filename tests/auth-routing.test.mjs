@@ -42,3 +42,11 @@ test("production Vercel hostnames redirect to the Synexis custom domain while pr
   assert.match(proxy, /NextResponse\.redirect\(canonicalUrl, 308\)/);
   assert.match(proxy, /return updateSession\(request\)/);
 });
+
+test("password recovery callback skips profile synchronization and returns to the reset form", () => {
+  assert.match(login, /callback\.searchParams\.set\("next", "\/reset-password"\)/);
+  assert.match(callback, /const isPasswordRecovery = next === "\/reset-password"/);
+  assert.match(callback, /if \(!isPasswordRecovery\) \{/);
+  assert.match(callback, /return redirectWithoutCaching\(next, url\.origin\)/);
+  assert.match(reset, /supabase\.auth\.getUser\(\)/);
+});
