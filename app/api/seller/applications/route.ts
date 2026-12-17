@@ -1,3 +1,4 @@
+import { createAdminClient } from "../../../../lib/supabase/admin";
 import { createClient } from "../../../../lib/supabase/server";
 
 type ApplicationInput = {
@@ -48,6 +49,33 @@ export async function POST(request: Request) {
     return Response.json({ error: "Enter a valid contact number." }, { status: 400 });
   }
 
+  // seller_applications.user_id references profiles.id. Some existing Auth
+  // accounts predate profile creation, so safely create the missing profile
+  // from the already-verified session identity before inserting the application.
+  try {
+    const admin = createAdminClient();
+    const profile = {
+      id: user.id,
+      ...(typeof user.user_metadata?.full_name === "string"
+        ? { full_name: user.user_metadata.full_name }
+        : {}),
+      ...(user.email ? { email: user.email } : {}),
+    };
+    const { error: profileError } = await admin
+      .from("profiles")
+      .upsert(profile, { onConflict: "id", ignoreDuplicates: true });
+
+    if (profileError) {
+      console.error("seller_application_profile_bootstrap_failed", {
+        code: profileError.code ?? "unknown",
+      });
+      return Response.json({ error: "We could not prepare your account for seller applications. Please try again or contact the FIT DISTRICT team." }, { status: 503 });
+    }
+  } catch {
+    console.error("seller_application_profile_bootstrap_unavailable");
+    return Response.json({ error: "Seller applications are temporarily unavailable. Please try again shortly." }, { status: 503 });
+  }
+
   const { error } = await supabase.from("seller_applications").insert({
     user_id: user.id,
     business_name: businessName,
@@ -63,6 +91,9 @@ export async function POST(request: Request) {
   }
 
   if (error) {
+    console.error("seller_application_insert_failed", {
+      code: error.code ?? "unknown",
+    });
     return Response.json({ error: "Your application could not be submitted. Please try again or contact the FIT DISTRICT team." }, { status: 500 });
   }
 
