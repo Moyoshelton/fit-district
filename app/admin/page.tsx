@@ -35,7 +35,7 @@ export default function AdminDashboardPage() {
 
   return <main className="min-h-screen bg-neutral-50 px-4 py-8 text-black">
     <div className="mx-auto max-w-5xl">
-      <div className="flex items-center justify-between"><Link href="/" className="text-xs font-black tracking-widest">FIT DISTRICT</Link><Link href="/seller" className="text-[9px] font-bold uppercase underline">Seller workspace</Link></div>
+      <div className="flex items-center justify-between"><Link href="/" className="text-xs font-black tracking-widest">FIT DISTRICT</Link><Link href="/dashboard" className="text-[9px] font-bold uppercase underline">Dashboard</Link></div>
       <p className="mt-10 text-[9px] font-bold uppercase tracking-[.2em] text-neutral-500">Synexis platform administration</p>
       <h1 className="mt-2 text-4xl font-black uppercase">Control centre.</h1>
       {status === "loading" && <p className="mt-8 text-sm text-neutral-500">Verifying administrator access...</p>}
