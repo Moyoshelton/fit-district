@@ -6,7 +6,7 @@
 revoke insert, update, delete on table public.seller_applications
   from anon, authenticated;
 
-grant select on table public.seller_applications to authenticated;
+grant select on table public.seller_applications, public.seller_members to authenticated;
 
 grant insert (
   user_id,
