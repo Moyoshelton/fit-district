@@ -12,7 +12,7 @@ const api = await readFile(
 );
 
 test("authenticated sellers can read their own applications and insert only application details", () => {
-  assert.match(migration, /grant select on table public\.seller_applications to authenticated/i);
+  assert.match(migration, /grant select on table public\.seller_applications, public\.seller_members to authenticated/i);
   assert.match(
     migration,
     /grant insert\s*\(\s*user_id,\s*business_name,\s*description,\s*contact_email,\s*contact_phone\s*\)\s*on table public\.seller_applications to authenticated/is,
