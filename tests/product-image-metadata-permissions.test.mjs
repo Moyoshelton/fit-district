@@ -8,8 +8,8 @@ const imageRoute = readFileSync(new URL("../app/api/seller/products/[productId]/
 
 test("seller image metadata migration grants only the operations and columns used by the gallery", () => {
   const executableSql = migration.replace(/--.*$/gm, "");
-  assert.match(executableSql, /grant insert (product_id, image_url, alt_text, display_order, is_primary)/);
-  assert.match(executableSql, /grant update (is_primary)/);
+  assert.match(executableSql, /grant insert \\(product_id, image_url, alt_text, display_order, is_primary\\)/);
+  assert.match(executableSql, /grant update \\(is_primary\\)/);
   assert.match(executableSql, /grant delete/);
   assert.match(executableSql, /to authenticated/);
   assert.doesNotMatch(executableSql, /to anon/);
