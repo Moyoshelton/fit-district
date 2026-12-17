@@ -19,7 +19,7 @@ create table if not exists public.shipment_events (
  id uuid primary key default gen_random_uuid(),
  shipment_id uuid not null references public.shipments(id) on delete cascade,
  status text not null check (status in ('pending','label_created','awaiting_collection','collected_from_seller','received_at_hub','verified_at_hub','ready_for_collection','in_transit','out_for_delivery','delivered','failed','returned','collected')),
- public_note text, internal_note text, location text,
+ public_note text, location text,
  created_by uuid references auth.users(id),
  created_at timestamptz not null default now()
 );
