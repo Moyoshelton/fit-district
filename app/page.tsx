@@ -507,6 +507,53 @@ export default function Home() {
       {/* BRAND LOGO CAROUSEL — DIRECTLY UNDER HEADER */}
       <BrandExperience brands={liveBrands} />
 
+      {/* OUTFIT INSPIRATION — BELOW THE BRAND LOGOS AND SLIDESHOW */}
+      <section className="mx-auto max-w-[1500px] px-4 pb-10 pt-8 sm:px-7 lg:px-12">
+        <div className="mb-4 mt-2 flex items-end justify-between gap-4">
+          <div>
+            <p className="text-[9px] font-black uppercase tracking-[0.2em] text-neutral-500">OUTFIT INSPIRATION</p>
+            <p className="mt-1 text-xs text-neutral-500">Real looks from the creators shaping the district.</p>
+          </div>
+          <span className="shrink-0 text-[9px] font-black uppercase tracking-widest text-neutral-400">{String(filteredOutfits.length).padStart(2, "0")} LOOKS</span>
+        </div>
+
+        {filteredOutfits.length > 0 ? (
+          <div className="fd-inspiration-grid">
+            {filteredOutfits.map((outfit: any, index: number) => (
+              <a
+                key={outfit.id}
+                href={`/inspiration/${outfit.id}`}
+                className="fd-inspiration-card"
+                aria-label={`View ${outfit.name} by ${outfit.creatorName}`}
+              >
+                <div className={`fd-inspiration-image fd-inspiration-image-${index % 4}`}>
+                  {outfit.image ? (
+                    <img src={outfit.image} alt={outfit.name} loading="lazy" />
+                  ) : (
+                    <div className="fd-inspiration-placeholder">FIT DISTRICT / STYLE JOURNAL</div>
+                  )}
+                  <span className="fd-inspiration-open" aria-hidden="true">↗</span>
+                </div>
+                <div className="fd-inspiration-caption">
+                  <div className="min-w-0">
+                    <h3>{outfit.name}</h3>
+                    <p>{outfit.creatorName}</p>
+                  </div>
+                  <span aria-hidden="true">↗</span>
+                </div>
+              </a>
+            ))}
+          </div>
+        ) : (
+          <div className="border-y border-neutral-200 py-10 text-center">
+            <p className="text-sm font-black uppercase">No looks found.</p>
+            <p className="mt-2 text-xs text-neutral-500">Try another search to explore the district.</p>
+          </div>
+        )}
+
+      </section>
+
+
       {/* INTRODUCTION */}
       <section className="mx-auto max-w-[1500px] px-4 pb-7 pt-9 sm:px-7 sm:pt-12 lg:px-12 lg:pt-16">
         <p className="mb-3 text-[9px] font-bold uppercase tracking-[0.22em] text-neutral-500 sm:text-[10px]">
@@ -576,48 +623,6 @@ export default function Home() {
             />
           </div>
         </div>
-
-        <div className="mb-4 mt-2 flex items-end justify-between gap-4">
-          <div>
-            <p className="text-[9px] font-black uppercase tracking-[0.2em] text-neutral-500">OUTFIT INSPIRATION</p>
-            <p className="mt-1 text-xs text-neutral-500">Real looks from the creators shaping the district.</p>
-          </div>
-          <span className="shrink-0 text-[9px] font-black uppercase tracking-widest text-neutral-400">{String(filteredOutfits.length).padStart(2, "0")} LOOKS</span>
-        </div>
-
-        {filteredOutfits.length > 0 ? (
-          <div className="fd-inspiration-grid">
-            {filteredOutfits.map((outfit: any, index: number) => (
-              <a
-                key={outfit.id}
-                href={`/inspiration/${outfit.id}`}
-                className="fd-inspiration-card"
-                aria-label={`View ${outfit.name} by ${outfit.creatorName}`}
-              >
-                <div className={`fd-inspiration-image fd-inspiration-image-${index % 4}`}>
-                  {outfit.image ? (
-                    <img src={outfit.image} alt={outfit.name} loading="lazy" />
-                  ) : (
-                    <div className="fd-inspiration-placeholder">FIT DISTRICT / STYLE JOURNAL</div>
-                  )}
-                  <span className="fd-inspiration-open" aria-hidden="true">↗</span>
-                </div>
-                <div className="fd-inspiration-caption">
-                  <div className="min-w-0">
-                    <h3>{outfit.name}</h3>
-                    <p>{outfit.creatorName}</p>
-                  </div>
-                  <span aria-hidden="true">↗</span>
-                </div>
-              </a>
-            ))}
-          </div>
-        ) : (
-          <div className="border-y border-neutral-200 py-10 text-center">
-            <p className="text-sm font-black uppercase">No looks found.</p>
-            <p className="mt-2 text-xs text-neutral-500">Try another search to explore the district.</p>
-          </div>
-        )}
 
         <div className="mb-7 mt-14 flex items-center justify-between gap-4 border-t border-black pt-6">
           <div>
