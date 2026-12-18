@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { createClient } from "../../../lib/supabase/client";
 
 type Outfit = {
@@ -16,7 +16,7 @@ type Outfit = {
 
 type OutfitImage = { id: string; image_url: string; alt_text: string | null; display_order: number };
 
-export default function InspirationDetailPage() {
+function InspirationDetailContent() {
   const params = useParams<{ outfitId: string }>();
   const outfitId = params.outfitId;
   const [outfit, setOutfit] = useState<Outfit | null>(null);
@@ -143,5 +143,14 @@ export default function InspirationDetailPage() {
         )}
       </div>
     </main>
+  );
+}
+
+
+export default function InspirationDetailPage() {
+  return (
+    <Suspense fallback={<main className="min-h-screen bg-white px-4 py-16 text-sm text-neutral-500">Loading this look...</main>}>
+      <InspirationDetailContent />
+    </Suspense>
   );
 }
