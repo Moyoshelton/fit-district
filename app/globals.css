@@ -940,3 +940,25 @@ nav.fixed.bottom-0 a:active { transform: scale(.96); }
   .fd-inspiration-image img, .fd-inspiration-open, .brand-picker .brand-picker-mark,
   nav.fixed.bottom-0 a { transition: none !important; }
 }
+
+
+/* Shared control language across storefront, customer, seller and admin services. */
+button {
+  font-family: var(--font-geist-sans), "Helvetica Neue", Arial, sans-serif;
+  font-weight: 800;
+  letter-spacing: .025em;
+  transition:
+    background-color .18s ease,
+    color .18s ease,
+    border-color .18s ease,
+    box-shadow .18s ease,
+    transform .18s ease;
+}
+button:active:not(:disabled) { transform: translateY(1px); }
+button:disabled { cursor: not-allowed; opacity: .52; }
+input, textarea, select {
+  font-family: var(--font-geist-sans), "Helvetica Neue", Arial, sans-serif;
+}
+a[class*="bg-black"], a[class*="bg-white"] {
+  transition: background-color .18s ease, color .18s ease, border-color .18s ease;
+}
