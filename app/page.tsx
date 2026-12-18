@@ -415,6 +415,33 @@ export default function Home() {
         Discover. Explore. Find your fit.
       </div>
 
+      {/* EDITORIAL HERO — SINGLE CAMPAIGN IMAGE, NO THUMBNAIL STRIP */}
+      <section aria-label="FIT DISTRICT editorial campaign" className="bg-[#111] px-3 pb-3 pt-3 text-white sm:px-5 sm:pb-5">
+        <div className="mx-auto max-w-[1500px]">
+          <div className="mb-3 overflow-hidden bg-[#f3f3f3] px-2 py-1 text-center text-black sm:mb-5 sm:px-4 sm:py-2">
+            <a href="#home" className="block whitespace-nowrap text-[clamp(2.4rem,11.8vw,10rem)] font-black uppercase leading-[0.82] tracking-[-0.085em]" aria-label="FIT DISTRICT home">FIT DISTRICT</a>
+          </div>
+          <div className="relative isolate min-h-[430px] overflow-hidden bg-neutral-900 sm:min-h-[560px] lg:min-h-[680px]">
+            <img src="https://images.unsplash.com/photo-1623596305214-19f21cbf48ee?auto=format&fit=crop&fm=jpg&ixid=NHwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&ixlib=rb-4.1.0&q=85&w=2400" alt="Streetwear editorial campaign" className="absolute inset-0 -z-20 h-full w-full object-cover object-center grayscale" fetchPriority="high" />
+            <div className="absolute inset-0 -z-10 bg-gradient-to-t from-black/80 via-black/15 to-black/10" />
+            <div className="absolute inset-0 -z-10 bg-black/10 mix-blend-multiply" />
+            <div className="absolute left-4 top-4 right-4 flex items-center justify-between text-[8px] font-bold uppercase tracking-[0.2em] text-white/85 sm:left-7 sm:right-7 sm:top-7 sm:text-[10px]">
+              <span>FIT DISTRICT® / ZW</span><span>INDEPENDENT FASHION CULTURE</span>
+            </div>
+            <div className="absolute bottom-5 left-4 right-4 flex flex-col justify-between gap-8 sm:bottom-9 sm:left-7 sm:right-7 lg:bottom-12 lg:left-10 lg:right-10 lg:flex-row lg:items-end">
+              <div className="max-w-3xl">
+                <p className="mb-3 text-[9px] font-bold uppercase tracking-[0.24em] text-white/75 sm:text-[10px]">A NEW UNIFORM / A NEW PERSPECTIVE</p>
+                <h1 className="text-[clamp(2.8rem,8vw,7.8rem)] font-black uppercase leading-[0.82] tracking-[-0.075em]">BUILT FROM<br />THE DISTRICT.</h1>
+              </div>
+              <div className="flex items-end justify-between gap-5 lg:max-w-[330px] lg:pb-1">
+                <p className="max-w-[230px] text-[9px] leading-[1.6] text-white/80 sm:text-[10px]">Independent labels. Individual expression. The people and pieces shaping the culture.</p>
+                <a href="#brands" className="shrink-0 border-b border-white pb-2 text-[9px] font-bold uppercase tracking-[0.16em]">Explore ↓</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* HEADER */}
       <header className="sticky top-0 z-50 border-b border-neutral-200 bg-white/95 backdrop-blur-md">
         <div className="mx-auto flex h-[68px] max-w-[1500px] items-center justify-between px-4 sm:px-7 lg:px-12">
