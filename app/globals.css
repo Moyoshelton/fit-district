@@ -708,3 +708,235 @@ body {
     transition: none !important;
   }
 }
+
+
+/* FIT DISTRICT — cohesive editorial design foundation */
+:root {
+  --fd-ink: #101010;
+  --fd-paper: #ffffff;
+  --fd-soft: #f4f3f0;
+  --fd-muted: #777773;
+  --fd-line: #deded9;
+  --fd-accent: #d7f35b;
+  --fd-display-tracking: -.075em;
+}
+html { scroll-behavior: smooth; }
+body {
+  background: var(--fd-paper);
+  color: var(--fd-ink);
+  font-family: var(--font-geist-sans), "Helvetica Neue", Arial, sans-serif;
+  font-feature-settings: "ss01" on, "cv11" on;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+h1, h2, h3, h4, button, input, select, textarea {
+  font-family: var(--font-geist-sans), "Helvetica Neue", Arial, sans-serif;
+}
+h1, h2, h3 { text-wrap: balance; }
+button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+button { font-weight: 750; }
+:focus-visible {
+  outline: 3px solid var(--fd-accent);
+  outline-offset: 3px;
+}
+::selection { background: var(--fd-accent); color: var(--fd-ink); }
+
+/* Brand directory: the logo itself is the focal point, not a rectangular tile. */
+.brand-picker {
+  align-items: flex-start;
+  gap: clamp(.7rem, 2vw, 1.5rem) !important;
+  padding-block: .6rem 1rem !important;
+}
+.brand-picker .brand-picker-item {
+  display: flex !important;
+  width: 88px !important;
+  min-width: 88px !important;
+  flex: 0 0 88px !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: .55rem !important;
+  padding: .25rem .25rem .5rem !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: var(--fd-ink) !important;
+  box-shadow: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+}
+.brand-picker .brand-picker-mark {
+  display: grid !important;
+  width: 62px !important;
+  height: 62px !important;
+  flex: 0 0 62px !important;
+  place-items: center !important;
+  overflow: hidden !important;
+  border: 1px solid #d5d5d0 !important;
+  border-radius: 50% !important;
+  background: #f4f3f0 !important;
+  color: var(--fd-ink) !important;
+  font-size: 15px !important;
+  font-weight: 900 !important;
+  transition: border-color .2s ease, transform .2s ease, background .2s ease !important;
+}
+.brand-picker .brand-picker-logo {
+  width: 62px !important;
+  height: 62px !important;
+  object-fit: contain !important;
+  padding: 9px !important;
+}
+.brand-picker .brand-picker-item.is-active .brand-picker-mark {
+  width: 66px !important;
+  height: 66px !important;
+  flex-basis: 66px !important;
+  border: 2px solid var(--fd-ink) !important;
+  background: #fff !important;
+  transform: scale(1.035) !important;
+}
+.brand-picker .brand-picker-item.is-active .brand-picker-logo {
+  width: 66px !important;
+  height: 66px !important;
+}
+.brand-picker .brand-picker-name {
+  max-width: 100%;
+  overflow: hidden;
+  color: currentColor !important;
+  font-size: 9px !important;
+  font-weight: 850 !important;
+  letter-spacing: .09em !important;
+  line-height: 1.2;
+  text-align: center;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+}
+.brand-feature-monogram, .brand-feature-logo {
+  border-radius: 50%;
+  object-fit: contain;
+}
+.brand-feature-logo { padding: 5px; background: #f4f3f0; }
+
+/* Image-led, Pinterest-inspired outfit discovery. */
+.fd-inspiration-grid {
+  columns: 2;
+  column-gap: 12px;
+}
+.fd-inspiration-card {
+  display: block;
+  break-inside: avoid;
+  margin: 0 0 20px;
+  color: var(--fd-ink);
+  text-decoration: none;
+}
+.fd-inspiration-image {
+  position: relative;
+  overflow: hidden;
+  background: var(--fd-soft);
+}
+.fd-inspiration-image img {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-height: 180px;
+  object-fit: cover;
+  transition: transform .65s cubic-bezier(.2,.7,.2,1), filter .35s ease;
+}
+.fd-inspiration-image-0 img { aspect-ratio: 4 / 5; }
+.fd-inspiration-image-1 img { aspect-ratio: 3 / 4; }
+.fd-inspiration-image-2 img { aspect-ratio: 4 / 5.5; }
+.fd-inspiration-image-3 img { aspect-ratio: 1 / 1.18; }
+.fd-inspiration-card:hover .fd-inspiration-image img { transform: scale(1.035); }
+.fd-inspiration-open {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 50%;
+  background: #fff;
+  color: #111;
+  font-size: 17px;
+  font-weight: 800;
+  opacity: 0;
+  transform: translateY(5px);
+  transition: opacity .2s ease, transform .2s ease;
+}
+.fd-inspiration-card:hover .fd-inspiration-open,
+.fd-inspiration-card:focus-visible .fd-inspiration-open { opacity: 1; transform: translateY(0); }
+.fd-inspiration-placeholder {
+  display: grid;
+  min-height: 230px;
+  place-items: center;
+  padding: 1rem;
+  color: #777;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: .15em;
+  text-align: center;
+}
+.fd-inspiration-caption {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: .6rem;
+  padding-top: 9px;
+}
+.fd-inspiration-caption h3 {
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: -.035em;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+}
+.fd-inspiration-caption p {
+  margin-top: 4px;
+  color: var(--fd-muted);
+  font-size: 9px;
+  font-weight: 650;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.fd-inspiration-caption > span {
+  flex: 0 0 auto;
+  font-size: 14px;
+  font-weight: 900;
+}
+.fd-bottom-nav-icon {
+  display: grid;
+  width: 27px;
+  height: 27px;
+  place-items: center;
+}
+.fd-bottom-nav-icon svg { width: 24px; height: 24px; stroke-width: 2.35; }
+nav.fixed.bottom-0 {
+  min-height: 68px;
+  padding-top: 9px;
+  padding-bottom: max(9px, env(safe-area-inset-bottom));
+  border-top: 1px solid #d8d8d3;
+  box-shadow: 0 -8px 24px rgb(0 0 0 / 4%);
+}
+nav.fixed.bottom-0 a { min-height: 48px; gap: 3px; font-weight: 850; }
+nav.fixed.bottom-0 a:active { transform: scale(.96); }
+@media (min-width: 640px) {
+  .fd-inspiration-grid { columns: 3; column-gap: 18px; }
+  .fd-inspiration-card { margin-bottom: 24px; }
+  .fd-inspiration-caption h3 { font-size: 14px; }
+}
+@media (min-width: 1024px) {
+  .fd-inspiration-grid { columns: 4; column-gap: 22px; }
+}
+@media (max-width: 700px) {
+  .brand-picker .brand-picker-item { width: 82px !important; min-width: 82px !important; flex-basis: 82px !important; }
+  .brand-picker .brand-picker-mark, .brand-picker .brand-picker-logo { width: 58px !important; height: 58px !important; flex-basis: 58px !important; }
+  .brand-picker .brand-picker-item.is-active .brand-picker-mark,
+  .brand-picker .brand-picker-item.is-active .brand-picker-logo { width: 62px !important; height: 62px !important; flex-basis: 62px !important; }
+  .fd-inspiration-open { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .fd-inspiration-image img, .fd-inspiration-open, .brand-picker .brand-picker-mark,
+  nav.fixed.bottom-0 a { transition: none !important; }
+}
