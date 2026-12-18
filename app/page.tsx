@@ -440,7 +440,7 @@ export default function Home() {
                 className="h-5 w-5"
                 fill="none"
                 stroke="currentColor"
-                strokeWidth="1.7"
+                strokeWidth="2.2"
               >
                 <circle cx="11" cy="11" r="7" />
                 <path d="m16 16 4 4" />
@@ -453,7 +453,7 @@ export default function Home() {
                 className="h-5 w-5"
                 fill="none"
                 stroke="currentColor"
-                strokeWidth="1.7"
+                strokeWidth="2.2"
               >
                 <circle cx="12" cy="8" r="4" />
                 <path d="M4 21c0-4 3.5-7 8-7s8 3 8 7" />
@@ -466,7 +466,7 @@ export default function Home() {
                 className="h-5 w-5"
                 fill="none"
                 stroke="currentColor"
-                strokeWidth="1.7"
+                strokeWidth="2.2"
               >
                 <path d="M5 8h14l1 13H4L5 8Z" />
                 <path d="M9 9V6a3 3 0 0 1 6 0v3" />
@@ -561,7 +561,7 @@ export default function Home() {
               className="h-4 w-4 shrink-0"
               fill="none"
               stroke="currentColor"
-              strokeWidth="1.7"
+              strokeWidth="2.2"
             >
               <circle cx="11" cy="11" r="7" />
               <path d="m16 16 4 4" />
@@ -633,7 +633,7 @@ export default function Home() {
               key={category}
               type="button"
               onClick={() => setActiveCategory(category)}
-              className={`shrink-0 rounded-full border px-4 py-2.5 text-[9px] font-bold uppercase tracking-wider transition ${
+              className={`shrink-0 border px-4 py-2.5 text-[9px] font-black uppercase tracking-[0.12em] transition ${
                 activeCategory === category
                   ? "border-black bg-black text-white"
                   : "border-neutral-300 bg-white hover:border-black"
