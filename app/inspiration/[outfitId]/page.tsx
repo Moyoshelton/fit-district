@@ -51,10 +51,11 @@ export default function InspirationDetailPage() {
           .eq("outfit_id", outfitId)
           .order("display_order", { ascending: true });
 
-        if (imageError) throw imageError;
+        // The cover image is sufficient for the public look page. If gallery-image
+        // visibility is restricted by existing storage policies, keep the page usable.
         if (active) {
           setOutfit(data as Outfit);
-          setImages((imageRows || []) as OutfitImage[]);
+          setImages(imageError ? [] : ((imageRows || []) as OutfitImage[]));
         }
       } catch (cause) {
         if (active) setError(cause instanceof Error ? cause.message : "This look could not be loaded.");
