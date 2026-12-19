@@ -352,7 +352,15 @@ export default function Home() {
 
         const mappedOutfits = (outfitsResult.data || []).map((row: any) => {
           const creator = Array.isArray(row.creator_profiles) ? row.creator_profiles[0] : row.creator_profiles;
-          return { id: `outfit-${row.id}`, name: row.title, seller: creator?.display_name || "", category: "Outfits", type: "OUTFIT", price: "VIEW LOOK", image: row.cover_image_url || null, description: row.description };
+          return {
+            id: row.id,
+            name: row.title,
+            creatorName: creator?.display_name || "FIT DISTRICT CREATOR",
+            category: "Outfits",
+            image: row.cover_image_url || null,
+            description: row.description || "",
+            publishedAt: row.published_at,
+          };
         });
 
         if (!cancelled) {
@@ -370,7 +378,16 @@ export default function Home() {
     return () => { cancelled = true; };
   }, []);
 
-  const catalogProducts = [...liveOutfits, ...liveProducts];
+  const catalogProducts = liveProducts;
+  const filteredOutfits = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    return liveOutfits.filter((outfit) =>
+      !query ||
+      outfit.name.toLowerCase().includes(query) ||
+      outfit.creatorName.toLowerCase().includes(query) ||
+      outfit.description.toLowerCase().includes(query)
+    );
+  }, [search, liveOutfits]);
   const categoryOptions = ["Everything", ...liveCategories];
   const filteredProducts = useMemo(() => {
     return catalogProducts.filter((product) => {
@@ -398,6 +415,33 @@ export default function Home() {
         Discover. Explore. Find your fit.
       </div>
 
+      {/* EDITORIAL HERO — SINGLE CAMPAIGN IMAGE, NO THUMBNAIL STRIP */}
+      <section aria-label="FIT DISTRICT editorial campaign" className="bg-[#111] px-3 pb-3 pt-3 text-white sm:px-5 sm:pb-5">
+        <div className="mx-auto max-w-[1500px]">
+          <div className="mb-3 overflow-hidden bg-[#f3f3f3] px-2 py-1 text-center text-black sm:mb-5 sm:px-4 sm:py-2">
+            <a href="#home" className="block whitespace-nowrap text-[clamp(2.4rem,11.8vw,10rem)] font-black uppercase leading-[0.82] tracking-[-0.085em]" aria-label="FIT DISTRICT home">FIT DISTRICT</a>
+          </div>
+          <div className="relative isolate min-h-[430px] overflow-hidden bg-neutral-900 sm:min-h-[560px] lg:min-h-[760px] xl:min-h-[820px]">
+            <img src="https://images.unsplash.com/photo-1623596305214-19f21cbf48ee?auto=format&fit=crop&fm=jpg&ixid=NHwxMjA3fDA%3D&ixlib=rb-4.1.0&q=60&w=3000" alt="Streetwear editorial campaign" className="absolute inset-0 -z-20 h-full w-full object-cover object-[center_38%] grayscale lg:object-[center_16%]" fetchPriority="high" />
+            <div className="absolute inset-0 -z-10 bg-gradient-to-t from-black/80 via-black/15 to-black/10" />
+            <div className="absolute inset-0 -z-10 bg-black/10 mix-blend-multiply" />
+            <div className="absolute left-4 top-4 right-4 flex items-center justify-between text-[8px] font-bold uppercase tracking-[0.2em] text-white/85 sm:left-7 sm:right-7 sm:top-7 sm:text-[10px]">
+              <span>FIT DISTRICT® / ZW</span><span>INDEPENDENT FASHION CULTURE</span>
+            </div>
+            <div className="absolute bottom-5 left-4 right-4 flex flex-col justify-between gap-8 sm:bottom-9 sm:left-7 sm:right-7 lg:bottom-12 lg:left-10 lg:right-10 lg:flex-row lg:items-end">
+              <div className="max-w-3xl">
+                <p className="mb-3 text-[9px] font-bold uppercase tracking-[0.24em] text-white/75 sm:text-[10px]">A NEW UNIFORM / A NEW PERSPECTIVE</p>
+                <h1 className="text-[clamp(2.8rem,8vw,7.8rem)] font-black uppercase leading-[0.82] tracking-[-0.075em]">BUILT FROM<br />THE DISTRICT.</h1>
+              </div>
+              <div className="flex items-end justify-between gap-5 lg:max-w-[330px] lg:pb-1">
+                <p className="max-w-[230px] text-[9px] leading-[1.6] text-white/80 sm:text-[10px]">Independent labels. Individual expression. The people and pieces shaping the culture.</p>
+                <a href="#brands" className="shrink-0 border-b border-white pb-2 text-[9px] font-bold uppercase tracking-[0.16em]">Explore ↓</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* HEADER */}
       <header className="sticky top-0 z-50 border-b border-neutral-200 bg-white/95 backdrop-blur-md">
         <div className="mx-auto flex h-[68px] max-w-[1500px] items-center justify-between px-4 sm:px-7 lg:px-12">
@@ -423,7 +467,7 @@ export default function Home() {
                 className="h-5 w-5"
                 fill="none"
                 stroke="currentColor"
-                strokeWidth="1.7"
+                strokeWidth="2.2"
               >
                 <circle cx="11" cy="11" r="7" />
                 <path d="m16 16 4 4" />
@@ -436,7 +480,7 @@ export default function Home() {
                 className="h-5 w-5"
                 fill="none"
                 stroke="currentColor"
-                strokeWidth="1.7"
+                strokeWidth="2.2"
               >
                 <circle cx="12" cy="8" r="4" />
                 <path d="M4 21c0-4 3.5-7 8-7s8 3 8 7" />
@@ -449,7 +493,7 @@ export default function Home() {
                 className="h-5 w-5"
                 fill="none"
                 stroke="currentColor"
-                strokeWidth="1.7"
+                strokeWidth="2.2"
               >
                 <path d="M5 8h14l1 13H4L5 8Z" />
                 <path d="M9 9V6a3 3 0 0 1 6 0v3" />
@@ -489,6 +533,53 @@ export default function Home() {
 
       {/* BRAND LOGO CAROUSEL — DIRECTLY UNDER HEADER */}
       <BrandExperience brands={liveBrands} />
+
+      {/* OUTFIT INSPIRATION — BELOW THE BRAND LOGOS AND SLIDESHOW */}
+      <section className="mx-auto max-w-[1500px] px-4 pb-10 pt-8 sm:px-7 lg:px-12">
+        <div className="mb-4 mt-2 flex items-end justify-between gap-4">
+          <div>
+            <p className="text-[9px] font-black uppercase tracking-[0.2em] text-neutral-500">OUTFIT INSPIRATION</p>
+            <p className="mt-1 text-xs text-neutral-500">Real looks from the creators shaping the district.</p>
+          </div>
+          <span className="shrink-0 text-[9px] font-black uppercase tracking-widest text-neutral-400">{String(filteredOutfits.length).padStart(2, "0")} LOOKS</span>
+        </div>
+
+        {filteredOutfits.length > 0 ? (
+          <div className="fd-inspiration-grid">
+            {filteredOutfits.map((outfit: any, index: number) => (
+              <a
+                key={outfit.id}
+                href={`/inspiration/${outfit.id}`}
+                className="fd-inspiration-card"
+                aria-label={`View ${outfit.name} by ${outfit.creatorName}`}
+              >
+                <div className={`fd-inspiration-image fd-inspiration-image-${index % 4}`}>
+                  {outfit.image ? (
+                    <img src={outfit.image} alt={outfit.name} loading="lazy" />
+                  ) : (
+                    <div className="fd-inspiration-placeholder">FIT DISTRICT / STYLE JOURNAL</div>
+                  )}
+                  <span className="fd-inspiration-open" aria-hidden="true">↗</span>
+                </div>
+                <div className="fd-inspiration-caption">
+                  <div className="min-w-0">
+                    <h3>{outfit.name}</h3>
+                    <p>{outfit.creatorName}</p>
+                  </div>
+                  <span aria-hidden="true">↗</span>
+                </div>
+              </a>
+            ))}
+          </div>
+        ) : (
+          <div className="border-y border-neutral-200 py-10 text-center">
+            <p className="text-sm font-black uppercase">No looks found.</p>
+            <p className="mt-2 text-xs text-neutral-500">Try another search to explore the district.</p>
+          </div>
+        )}
+
+      </section>
+
 
       {/* INTRODUCTION */}
       <section className="mx-auto max-w-[1500px] px-4 pb-7 pt-9 sm:px-7 sm:pt-12 lg:px-12 lg:pt-16">
@@ -530,11 +621,11 @@ export default function Home() {
       >
         <div className="mb-7 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="mb-2 text-[9px] font-bold uppercase tracking-[0.2em] text-neutral-500">
-              A LITTLE INSPIRATION
+            <p className="mb-2 text-[9px] font-black uppercase tracking-[0.24em] text-neutral-500">
+              THE DISTRICT / STYLE JOURNAL
             </p>
-            <h2 className="text-3xl font-black uppercase tracking-[-0.065em] sm:text-5xl">
-              FIND SOMETHING YOU LIKE.
+            <h2 className="text-3xl font-black uppercase tracking-[-0.075em] sm:text-5xl">
+              STYLE IS EVERYWHERE.
             </h2>
           </div>
 
@@ -544,7 +635,7 @@ export default function Home() {
               className="h-4 w-4 shrink-0"
               fill="none"
               stroke="currentColor"
-              strokeWidth="1.7"
+              strokeWidth="2.2"
             >
               <circle cx="11" cy="11" r="7" />
               <path d="m16 16 4 4" />
@@ -560,13 +651,21 @@ export default function Home() {
           </div>
         </div>
 
+        <div className="mb-7 mt-14 flex items-center justify-between gap-4 border-t border-black pt-6">
+          <div>
+            <p className="text-[9px] font-black uppercase tracking-[0.2em] text-neutral-500">SHOP THE DISTRICT</p>
+            <h3 className="mt-1 text-2xl font-black uppercase tracking-[-0.06em] sm:text-3xl">PIECES WORTH FINDING.</h3>
+          </div>
+          <span className="text-[9px] font-black uppercase tracking-widest text-neutral-400">{String(filteredProducts.length).padStart(2, "0")} ITEMS</span>
+        </div>
+
         <div className="mb-7 flex snap-x gap-2 overflow-x-auto pb-2">
           {categoryOptions.map((category) => (
             <button
               key={category}
               type="button"
               onClick={() => setActiveCategory(category)}
-              className={`shrink-0 rounded-full border px-4 py-2.5 text-[9px] font-bold uppercase tracking-wider transition ${
+              className={`shrink-0 border px-4 py-2.5 text-[9px] font-black uppercase tracking-[0.12em] transition ${
                 activeCategory === category
                   ? "border-black bg-black text-white"
                   : "border-neutral-300 bg-white hover:border-black"
@@ -577,7 +676,7 @@ export default function Home() {
           ))}
         </div>
 
-        <div className="mb-3 flex items-center justify-between"><p className="text-[9px] font-bold uppercase tracking-widest text-neutral-400">LIVE FROM APPROVED STORES & CREATORS</p><a href="/sell" className="text-[9px] font-bold uppercase tracking-widest underline">Sell with us</a></div>
+        <div className="mb-3 flex items-center justify-between"><p className="text-[9px] font-black uppercase tracking-widest text-neutral-500">APPROVED BRAND COLLECTIONS</p><a href="/sell" className="text-[9px] font-black uppercase tracking-widest underline underline-offset-4">Sell with us ↗</a></div>
         <div className="grid grid-cols-2 gap-x-3 gap-y-7 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-4">
           {filteredProducts.map((product) => (
             <article key={product.id} className="group min-w-0">
@@ -698,18 +797,23 @@ export default function Home() {
       {/* MOBILE BOTTOM NAVIGATION */}
       <nav className="fixed bottom-0 left-0 right-0 z-40 grid grid-cols-4 border-t border-neutral-200 bg-white/95 py-2 backdrop-blur-md md:hidden">
         {[
-          { label: "Home", href: "#home", icon: "⌂" },
-          { label: "Brands", href: "#brands", icon: "◇" },
-          { label: "Discover", href: "#discover", icon: "⌕" },
-          { label: "Shop", href: "#shop", icon: "□" },
+          { label: "Home", href: "#home", icon: "home" },
+          { label: "Brands", href: "#brands", icon: "brands" },
+          { label: "Discover", href: "#discover", icon: "discover" },
+          { label: "Shop", href: "#shop", icon: "shop" },
         ].map((item) => (
           <a
             key={item.label}
             href={item.href}
             className="flex flex-col items-center gap-0.5 py-1 text-black"
           >
-            <span className="text-xl leading-6">{item.icon}</span>
-            <span className="text-[8px] font-bold uppercase tracking-wider">
+            <span className="fd-bottom-nav-icon" aria-hidden="true">
+              {item.icon === "home" && <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.35" strokeLinecap="round" strokeLinejoin="round"><path d="m3.5 10 8.5-7 8.5 7v10.5H3.5V10Z"/><path d="M9 20.5v-6h6v6"/></svg>}
+              {item.icon === "brands" && <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.35" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 12h7M12 8.5v7"/></svg>}
+              {item.icon === "discover" && <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.35" strokeLinecap="round" strokeLinejoin="round"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5M8.5 10.8h4.6M10.8 8.5v4.6"/></svg>}
+              {item.icon === "shop" && <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.35" strokeLinecap="round" strokeLinejoin="round"><path d="M4 8.5h16l-1.2 12H5.2L4 8.5Z"/><path d="M8.5 9V6a3.5 3.5 0 0 1 7 0v3"/></svg>}
+            </span>
+            <span className="text-[9px] font-black uppercase tracking-[0.12em]">
               {item.label}
             </span>
           </a>
