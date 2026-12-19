@@ -1062,3 +1062,68 @@ a[class*="bg-black"], a[class*="bg-white"] {
   .fd-product-gallery-main { min-height: 0; max-height: none; }
 }
 .fd-product-gallery-main img { display: block; }
+
+
+/* Shared marketplace action language, including seller and admin workspaces. */
+:root {
+  --fd-control-height: 44px;
+  --fd-control-border: #d4d4cf;
+  --fd-control-ink: #111;
+  --fd-control-muted: #666;
+}
+button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+  outline: 2px solid #111;
+  outline-offset: 3px;
+}
+.fd-seller-dashboard button,
+.fd-admin-dashboard button {
+  min-height: 36px;
+  border-radius: 0;
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: .11em;
+  text-transform: uppercase;
+}
+.fd-seller-dashboard button[class*="bg-black"],
+.fd-admin-dashboard button[class*="bg-black"] {
+  min-height: var(--fd-control-height);
+  padding: 0 1.15rem;
+  background: var(--fd-control-ink);
+  color: #fff;
+}
+.fd-seller-dashboard button[class*="bg-black"]:hover:not(:disabled),
+.fd-admin-dashboard button[class*="bg-black"]:hover:not(:disabled) {
+  background: #333;
+}
+.fd-seller-dashboard button[class*="border"],
+.fd-admin-dashboard button[class*="border"] {
+  border-color: var(--fd-control-border);
+}
+.fd-seller-dashboard input,
+.fd-seller-dashboard textarea,
+.fd-seller-dashboard select,
+.fd-admin-dashboard input,
+.fd-admin-dashboard textarea,
+.fd-admin-dashboard select {
+  border-radius: 0;
+  min-height: var(--fd-control-height);
+  font-size: 13px;
+}
+.fd-seller-dashboard button:disabled,
+.fd-admin-dashboard button:disabled { cursor: not-allowed; }
+.fd-seller-topbar a, .fd-admin-topbar a { text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.fd-admin-dashboard > div > h1 { letter-spacing: -.075em; }
+.fd-admin-dashboard a[class*="border"] {
+  min-height: 76px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  transition: border-color .18s ease, background-color .18s ease;
+}
+.fd-admin-dashboard a[class*="border"]:hover { border-color: #111; background: #fafaf8; }
+@media (max-width: 640px) {
+  .fd-seller-topbar { align-items: flex-start; }
+  .fd-seller-topbar > div { gap: .6rem 1rem; }
+  .fd-admin-topbar { align-items: flex-start; }
+}
