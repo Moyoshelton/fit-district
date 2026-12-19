@@ -422,7 +422,7 @@ export default function Home() {
             <a href="#home" className="block whitespace-nowrap text-[clamp(2.4rem,11.8vw,10rem)] font-black uppercase leading-[0.82] tracking-[-0.085em]" aria-label="FIT DISTRICT home">FIT DISTRICT</a>
           </div>
           <div className="relative isolate min-h-[430px] overflow-hidden bg-neutral-900 sm:min-h-[560px] lg:min-h-[760px] xl:min-h-[820px]">
-            <img src="https://images.unsplash.com/photo-1623596305214-19f21cbf48ee?auto=format&fit=crop&fm=jpg&ixid=NHwxMjA3fDA%3D&ixlib=rb-4.1.0&q=60&w=3000" alt="Streetwear editorial campaign" className="absolute inset-0 -z-20 h-full w-full object-cover object-[44%_38%] lg:object-[44%_16%]" fetchPriority="high" />
+            <img src="/images/fit-district-hero.webp" alt="Streetwear editorial campaign" className="absolute inset-0 -z-20 h-full w-full object-cover object-[44%_38%] lg:object-[44%_16%]" fetchPriority="high" />
             <div className="absolute inset-0 -z-10 bg-gradient-to-t from-black/80 via-black/15 to-black/10" />
             <div className="absolute inset-0 -z-10 bg-black/10 mix-blend-multiply" />
             <div className="absolute left-4 top-4 right-4 flex items-center justify-between text-[8px] font-bold uppercase tracking-[0.2em] text-white/85 sm:left-7 sm:right-7 sm:top-7 sm:text-[10px]">
