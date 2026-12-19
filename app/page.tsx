@@ -177,6 +177,18 @@ function BrandExperience({ brands }: { brands: any[] }) {
           </div>
           <p className="brand-feature-count">{productCount ? `${String(activeProduct + 1).padStart(2, "0")} / ${String(productCount).padStart(2, "0")}` : "NO PRODUCTS"}</p>
         </div>
+        <div className="brand-feature-product-pair" aria-label={`Featured products from ${brand.name}`}>
+          {(previewPair.length ? previewPair : [0]).slice(0, 2).map((productIndex) => {
+            const item = brand.products[productIndex];
+            if (!item) return null;
+            return <Link key={item.id} href={`/products/${item.id}`} className="brand-feature-product-tile">
+              <div className="brand-feature-product-image">{item.image ? <img src={item.image} alt={item.name} loading="lazy" /> : <span>IMAGE COMING SOON</span>}</div>
+              <div className="flex items-start justify-between gap-3 pt-3"><strong>{item.name}</strong><span>{item.price}</span></div>
+              <span className="mt-2 inline-block text-[8px] font-black uppercase tracking-widest underline underline-offset-4">Explore piece ↗</span>
+            </Link>;
+          })}
+          {!brand.products.length && <div className="brand-feature-brand-card">{brand.logoUrl ? <img src={brand.logoUrl} alt={brand.name} /> : <span>{brand.initials}</span>}<strong>{brand.name}</strong>{brand.description && <small>{brand.description}</small>}</div>}
+        </div>
         <div className="brand-feature-visual">
           <div className="brand-feature-image-frame">
             {showProducts && product ? (product.image ? <img key={product.image} src={product.image} alt={product.name} decoding="async" fetchPriority="high" /> : <div className="brand-feature-brand-card"><strong>{product.name}</strong><small>Product image not provided</small></div>) : <div key={brand.id} className="brand-feature-brand-card">{brand.logoUrl ? <img src={brand.logoUrl} alt={brand.name} /> : <span>{brand.initials}</span>}<strong>{brand.name}</strong>{brand.description && <small>{brand.description}</small>}</div>}
@@ -677,31 +689,25 @@ export default function Home() {
         </div>
 
         <div className="mb-3 flex items-center justify-between"><p className="text-[9px] font-black uppercase tracking-widest text-neutral-500">APPROVED BRAND COLLECTIONS</p><a href="/sell" className="text-[9px] font-black uppercase tracking-widest underline underline-offset-4">Sell with us ↗</a></div>
-        <div className="grid grid-cols-2 gap-x-3 gap-y-7 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-3 lg:gap-x-7 xl:grid-cols-4">
           {filteredProducts.map((product) => (
             <article key={product.id} className="group min-w-0">
-              <div className="block">
-                <div className="relative aspect-[3/4] overflow-hidden bg-neutral-100">
-                  {product.image ? <img src={product.image} alt={product.name} loading="lazy" className="h-full w-full object-cover transition duration-700 group-hover:scale-105" /> : <div className="flex h-full w-full items-center justify-center bg-neutral-100 px-3 text-center text-[8px] font-bold uppercase tracking-widest text-neutral-400">Image not provided</div>}
-                  <span className="absolute left-2 top-2 bg-white px-2 py-1.5 text-[7px] font-bold uppercase tracking-widest sm:left-3 sm:top-3 sm:text-[8px]">
+              <Link href={`/products/${product.id}`} className="block" aria-label={`View ${product.name}`}>
+                <div className="fd-product-card-image relative aspect-[4/5] overflow-hidden bg-[#f3f2ef] sm:aspect-[5/6]">
+                  {product.image ? <img src={product.image} alt={product.name} loading="lazy" className="h-full w-full object-contain p-2 sm:p-3 transition duration-500 group-hover:scale-[1.025]" /> : <div className="flex h-full w-full items-center justify-center px-3 text-center text-[9px] font-bold uppercase tracking-widest text-neutral-400">Image not provided</div>}
+                  <span className="absolute left-2 top-2 bg-white/95 px-2 py-1.5 text-[7px] font-bold uppercase tracking-widest sm:left-3 sm:top-3 sm:text-[8px]">
                     {product.type}
                   </span>
                 </div>
-
                 <div className="flex items-start justify-between gap-2 pt-3">
                   <div className="min-w-0">
-                    <h3 className="truncate text-[11px] font-bold sm:text-sm">
-                      {product.name}
-                    </h3>
-                    <p className="mt-1 truncate text-[8px] uppercase tracking-wider text-neutral-500 sm:text-[9px]">
-                      {product.seller}
-                    </p>
+                    <h3 className="truncate text-xs font-bold sm:text-sm">{product.name}</h3>
+                    <p className="mt-1 truncate text-[8px] uppercase tracking-wider text-neutral-500 sm:text-[9px]">{product.seller}</p>
                   </div>
-                  <span className="shrink-0 text-[10px] font-bold sm:text-xs">
-                    {product.price}
-                  </span>
+                  <span className="shrink-0 text-[10px] font-bold sm:text-xs">{product.price}</span>
                 </div>
-              </div>
+                <span className="mt-2 inline-block text-[8px] font-black uppercase tracking-widest underline underline-offset-4">View piece ↗</span>
+              </Link>
                 {product.type === "PRODUCT" && product.canPurchase && <button type="button" onClick={() => setPurchaseProduct(product)} className="mt-3 w-full border border-black px-3 py-3 text-[8px] font-bold uppercase tracking-widest transition hover:bg-black hover:text-white">Choose size & colour</button>}
                 {product.type === "PRODUCT" && !product.canPurchase && <p className="mt-3 border border-neutral-200 px-3 py-3 text-center text-[8px] font-bold uppercase tracking-widest text-neutral-500">{product.pricingMode === "on_request" ? "Price on request" : "Catalogue only · BWP"}</p>}
             </article>
