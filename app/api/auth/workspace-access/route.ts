@@ -5,7 +5,7 @@ export async function GET() {
   const { data: { user }, error: authError } = await supabase.auth.getUser();
 
   if (authError || !user) {
-    return Response.json({ seller: false }, {
+    return Response.json({ authenticated: false, seller: false }, {
       headers: { "Cache-Control": "private, no-store" },
     });
   }
@@ -17,7 +17,7 @@ export async function GET() {
     .eq("user_id", user.id)
     .limit(1);
 
-  return Response.json({ seller: !error && (data?.length ?? 0) > 0 }, {
+  return Response.json({ authenticated: true, seller: !error && (data?.length ?? 0) > 0 }, {
     headers: { "Cache-Control": "private, no-store" },
   });
 }
