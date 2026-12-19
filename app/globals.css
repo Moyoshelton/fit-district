@@ -1127,3 +1127,21 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   .fd-seller-topbar > div { gap: .6rem 1rem; }
   .fd-admin-topbar { align-items: flex-start; }
 }
+
+
+/* Shared base controls apply to every authenticated workflow, not just dashboards. */
+button {
+  min-height: 36px;
+  border-radius: 0;
+  font-weight: 800;
+}
+button[class*="bg-black"] {
+  min-height: 44px;
+}
+input, textarea, select {
+  border-radius: 0;
+}
+button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+  outline: 2px solid #111;
+  outline-offset: 3px;
+}
