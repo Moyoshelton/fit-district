@@ -300,7 +300,7 @@ export default function Home() {
     const result = await response.json();
     if (response.status === 401) {
       window.localStorage.setItem("fit-district-pending-add", JSON.stringify(payload));
-      window.location.href = `/login?next=${encodeURIComponent("/?resumeBag=1")}`;
+      window.location.href = `/login?mode=signup&next=${encodeURIComponent("/?resumeBag=1")}`;
       return;
     }
     if (!response.ok) throw new Error(result.error ?? "Unable to add this item.");
