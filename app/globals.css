@@ -1387,3 +1387,43 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   .fd-product-detail-copy { padding-top: 1.5rem; }
   .fd-product-detail-copy h1 { font-size: clamp(2.8rem, 13vw, 4rem) !important; }
 }
+
+/* Homepage brand directory: no rectangular active tile; every brand mark is a true circle. */
+.brand-picker .brand-picker-item,
+.brand-picker .brand-picker-item.is-active,
+.brand-picker .brand-picker-item:hover,
+.brand-picker .brand-picker-item:focus-visible {
+  min-width: 88px !important; width: 88px !important; flex: 0 0 88px !important;
+  display: flex !important; flex-direction: column !important; align-items: center !important;
+  justify-content: flex-start !important; gap: .55rem !important; padding: .25rem .2rem .45rem !important;
+  border: 0 !important; border-radius: 0 !important; background: transparent !important;
+  color: #111 !important; box-shadow: none !important; transform: none !important; opacity: 1 !important;
+}
+.brand-picker .brand-picker-item .brand-picker-mark,
+.brand-picker .brand-picker-item .brand-picker-logo,
+.brand-picker .brand-picker-item.is-active .brand-picker-mark,
+.brand-picker .brand-picker-item.is-active .brand-picker-logo {
+  display: grid !important; width: 66px !important; height: 66px !important; flex: 0 0 66px !important;
+  aspect-ratio: 1 / 1 !important; place-items: center !important; overflow: hidden !important;
+  border: 1px solid #d5d5d0 !important; border-radius: 50% !important; background: #f3f2ef !important;
+  color: #111 !important; font-size: 17px !important; font-weight: 900 !important;
+  padding: 0 !important; object-fit: contain !important;
+}
+.brand-picker .brand-picker-item .brand-picker-name { display: block !important; max-width: 100%; color: #111 !important; font-size: 9px !important; font-weight: 900 !important; letter-spacing: .08em !important; line-height: 1.2; text-align: center; text-transform: uppercase; }
+.brand-picker .brand-picker-item.is-active .brand-picker-mark,
+.brand-picker .brand-picker-item.is-active .brand-picker-logo { border: 2px solid #111 !important; background: #fff !important; }
+@media (max-width: 700px) {
+  .brand-picker .brand-picker-item, .brand-picker .brand-picker-item.is-active { min-width: 82px !important; width: 82px !important; flex-basis: 82px !important; }
+  .brand-picker .brand-picker-item .brand-picker-mark, .brand-picker .brand-picker-item .brand-picker-logo,
+  .brand-picker .brand-picker-item.is-active .brand-picker-mark, .brand-picker .brand-picker-item.is-active .brand-picker-logo { width: 64px !important; height: 64px !important; flex-basis: 64px !important; }
+}
+
+/* Make the homepage brand spotlight image a genuinely prominent editorial feature. */
+.brand-feature-visual { min-width: 0; width: 100%; }
+.brand-feature-image-frame { width: 100%; height: clamp(440px, 58vw, 760px) !important; min-height: 440px; background: #111; }
+.brand-feature-image-frame > img { width: 100% !important; height: 100% !important; object-fit: cover !important; object-position: center center; }
+@media (max-width: 700px) {
+  .brand-feature { padding-inline: 0 !important; } .brand-feature-visual { width: 100%; }
+  .brand-feature-image-frame { height: min(125vw, 650px) !important; min-height: 480px; }
+  .brand-feature-copy { padding-inline: 1rem; }
+}
