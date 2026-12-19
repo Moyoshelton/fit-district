@@ -227,6 +227,7 @@ export default function Home() {
   const [activeCategory, setActiveCategory] = useState("Everything");
   const [search, setSearch] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
+  const [hasSellerWorkspace, setHasSellerWorkspace] = useState(false);
   const [selectedBrand, setSelectedBrand] = useState<string | null>(null);
   const [liveProducts, setLiveProducts] = useState<any[]>([]);
   const [liveBrands, setLiveBrands] = useState<any[]>([]);
@@ -239,6 +240,14 @@ export default function Home() {
   const [purchaseProduct, setPurchaseProduct] = useState<any | null>(null);
   const [cartLoading, setCartLoading] = useState(true);
 
+  useEffect(() => {
+    let active = true;
+    fetch("/api/auth/workspace-access", { cache: "no-store" })
+      .then((response) => response.ok ? response.json() : null)
+      .then((result) => { if (active) setHasSellerWorkspace(result?.seller === true); })
+      .catch(() => { if (active) setHasSellerWorkspace(false); });
+    return () => { active = false; };
+  }, []);
   const applyCart = (result: any) => {
     setCartItems(Array.isArray(result.items) ? result.items : []);
     setCartSubtotalCents(Number.isSafeInteger(result.subtotalCents) ? result.subtotalCents : 0);
@@ -471,6 +480,7 @@ export default function Home() {
             <a href="#shop" className="transition hover:opacity-50">
               Shop
             </a>
+            {hasSellerWorkspace && <Link href="/seller" className="transition hover:opacity-50">Seller Studio</Link>}
           </nav>
 
           <div className="flex items-center gap-4 sm:gap-5">
@@ -539,6 +549,7 @@ export default function Home() {
               <a href="#shop" onClick={() => setMenuOpen(false)}>
                 Shop
               </a>
+              {hasSellerWorkspace && <Link href="/seller" onClick={() => setMenuOpen(false)}>Seller Studio</Link>}
             </div>
           </nav>
         )}
