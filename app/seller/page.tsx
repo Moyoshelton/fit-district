@@ -302,9 +302,10 @@ export default function SellerPage() {
           <Link href="/" className="text-xs font-black tracking-widest">FIT DISTRICT</Link>
           <div className="flex items-center gap-4"><Link href="/seller/orders" className="text-[9px] font-bold uppercase tracking-widest underline">Order desk</Link><Link href="/seller/sales" className="text-[9px] font-bold uppercase tracking-widest underline">Sales</Link><Link href="/seller/finance" className="text-[9px] font-bold uppercase tracking-widest underline">Finance</Link><button onClick={signOut} className="text-[9px] font-bold uppercase tracking-widest underline">Sign out</button></div>
         </div>
-        <div className="mt-10">
-          <p className="text-[9px] font-bold uppercase tracking-[.2em] text-neutral-500">Seller space</p>
-          <h1 className="mt-2 text-4xl font-black uppercase">Your store.</h1>
+        <div className="fd-seller-heading mt-8 sm:mt-12">
+          <p className="text-[9px] font-black uppercase tracking-[.24em] text-neutral-500">FIT DISTRICT / SELLER STUDIO</p>
+          <h1 className="mt-2 text-4xl font-black uppercase tracking-[-.075em] sm:text-6xl">Your store.</h1>
+          <p className="mt-3 max-w-xl text-sm leading-6 text-neutral-500">Manage your collection, product presentation and orders from one workspace.</p>
         </div>
 
         {loading ? <p className="mt-8 text-sm text-neutral-500">Loading your catalogue...</p> : stores.length === 0 ? (
