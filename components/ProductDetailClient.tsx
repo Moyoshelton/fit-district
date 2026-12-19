@@ -66,7 +66,7 @@ export default function ProductDetailClient({ productId }: { productId: string }
   }
 
   return (
-    <main className="min-h-screen bg-white pb-16 text-black">
+    <main className="fd-product-detail min-h-screen bg-white pb-16 text-black">
       <header className="border-b border-neutral-200 px-4 py-5 sm:px-8">
         <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-4">
           <Link href="/" className="text-sm font-black tracking-[-.05em]">FIT DISTRICT</Link>
@@ -87,14 +87,14 @@ export default function ProductDetailClient({ productId }: { productId: string }
               {images.length > 1 && <div className="mt-3 flex gap-3 overflow-x-auto pb-2">{images.map((image, index) => <button key={image.id} type="button" onClick={() => setActiveImage(index)} aria-label={`View image ${index + 1}`} aria-pressed={activeImage === index} className={`h-24 w-20 shrink-0 overflow-hidden border bg-[#f3f2ef] p-1 sm:h-28 sm:w-24 ${activeImage === index ? "border-black" : "border-neutral-200"}`}><img src={image.image_url} alt={image.alt_text ?? ""} className="h-full w-full object-contain"/></button>)}</div>}
               <p className="mt-3 text-[8px] font-bold uppercase tracking-[.16em] text-neutral-400">{images.length} product {images.length === 1 ? "image" : "images"} · Swipe or select to explore</p>
             </section>
-            <section className="lg:sticky lg:top-8 lg:self-start">
+            <section className="fd-product-detail-copy lg:sticky lg:top-8 lg:self-start">
               <p className="text-[9px] font-black uppercase tracking-[.2em] text-neutral-500">{category?.name ?? "THE COLLECTION"}</p>
               <h1 className="mt-3 text-4xl font-black uppercase leading-[.94] tracking-[-.075em] sm:text-5xl">{product.name}</h1>
               <Link href="/#brands" className="mt-4 inline-flex items-center gap-3 text-[10px] font-black uppercase tracking-[.13em]">
                 {store?.logo_url ? <img src={store.logo_url} alt="" className="h-10 w-10 rounded-full border border-neutral-200 bg-neutral-100 object-contain p-1"/> : <span className="grid h-10 w-10 place-items-center rounded-full border border-neutral-300 bg-neutral-100">{store?.name?.slice(0,1) ?? "F"}</span>}
                 {store?.name ?? "FIT DISTRICT"}
               </Link>
-              <p className="mt-7 text-xl font-black">{price}</p>
+              <p className="fd-product-detail-price mt-7 text-xl font-black">{price}</p>
               <div className="mt-7 border-y border-neutral-200 py-6">
                 <p className="text-[9px] font-black uppercase tracking-[.16em]">About this piece</p>
                 <p className="mt-3 whitespace-pre-line text-sm leading-7 text-neutral-600">{product.description || "A piece from the FIT DISTRICT collection."}</p>
