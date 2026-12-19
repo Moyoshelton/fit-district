@@ -536,7 +536,7 @@ export default function Home() {
               <a href="#discover" onClick={() => setMenuOpen(false)}>
                 Discover
               </a>
-              <a href="/seller" onClick={() => setMenuOpen(false)}>
+              <a href="#shop" onClick={() => setMenuOpen(false)}>
                 Shop
               </a>
             </div>
