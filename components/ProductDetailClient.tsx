@@ -62,7 +62,7 @@ export default function ProductDetailClient({ productId }: { productId: string }
       return;
     }
     if (!response.ok) throw new Error(result.error ?? "Unable to add this item.");
-    window.location.href = "/?bag=1";
+    window.location.href = "/#bag";
   }
 
   return (
@@ -90,7 +90,7 @@ export default function ProductDetailClient({ productId }: { productId: string }
             <section className="lg:sticky lg:top-8 lg:self-start">
               <p className="text-[9px] font-black uppercase tracking-[.2em] text-neutral-500">{category?.name ?? "THE COLLECTION"}</p>
               <h1 className="mt-3 text-4xl font-black uppercase leading-[.94] tracking-[-.075em] sm:text-5xl">{product.name}</h1>
-              <Link href={store?.slug ? `/stores/${store.slug}` : "/#brands"} className="mt-4 inline-flex items-center gap-3 text-[10px] font-black uppercase tracking-[.13em]">
+              <Link href="/#brands" className="mt-4 inline-flex items-center gap-3 text-[10px] font-black uppercase tracking-[.13em]">
                 {store?.logo_url ? <img src={store.logo_url} alt="" className="h-10 w-10 rounded-full border border-neutral-200 bg-neutral-100 object-contain p-1"/> : <span className="grid h-10 w-10 place-items-center rounded-full border border-neutral-300 bg-neutral-100">{store?.name?.slice(0,1) ?? "F"}</span>}
                 {store?.name ?? "FIT DISTRICT"}
               </Link>
