@@ -331,54 +331,12 @@ export default function Home() {
         const response = await fetch("/api/public/marketplace", { cache: "no-store" });
         const payload = await response.json();
         if (!response.ok) throw new Error(payload.error || "Could not load the public marketplace.");
-
-        const stores = payload.stores || [];
-        const products = payload.products || [];
-        const campaigns = payload.campaigns || [];
-        const outfits = payload.outfits || [];
-        const categories = payload.categories || [];
-
-        const mappedProducts = products.map((row: any) => {
-          const store = Array.isArray(row.seller_stores) ? row.seller_stores[0] : row.seller_stores;
-          const images = [...(row.product_images || [])].sort((a: any, b: any) => Number(b.is_primary) - Number(a.is_primary) || a.display_order - b.display_order);
-          const category = Array.isArray(row.categories) ? row.categories[0] : row.categories;
-          const pricingMode = row.pricing_mode === "on_request" ? "on_request" : "fixed";
-          const currency = row.currency === "BWP" ? "BWP" : "USD";
-          const price = pricingMode === "on_request"
-            ? "Price on request"
-            : new Intl.NumberFormat("en-US", { style: "currency", currency, currencyDisplay: "code" }).format(Number(row.price_cents) / 100);
-          return { id: row.id, storeId: row.store_id, name: row.name, seller: store?.name || "", category: category?.name || "Clothing", type: "PRODUCT", price, pricingMode, currency, canPurchase: pricingMode === "fixed" && currency === "USD", image: images[0]?.image_url || null, description: row.description };
-        });
-
-        const productsByStore = new Map<string, any[]>();
-        for (const product of mappedProducts) {
-          const list = productsByStore.get(product.storeId) || [];
-          list.push(product);
-          productsByStore.set(product.storeId, list);
-        }
-
-        const mappedBrands = stores.map((store: any) => ({
-          id: store.id, name: store.name, slug: store.slug, description: store.description || "", logoUrl: store.logo_url || null,
-          initials: String(store.name || "").trim().split(/\\s+/).slice(0, 2).map((part: string) => part[0]).join("").toUpperCase(),
-          products: productsByStore.get(store.id) || []
-        })).filter((store: any) => store.products.length > 0);
-
-        const mappedCampaigns = campaigns
-          .filter((campaign: any) => !campaign.store_id || (Array.isArray(campaign.seller_stores) ? campaign.seller_stores[0]?.status === "approved" : campaign.seller_stores?.status === "approved"))
-          .map((campaign: any) => ({ ...campaign, store: Array.isArray(campaign.seller_stores) ? campaign.seller_stores[0] : campaign.seller_stores }));
-
-        const mappedOutfits = outfits.map((row: any) => {
-          const creator = Array.isArray(row.creator_profiles) ? row.creator_profiles[0] : row.creator_profiles;
-          return { id: row.id, name: row.title, creatorName: creator?.display_name || "FIT DISTRICT CREATOR", category: "Outfits", image: row.cover_image_url || null, description: row.description || "", publishedAt: row.published_at };
-        });
-
-        if (!cancelled) {
-          setLiveProducts(mappedProducts);
-          setLiveBrands(mappedBrands);
-          setLiveCampaigns(mappedCampaigns);
-          setLiveOutfits(mappedOutfits);
-          setLiveCategories(categories.map((category: any) => category.name));
-        }
+        if (cancelled) return;
+        setLiveProducts(Array.isArray(payload.products) ? payload.products : []);
+        setLiveBrands(Array.isArray(payload.stores) ? payload.stores : []);
+        setLiveCampaigns(Array.isArray(payload.campaigns) ? payload.campaigns : []);
+        setLiveOutfits(Array.isArray(payload.outfits) ? payload.outfits : []);
+        setLiveCategories(Array.isArray(payload.categories) ? payload.categories.map((category: any) => category.name) : []);
       } catch (error) {
         console.error("Could not load public marketplace content", error);
       }
