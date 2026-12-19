@@ -300,7 +300,7 @@ export default function SellerPage() {
       <div className="mx-auto max-w-6xl">
         <div className="fd-seller-topbar flex items-center justify-between">
           <Link href="/" className="text-xs font-black tracking-widest">FIT DISTRICT</Link>
-          <div className="flex items-center gap-4"><Link href="/" className="text-[9px] font-bold uppercase tracking-widest underline">Browse marketplace</Link><Link href="/seller/orders" className="text-[9px] font-bold uppercase tracking-widest underline">Order desk</Link><Link href="/seller/sales" className="text-[9px] font-bold uppercase tracking-widest underline">Sales</Link><Link href="/seller/finance" className="text-[9px] font-bold uppercase tracking-widest underline">Finance</Link><button onClick={signOut} className="text-[9px] font-bold uppercase tracking-widest underline">Sign out</button></div>
+          <nav aria-label="Seller workspace" className="fd-seller-nav"><Link href="/">Browse marketplace</Link><Link href="/seller/orders">Order desk</Link><Link href="/seller/sales">Sales</Link><Link href="/seller/finance">Finance</Link><button type="button" onClick={signOut}>Sign out</button></nav>
         </div>
         <div className="fd-seller-heading mt-8 sm:mt-12">
           <p className="text-[9px] font-black uppercase tracking-[.24em] text-neutral-500">FIT DISTRICT / SELLER STUDIO</p>
@@ -420,6 +420,7 @@ export default function SellerPage() {
                             {product.rejection_reason && <p className="mt-1 text-[10px] text-red-700">Feedback: {product.rejection_reason}</p>}
                             <p className="mt-1 text-[9px] text-neutral-500">{product.product_variants.filter((variant) => variant.is_active).length} active variants · {images.length}/10 images</p>
                             <div className="mt-2 flex flex-wrap gap-3">
+                              {product.status === "published" && <Link href={`/products/${product.id}`} className="text-[8px] font-bold uppercase underline">View live page ↗</Link>}
                               {product.status !== "archived" && <button onClick={() => editProduct(product)} className="text-[8px] font-bold uppercase underline">Edit</button>}
                               {(product.status === "draft" || product.status === "rejected") && <button disabled={busy || selectedStore?.status !== "approved"} onClick={() => void submitForReview(product.id)} className="text-[8px] font-bold uppercase underline disabled:opacity-40">Submit for review</button>}
                               <button type="button" onClick={() => { setGalleryOpenProductId(galleryOpen ? null : product.id); setGalleryFiles([]); setGalleryNotice(""); setGalleryError(""); }} className="text-[8px] font-bold uppercase underline">
