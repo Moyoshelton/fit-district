@@ -296,15 +296,16 @@ export default function SellerPage() {
   }
 
   return (
-    <main className="min-h-screen bg-neutral-50 px-4 py-8 text-black">
+    <main className="fd-seller-dashboard min-h-screen bg-[#f5f4f1] px-4 py-6 text-black sm:px-6 sm:py-9">
       <div className="mx-auto max-w-6xl">
-        <div className="flex items-center justify-between">
+        <div className="fd-seller-topbar flex items-center justify-between">
           <Link href="/" className="text-xs font-black tracking-widest">FIT DISTRICT</Link>
-          <div className="flex items-center gap-4"><Link href="/seller/orders" className="text-[9px] font-bold uppercase tracking-widest underline">Order desk</Link><Link href="/seller/sales" className="text-[9px] font-bold uppercase tracking-widest underline">Sales</Link><Link href="/seller/finance" className="text-[9px] font-bold uppercase tracking-widest underline">Finance</Link><button onClick={signOut} className="text-[9px] font-bold uppercase tracking-widest underline">Sign out</button></div>
+          <nav aria-label="Seller workspace" className="fd-seller-nav"><Link href="/">Browse marketplace</Link><Link href="/seller/orders">Order desk</Link><Link href="/seller/sales">Sales</Link><Link href="/seller/finance">Finance</Link><button type="button" onClick={signOut}>Sign out</button></nav>
         </div>
-        <div className="mt-10">
-          <p className="text-[9px] font-bold uppercase tracking-[.2em] text-neutral-500">Seller space</p>
-          <h1 className="mt-2 text-4xl font-black uppercase">Your store.</h1>
+        <div className="fd-seller-heading mt-8 sm:mt-12">
+          <p className="text-[9px] font-black uppercase tracking-[.24em] text-neutral-500">FIT DISTRICT / SELLER STUDIO</p>
+          <h1 className="mt-2 text-4xl font-black uppercase tracking-[-.075em] sm:text-6xl">Your store.</h1>
+          <p className="mt-3 max-w-xl text-sm leading-6 text-neutral-500">Manage your collection, product presentation and orders from one workspace.</p>
         </div>
 
         {loading ? <p className="mt-8 text-sm text-neutral-500">Loading your catalogue...</p> : stores.length === 0 ? (
@@ -315,7 +316,7 @@ export default function SellerPage() {
           </div>
         ) : (
           <>
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border border-neutral-200 bg-white p-5">
+            <div className="fd-seller-store-panel mt-7 flex flex-wrap items-center justify-between gap-4 border border-neutral-200 bg-white p-5 sm:p-7">
               <div>
                 <p className="text-[9px] font-bold uppercase tracking-widest text-neutral-500">Selected store</p>
                 <h2 className="mt-1 text-lg font-black uppercase">{selectedStore?.name}</h2>
@@ -328,12 +329,18 @@ export default function SellerPage() {
               )}
             </div>
 
+            <div className="fd-seller-metrics mt-4 grid grid-cols-3 gap-2 sm:gap-4">
+              <div className="border border-neutral-200 bg-white p-3 sm:p-5"><p className="text-[8px] font-black uppercase tracking-widest text-neutral-500 sm:text-[9px]">Catalogue</p><p className="mt-2 text-2xl font-black tracking-tight sm:text-3xl">{products.length}</p><p className="mt-1 text-[8px] uppercase tracking-wider text-neutral-400">Total pieces</p></div>
+              <div className="border border-neutral-200 bg-white p-3 sm:p-5"><p className="text-[8px] font-black uppercase tracking-widest text-neutral-500 sm:text-[9px]">Published</p><p className="mt-2 text-2xl font-black tracking-tight sm:text-3xl">{products.filter((item) => item.status === "published").length}</p><p className="mt-1 text-[8px] uppercase tracking-wider text-neutral-400">Live on district</p></div>
+              <div className="border border-neutral-200 bg-white p-3 sm:p-5"><p className="text-[8px] font-black uppercase tracking-widest text-neutral-500 sm:text-[9px]">In review</p><p className="mt-2 text-2xl font-black tracking-tight sm:text-3xl">{products.filter((item) => item.status === "submitted" || item.status === "pending_review").length}</p><p className="mt-1 text-[8px] uppercase tracking-wider text-neutral-400">Awaiting approval</p></div>
+            </div>
+
             {selectedStore?.status !== "approved" && <p className="mt-4 border border-neutral-200 bg-white p-4 text-sm text-neutral-600">Your store is awaiting approval. Catalogue publishing is unavailable until approval.</p>}
             {message && <p role="status" className="mt-4 border border-neutral-200 bg-white p-3 text-sm">{message}</p>}
             {error && <p role="alert" className="mt-4 border border-red-200 bg-white p-3 text-sm text-red-700">{error}</p>}
 
-            <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_1fr]">
-              <form onSubmit={saveProduct} className="space-y-4 border border-neutral-200 bg-white p-5">
+            <div className="fd-seller-workspace mt-7 grid gap-6 xl:grid-cols-[minmax(0,1.05fr)_minmax(0,.95fr)]">
+              <form onSubmit={saveProduct} className="fd-seller-panel space-y-4 border border-neutral-200 bg-white p-5 sm:p-7">
                 <div className="flex items-center justify-between gap-3">
                   <h2 className="text-sm font-black uppercase">{editingId ? "Edit product" : "Add a product"}</h2>
                   {editingId && <button type="button" onClick={resetForm} className="text-[9px] font-bold uppercase underline">Cancel edit</button>}
@@ -391,7 +398,7 @@ export default function SellerPage() {
                 <button disabled={busy || selectedStore?.status !== "approved"} className="w-full bg-black p-4 text-[9px] font-bold uppercase tracking-widest text-white disabled:opacity-40">{busy ? "Saving..." : editingId ? "Save changes" : "Save product draft"}</button>
               </form>
 
-              <section className="border border-neutral-200 bg-white p-5">
+              <section className="fd-seller-panel border border-neutral-200 bg-white p-5 sm:p-7">
                 <div className="flex items-center justify-between"><h2 className="text-sm font-black uppercase">Your catalogue ({products.length})</h2><button onClick={() => void refresh().catch((cause: unknown) => setError(cause instanceof Error ? cause.message : "Could not refresh."))} className="text-[9px] font-bold uppercase underline">Refresh</button></div>
                 <div className="mt-4 space-y-4">
                   {products.length === 0 && <p className="text-sm text-neutral-500">No products yet. Add your first design.</p>}
@@ -402,10 +409,10 @@ export default function SellerPage() {
                     );
                     const galleryOpen = galleryOpenProductId === product.id;
                     return (
-                      <article key={product.id} className="border-b border-neutral-100 pb-4">
+                      <article key={product.id} className="fd-seller-product-row border-b border-neutral-100 pb-5">
                         <div className="flex gap-3">
-                          <div className="h-20 w-16 shrink-0 overflow-hidden bg-neutral-100">
-                            {images[0]?.image_url && <img src={images[0].image_url} alt={images[0].alt_text ?? product.name} className="h-full w-full object-cover" />}
+                          <div className="h-28 w-24 shrink-0 overflow-hidden bg-neutral-100 sm:h-32 sm:w-28">
+                            {images[0]?.image_url && <img src={images[0].image_url} alt={images[0].alt_text ?? product.name} className="h-full w-full object-contain p-2" />}
                           </div>
                           <div className="min-w-0 flex-1">
                             <p className="truncate text-xs font-bold">{product.name}</p>
@@ -413,6 +420,7 @@ export default function SellerPage() {
                             {product.rejection_reason && <p className="mt-1 text-[10px] text-red-700">Feedback: {product.rejection_reason}</p>}
                             <p className="mt-1 text-[9px] text-neutral-500">{product.product_variants.filter((variant) => variant.is_active).length} active variants · {images.length}/10 images</p>
                             <div className="mt-2 flex flex-wrap gap-3">
+                              {product.status === "published" && <Link href={`/products/${product.id}`} className="text-[8px] font-bold uppercase underline">View live page ↗</Link>}
                               {product.status !== "archived" && <button onClick={() => editProduct(product)} className="text-[8px] font-bold uppercase underline">Edit</button>}
                               {(product.status === "draft" || product.status === "rejected") && <button disabled={busy || selectedStore?.status !== "approved"} onClick={() => void submitForReview(product.id)} className="text-[8px] font-bold uppercase underline disabled:opacity-40">Submit for review</button>}
                               <button type="button" onClick={() => { setGalleryOpenProductId(galleryOpen ? null : product.id); setGalleryFiles([]); setGalleryNotice(""); setGalleryError(""); }} className="text-[8px] font-bold uppercase underline">

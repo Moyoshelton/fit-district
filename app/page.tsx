@@ -1,6 +1,7 @@
 
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import ProductPurchaseModal from "../components/ProductPurchaseModal";
 
@@ -177,6 +178,18 @@ function BrandExperience({ brands }: { brands: any[] }) {
           </div>
           <p className="brand-feature-count">{productCount ? `${String(activeProduct + 1).padStart(2, "0")} / ${String(productCount).padStart(2, "0")}` : "NO PRODUCTS"}</p>
         </div>
+        <div className="brand-feature-product-pair" aria-label={`Featured products from ${brand.name}`}>
+          {(previewPair.length ? previewPair : [0]).slice(0, 2).map((productIndex) => {
+            const item = brand.products[productIndex];
+            if (!item) return null;
+            return <Link key={item.id} href={`/products/${item.id}`} className="brand-feature-product-tile">
+              <div className="brand-feature-product-image">{item.image ? <img src={item.image} alt={item.name} loading="lazy" /> : <span>IMAGE COMING SOON</span>}</div>
+              <div className="flex items-start justify-between gap-3 pt-3"><strong>{item.name}</strong><span>{item.price}</span></div>
+              <span className="mt-2 inline-block text-[8px] font-black uppercase tracking-widest underline underline-offset-4">Explore piece ↗</span>
+            </Link>;
+          })}
+          {!brand.products.length && <div className="brand-feature-brand-card">{brand.logoUrl ? <img src={brand.logoUrl} alt={brand.name} /> : <span>{brand.initials}</span>}<strong>{brand.name}</strong>{brand.description && <small>{brand.description}</small>}</div>}
+        </div>
         <div className="brand-feature-visual">
           <div className="brand-feature-image-frame">
             {showProducts && product ? (product.image ? <img key={product.image} src={product.image} alt={product.name} decoding="async" fetchPriority="high" /> : <div className="brand-feature-brand-card"><strong>{product.name}</strong><small>Product image not provided</small></div>) : <div key={brand.id} className="brand-feature-brand-card">{brand.logoUrl ? <img src={brand.logoUrl} alt={brand.name} /> : <span>{brand.initials}</span>}<strong>{brand.name}</strong>{brand.description && <small>{brand.description}</small>}</div>}
@@ -214,6 +227,7 @@ export default function Home() {
   const [activeCategory, setActiveCategory] = useState("Everything");
   const [search, setSearch] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
+  const [hasSellerWorkspace, setHasSellerWorkspace] = useState(false);
   const [selectedBrand, setSelectedBrand] = useState<string | null>(null);
   const [liveProducts, setLiveProducts] = useState<any[]>([]);
   const [liveBrands, setLiveBrands] = useState<any[]>([]);
@@ -226,6 +240,14 @@ export default function Home() {
   const [purchaseProduct, setPurchaseProduct] = useState<any | null>(null);
   const [cartLoading, setCartLoading] = useState(true);
 
+  useEffect(() => {
+    let active = true;
+    fetch("/api/auth/workspace-access", { cache: "no-store" })
+      .then((response) => response.ok ? response.json() : null)
+      .then((result) => { if (active) setHasSellerWorkspace(result?.seller === true); })
+      .catch(() => { if (active) setHasSellerWorkspace(false); });
+    return () => { active = false; };
+  }, []);
   const applyCart = (result: any) => {
     setCartItems(Array.isArray(result.items) ? result.items : []);
     setCartSubtotalCents(Number.isSafeInteger(result.subtotalCents) ? result.subtotalCents : 0);
@@ -278,7 +300,7 @@ export default function Home() {
     const result = await response.json();
     if (response.status === 401) {
       window.localStorage.setItem("fit-district-pending-add", JSON.stringify(payload));
-      window.location.href = `/login?next=${encodeURIComponent("/?resumeBag=1")}`;
+      window.location.href = `/login?mode=signup&next=${encodeURIComponent("/?resumeBag=1")}`;
       return;
     }
     if (!response.ok) throw new Error(result.error ?? "Unable to add this item.");
@@ -306,72 +328,17 @@ export default function Home() {
     let cancelled = false;
     const loadMarketplaceContent = async () => {
       try {
-        const { createClient } = await import("../lib/supabase/client");
-        const supabase = createClient();
-        const [storesResult, productsResult, campaignsResult, outfitsResult, categoriesResult] = await Promise.all([
-          supabase.from("seller_stores").select("id,name,slug,description,logo_url,status").eq("status", "approved").order("name", { ascending: true }),
-          supabase.from("products").select("id,store_id,name,description,price_cents,pricing_mode,currency,status,created_at,seller_stores!inner(id,name,slug,logo_url,status),product_images(image_url,alt_text,is_primary,display_order),categories(name)").eq("status", "published").eq("seller_stores.status", "approved").order("created_at", { ascending: false }).limit(96),
-          supabase.from("brand_campaigns").select("id,store_id,title,subtitle,description,image_url,mobile_image_url,destination_url,campaign_type,display_order,starts_at,ends_at,seller_stores(name,slug,logo_url,status)").eq("status", "active").order("display_order", { ascending: true }).limit(12),
-          supabase.from("outfits").select("id,title,description,cover_image_url,published_at,creator_profiles!inner(display_name,status)").eq("status", "published").order("published_at", { ascending: false }).limit(48),
-          supabase.from("categories").select("name").eq("is_active", true).order("display_order", { ascending: true })
-        ]);
-        if (storesResult.error) throw storesResult.error;
-        if (productsResult.error) throw productsResult.error;
-        if (campaignsResult.error) throw campaignsResult.error;
-        if (outfitsResult.error) throw outfitsResult.error;
-        if (categoriesResult.error) throw categoriesResult.error;
-
-        const mappedProducts = (productsResult.data || []).map((row: any) => {
-          const store = Array.isArray(row.seller_stores) ? row.seller_stores[0] : row.seller_stores;
-          const images = [...(row.product_images || [])].sort((a: any, b: any) => Number(b.is_primary) - Number(a.is_primary) || a.display_order - b.display_order);
-          const category = Array.isArray(row.categories) ? row.categories[0] : row.categories;
-          const pricingMode = row.pricing_mode === "on_request" ? "on_request" : "fixed";
-          const currency = row.currency === "BWP" ? "BWP" : "USD";
-          const price = pricingMode === "on_request"
-            ? "Price on request"
-            : new Intl.NumberFormat("en-US", { style: "currency", currency, currencyDisplay: "code" }).format(Number(row.price_cents) / 100);
-          return { id: row.id, storeId: row.store_id, name: row.name, seller: store?.name || "", category: category?.name || "Clothing", type: "PRODUCT", price, pricingMode, currency, canPurchase: pricingMode === "fixed" && currency === "USD", image: images[0]?.image_url || null, description: row.description };
-        });
-
-        const productsByStore = new Map<string, any[]>();
-        for (const product of mappedProducts) {
-          const list = productsByStore.get(product.storeId) || [];
-          list.push(product);
-          productsByStore.set(product.storeId, list);
-        }
-
-        const mappedBrands = (storesResult.data || []).map((store: any) => ({
-          id: store.id, name: store.name, slug: store.slug, description: store.description || "", logoUrl: store.logo_url || null,
-          initials: String(store.name || "").trim().split(/\s+/).slice(0, 2).map((part: string) => part[0]).join("").toUpperCase(),
-          products: productsByStore.get(store.id) || []
-        })).filter((store: any) => store.products.length > 0);
-
-        const mappedCampaigns = (campaignsResult.data || [])
-          .filter((campaign: any) => !campaign.store_id || (Array.isArray(campaign.seller_stores) ? campaign.seller_stores[0]?.status === "approved" : campaign.seller_stores?.status === "approved"))
-          .map((campaign: any) => ({ ...campaign, store: Array.isArray(campaign.seller_stores) ? campaign.seller_stores[0] : campaign.seller_stores }));
-
-        const mappedOutfits = (outfitsResult.data || []).map((row: any) => {
-          const creator = Array.isArray(row.creator_profiles) ? row.creator_profiles[0] : row.creator_profiles;
-          return {
-            id: row.id,
-            name: row.title,
-            creatorName: creator?.display_name || "FIT DISTRICT CREATOR",
-            category: "Outfits",
-            image: row.cover_image_url || null,
-            description: row.description || "",
-            publishedAt: row.published_at,
-          };
-        });
-
-        if (!cancelled) {
-          setLiveProducts(mappedProducts);
-          setLiveBrands(mappedBrands);
-          setLiveCampaigns(mappedCampaigns);
-          setLiveOutfits(mappedOutfits);
-          setLiveCategories((categoriesResult.data || []).map((category: any) => category.name));
-        }
+        const response = await fetch("/api/public/marketplace", { cache: "no-store" });
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.error || "Could not load the public marketplace.");
+        if (cancelled) return;
+        setLiveProducts(Array.isArray(payload.products) ? payload.products : []);
+        setLiveBrands(Array.isArray(payload.stores) ? payload.stores : []);
+        setLiveCampaigns(Array.isArray(payload.campaigns) ? payload.campaigns : []);
+        setLiveOutfits(Array.isArray(payload.outfits) ? payload.outfits : []);
+        setLiveCategories(Array.isArray(payload.categories) ? payload.categories.map((category: any) => category.name) : []);
       } catch (error) {
-        console.error("Could not load live marketplace content", error);
+        console.error("Could not load public marketplace content", error);
       }
     };
     void loadMarketplaceContent();
@@ -458,6 +425,7 @@ export default function Home() {
             <a href="#shop" className="transition hover:opacity-50">
               Shop
             </a>
+            {hasSellerWorkspace && <Link href="/seller" className="transition hover:opacity-50">Seller Studio</Link>}
           </nav>
 
           <div className="flex items-center gap-4 sm:gap-5">
@@ -523,9 +491,10 @@ export default function Home() {
               <a href="#discover" onClick={() => setMenuOpen(false)}>
                 Discover
               </a>
-              <a href="/seller" onClick={() => setMenuOpen(false)}>
+              <a href="#shop" onClick={() => setMenuOpen(false)}>
                 Shop
               </a>
+              {hasSellerWorkspace && <Link href="/seller" onClick={() => setMenuOpen(false)}>Seller Studio</Link>}
             </div>
           </nav>
         )}
@@ -677,31 +646,25 @@ export default function Home() {
         </div>
 
         <div className="mb-3 flex items-center justify-between"><p className="text-[9px] font-black uppercase tracking-widest text-neutral-500">APPROVED BRAND COLLECTIONS</p><a href="/sell" className="text-[9px] font-black uppercase tracking-widest underline underline-offset-4">Sell with us ↗</a></div>
-        <div className="grid grid-cols-2 gap-x-3 gap-y-7 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-3 lg:gap-x-7 xl:grid-cols-4">
           {filteredProducts.map((product) => (
             <article key={product.id} className="group min-w-0">
-              <div className="block">
-                <div className="relative aspect-[3/4] overflow-hidden bg-neutral-100">
-                  {product.image ? <img src={product.image} alt={product.name} loading="lazy" className="h-full w-full object-cover transition duration-700 group-hover:scale-105" /> : <div className="flex h-full w-full items-center justify-center bg-neutral-100 px-3 text-center text-[8px] font-bold uppercase tracking-widest text-neutral-400">Image not provided</div>}
-                  <span className="absolute left-2 top-2 bg-white px-2 py-1.5 text-[7px] font-bold uppercase tracking-widest sm:left-3 sm:top-3 sm:text-[8px]">
+              <Link href={`/products/${product.id}`} className="block" aria-label={`View ${product.name}`}>
+                <div className="fd-product-card-image relative aspect-[4/5] overflow-hidden bg-[#f3f2ef] sm:aspect-[5/6]">
+                  {product.image ? <img src={product.image} alt={product.name} loading="lazy" className="h-full w-full object-contain p-2 sm:p-3 transition duration-500 group-hover:scale-[1.025]" /> : <div className="flex h-full w-full items-center justify-center px-3 text-center text-[9px] font-bold uppercase tracking-widest text-neutral-400">Image not provided</div>}
+                  <span className="absolute left-2 top-2 bg-white/95 px-2 py-1.5 text-[7px] font-bold uppercase tracking-widest sm:left-3 sm:top-3 sm:text-[8px]">
                     {product.type}
                   </span>
                 </div>
-
                 <div className="flex items-start justify-between gap-2 pt-3">
                   <div className="min-w-0">
-                    <h3 className="truncate text-[11px] font-bold sm:text-sm">
-                      {product.name}
-                    </h3>
-                    <p className="mt-1 truncate text-[8px] uppercase tracking-wider text-neutral-500 sm:text-[9px]">
-                      {product.seller}
-                    </p>
+                    <h3 className="truncate text-xs font-bold sm:text-sm">{product.name}</h3>
+                    <p className="mt-1 truncate text-[8px] uppercase tracking-wider text-neutral-500 sm:text-[9px]">{product.seller}</p>
                   </div>
-                  <span className="shrink-0 text-[10px] font-bold sm:text-xs">
-                    {product.price}
-                  </span>
+                  <span className="shrink-0 text-[10px] font-bold sm:text-xs">{product.price}</span>
                 </div>
-              </div>
+                <span className="mt-2 inline-block text-[8px] font-black uppercase tracking-widest underline underline-offset-4">View piece ↗</span>
+              </Link>
                 {product.type === "PRODUCT" && product.canPurchase && <button type="button" onClick={() => setPurchaseProduct(product)} className="mt-3 w-full border border-black px-3 py-3 text-[8px] font-bold uppercase tracking-widest transition hover:bg-black hover:text-white">Choose size & colour</button>}
                 {product.type === "PRODUCT" && !product.canPurchase && <p className="mt-3 border border-neutral-200 px-3 py-3 text-center text-[8px] font-bold uppercase tracking-widest text-neutral-500">{product.pricingMode === "on_request" ? "Price on request" : "Catalogue only · BWP"}</p>}
             </article>
