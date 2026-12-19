@@ -1340,3 +1340,50 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   }
   .fd-seller-product-row > div:first-child > div:nth-child(2) > p:nth-child(2) { font-size: 10px !important; line-height: 1.5; }
 }
+
+
+/* Product page: editorial product photography with readable product information. */
+.fd-product-detail .fd-product-gallery-main {
+  min-height: 0;
+  aspect-ratio: 4 / 5;
+  background: #f0efeb;
+}
+.fd-product-detail .fd-product-gallery-main > img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: clamp(.75rem, 2vw, 2rem);
+}
+.fd-product-detail-copy {
+  padding: clamp(.25rem, 1.5vw, 1.5rem) 0;
+}
+.fd-product-detail-copy h1 {
+  max-width: 13ch;
+  font-size: clamp(2.7rem, 5vw, 5.2rem) !important;
+  line-height: .9 !important;
+  letter-spacing: -.085em !important;
+}
+.fd-product-detail-price {
+  font-size: clamp(1.5rem, 2.5vw, 2rem) !important;
+  letter-spacing: -.04em;
+}
+.fd-product-detail-copy > div.border-y {
+  padding-block: 1.5rem;
+}
+.fd-product-detail-copy > div.border-y p:last-child {
+  max-width: 52ch;
+  font-size: clamp(.95rem, 1.3vw, 1.08rem) !important;
+  line-height: 1.85 !important;
+  color: #454545 !important;
+}
+.fd-product-detail-copy > button {
+  min-height: 64px !important;
+  font-size: 11px !important;
+  letter-spacing: .13em !important;
+}
+@media (max-width: 640px) {
+  .fd-product-detail > div.mx-auto { padding-top: 1rem !important; }
+  .fd-product-detail .fd-product-gallery-main { aspect-ratio: 4 / 4.7; }
+  .fd-product-detail-copy { padding-top: 1.5rem; }
+  .fd-product-detail-copy h1 { font-size: clamp(2.8rem, 13vw, 4rem) !important; }
+}
