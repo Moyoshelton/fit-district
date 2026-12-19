@@ -1,3 +1,5 @@
+export const instant = false;
+
 import ProductDetailClient from "../../../components/ProductDetailClient";
 
 export default async function ProductDetailPage({ params }: { params: Promise<{ productId: string }> }) {
