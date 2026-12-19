@@ -329,6 +329,12 @@ export default function SellerPage() {
               )}
             </div>
 
+            <div className="fd-seller-metrics mt-4 grid grid-cols-3 gap-2 sm:gap-4">
+              <div className="border border-neutral-200 bg-white p-3 sm:p-5"><p className="text-[8px] font-black uppercase tracking-widest text-neutral-500 sm:text-[9px]">Catalogue</p><p className="mt-2 text-2xl font-black tracking-tight sm:text-3xl">{products.length}</p><p className="mt-1 text-[8px] uppercase tracking-wider text-neutral-400">Total pieces</p></div>
+              <div className="border border-neutral-200 bg-white p-3 sm:p-5"><p className="text-[8px] font-black uppercase tracking-widest text-neutral-500 sm:text-[9px]">Published</p><p className="mt-2 text-2xl font-black tracking-tight sm:text-3xl">{products.filter((item) => item.status === "published").length}</p><p className="mt-1 text-[8px] uppercase tracking-wider text-neutral-400">Live on district</p></div>
+              <div className="border border-neutral-200 bg-white p-3 sm:p-5"><p className="text-[8px] font-black uppercase tracking-widest text-neutral-500 sm:text-[9px]">In review</p><p className="mt-2 text-2xl font-black tracking-tight sm:text-3xl">{products.filter((item) => item.status === "submitted" || item.status === "pending_review").length}</p><p className="mt-1 text-[8px] uppercase tracking-wider text-neutral-400">Awaiting approval</p></div>
+            </div>
+
             {selectedStore?.status !== "approved" && <p className="mt-4 border border-neutral-200 bg-white p-4 text-sm text-neutral-600">Your store is awaiting approval. Catalogue publishing is unavailable until approval.</p>}
             {message && <p role="status" className="mt-4 border border-neutral-200 bg-white p-3 text-sm">{message}</p>}
             {error && <p role="alert" className="mt-4 border border-red-200 bg-white p-3 text-sm text-red-700">{error}</p>}
