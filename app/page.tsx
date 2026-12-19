@@ -328,22 +328,17 @@ export default function Home() {
     let cancelled = false;
     const loadMarketplaceContent = async () => {
       try {
-        const { createClient } = await import("../lib/supabase/client");
-        const supabase = createClient();
-        const [storesResult, productsResult, campaignsResult, outfitsResult, categoriesResult] = await Promise.all([
-          supabase.from("seller_stores").select("id,name,slug,description,logo_url,status").eq("status", "approved").order("name", { ascending: true }),
-          supabase.from("products").select("id,store_id,name,description,price_cents,pricing_mode,currency,status,created_at,seller_stores!inner(id,name,slug,logo_url,status),product_images(image_url,alt_text,is_primary,display_order),categories(name)").eq("status", "published").eq("seller_stores.status", "approved").order("created_at", { ascending: false }).limit(96),
-          supabase.from("brand_campaigns").select("id,store_id,title,subtitle,description,image_url,mobile_image_url,destination_url,campaign_type,display_order,starts_at,ends_at,seller_stores(name,slug,logo_url,status)").eq("status", "active").order("display_order", { ascending: true }).limit(12),
-          supabase.from("outfits").select("id,title,description,cover_image_url,published_at,creator_profiles!inner(display_name,status)").eq("status", "published").order("published_at", { ascending: false }).limit(48),
-          supabase.from("categories").select("name").eq("is_active", true).order("display_order", { ascending: true })
-        ]);
-        if (storesResult.error) throw storesResult.error;
-        if (productsResult.error) throw productsResult.error;
-        if (campaignsResult.error) throw campaignsResult.error;
-        if (outfitsResult.error) throw outfitsResult.error;
-        if (categoriesResult.error) throw categoriesResult.error;
+        const response = await fetch("/api/public/marketplace", { cache: "no-store" });
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.error || "Could not load the public marketplace.");
 
-        const mappedProducts = (productsResult.data || []).map((row: any) => {
+        const stores = payload.stores || [];
+        const products = payload.products || [];
+        const campaigns = payload.campaigns || [];
+        const outfits = payload.outfits || [];
+        const categories = payload.categories || [];
+
+        const mappedProducts = products.map((row: any) => {
           const store = Array.isArray(row.seller_stores) ? row.seller_stores[0] : row.seller_stores;
           const images = [...(row.product_images || [])].sort((a: any, b: any) => Number(b.is_primary) - Number(a.is_primary) || a.display_order - b.display_order);
           const category = Array.isArray(row.categories) ? row.categories[0] : row.categories;
@@ -362,27 +357,19 @@ export default function Home() {
           productsByStore.set(product.storeId, list);
         }
 
-        const mappedBrands = (storesResult.data || []).map((store: any) => ({
+        const mappedBrands = stores.map((store: any) => ({
           id: store.id, name: store.name, slug: store.slug, description: store.description || "", logoUrl: store.logo_url || null,
-          initials: String(store.name || "").trim().split(/\s+/).slice(0, 2).map((part: string) => part[0]).join("").toUpperCase(),
+          initials: String(store.name || "").trim().split(/\\s+/).slice(0, 2).map((part: string) => part[0]).join("").toUpperCase(),
           products: productsByStore.get(store.id) || []
         })).filter((store: any) => store.products.length > 0);
 
-        const mappedCampaigns = (campaignsResult.data || [])
+        const mappedCampaigns = campaigns
           .filter((campaign: any) => !campaign.store_id || (Array.isArray(campaign.seller_stores) ? campaign.seller_stores[0]?.status === "approved" : campaign.seller_stores?.status === "approved"))
           .map((campaign: any) => ({ ...campaign, store: Array.isArray(campaign.seller_stores) ? campaign.seller_stores[0] : campaign.seller_stores }));
 
-        const mappedOutfits = (outfitsResult.data || []).map((row: any) => {
+        const mappedOutfits = outfits.map((row: any) => {
           const creator = Array.isArray(row.creator_profiles) ? row.creator_profiles[0] : row.creator_profiles;
-          return {
-            id: row.id,
-            name: row.title,
-            creatorName: creator?.display_name || "FIT DISTRICT CREATOR",
-            category: "Outfits",
-            image: row.cover_image_url || null,
-            description: row.description || "",
-            publishedAt: row.published_at,
-          };
+          return { id: row.id, name: row.title, creatorName: creator?.display_name || "FIT DISTRICT CREATOR", category: "Outfits", image: row.cover_image_url || null, description: row.description || "", publishedAt: row.published_at };
         });
 
         if (!cancelled) {
@@ -390,10 +377,10 @@ export default function Home() {
           setLiveBrands(mappedBrands);
           setLiveCampaigns(mappedCampaigns);
           setLiveOutfits(mappedOutfits);
-          setLiveCategories((categoriesResult.data || []).map((category: any) => category.name));
+          setLiveCategories(categories.map((category: any) => category.name));
         }
       } catch (error) {
-        console.error("Could not load live marketplace content", error);
+        console.error("Could not load public marketplace content", error);
       }
     };
     void loadMarketplaceContent();
