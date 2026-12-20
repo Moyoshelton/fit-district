@@ -50,3 +50,18 @@ test("password recovery callback skips profile synchronization and returns to th
   assert.match(callback, /return redirectWithoutCaching\(next, url\.origin\)/);
   assert.match(reset, /supabase\.auth\.getUser\(\)/);
 });
+
+const accountSettings = await readFile(new URL("../app/account/settings/page.tsx", import.meta.url), "utf8");
+
+test("account email changes require an authenticated session and send Supabase confirmation links", () => {
+  assert.match(accountSettings, /supabase\.auth\.getUser\(\)/);
+  assert.match(accountSettings, /supabase\.auth\.updateUser\(\{ email: nextEmail \}/);
+  assert.match(accountSettings, /emailRedirectTo/);
+  assert.match(accountSettings, /\/auth\/callback/);
+  assert.match(accountSettings, /current email stays active until confirmation/i);
+  assert.match(accountSettings, /do not share your password/i);
+});
+
+test("signed-in customers can reach account settings from the storefront account icon", () => {
+  assert.match(home, /isAuthenticated \? "\/account\/settings" : "\/login"/);
+});
