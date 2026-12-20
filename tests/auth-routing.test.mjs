@@ -59,7 +59,7 @@ test("account email changes require an authenticated session and send Supabase c
   assert.match(accountSettings, /supabase\.auth\.updateUser\([\s\S]*email: normalizedEmail/);
   assert.match(accountSettings, /emailRedirectTo/);
   assert.match(accountSettings, /\/auth\/callback/);
-  assert.match(accountSettings, /current email stays active until confirmation/i);
+  assert.match(accountSettings, /current email stays active until the change is confirmed/i);
   assert.match(accountSettings, /do not share your password/i);
 });
 
