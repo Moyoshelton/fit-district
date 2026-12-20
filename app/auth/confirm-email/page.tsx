@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import ConfirmEmailChangeForm from "./confirm-email-change-form";
 
 type SearchParams = {
@@ -5,7 +6,7 @@ type SearchParams = {
   type?: string | string[];
 };
 
-export default async function ConfirmEmailChangePage({
+async function ConfirmEmailChangeContent({
   searchParams,
 }: {
   searchParams: Promise<SearchParams>;
@@ -20,4 +21,24 @@ export default async function ConfirmEmailChangePage({
     /^[A-Za-z0-9_-]+$/.test(tokenHash);
 
   return <ConfirmEmailChangeForm tokenHash={valid ? tokenHash : ""} valid={valid} />;
+}
+
+function ConfirmationFallback() {
+  return (
+    <main className="flex min-h-screen items-center justify-center bg-white px-5 py-12 text-black">
+      <p className="text-sm font-semibold uppercase tracking-widest">Loading confirmation…</p>
+    </main>
+  );
+}
+
+export default function ConfirmEmailChangePage({
+  searchParams,
+}: {
+  searchParams: Promise<SearchParams>;
+}) {
+  return (
+    <Suspense fallback={<ConfirmationFallback />}>
+      <ConfirmEmailChangeContent searchParams={searchParams} />
+    </Suspense>
+  );
 }
