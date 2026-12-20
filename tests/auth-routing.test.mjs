@@ -45,7 +45,9 @@ test("password recovery callback skips profile synchronization and returns to th
   assert.match(login, /callback\.searchParams\.set\("next", "\/reset-password"\)/);
   assert.match(callback, /const isPasswordRecovery = next === "\/reset-password"/);
   assert.match(callback, /if \(!isPasswordRecovery\) \{/);
-  assert.match(callback, /return redirectWithoutCaching\(next, url\.origin\)/);\n  assert.match(callback, /verifyOtp\(\{[\s\S]*token_hash: tokenHash,[\s\S]*type: "email_change"/);\n  assert.match(callback, /tokenType === "email_change"/);
+  assert.match(callback, /return redirectWithoutCaching\(next, url\.origin\)/);
+  assert.match(callback, /verifyOtp\(\{[\s\S]*token_hash: tokenHash,[\s\S]*type: "email_change"/);
+  assert.match(callback, /tokenType === "email_change"/);
   assert.match(reset, /supabase\.auth\.getUser\(\)/);
 });
 
