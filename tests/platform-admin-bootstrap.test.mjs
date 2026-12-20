@@ -79,12 +79,14 @@ test("admin users API requires an authenticated active platform administrator an
   assert.doesNotMatch(usersApi, /NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY/);
 });
 
-test("post-login routing sends active admins and approved seller members to their own workspaces", () => {
+test("authenticated accounts land on the public marketplace while privileged APIs enforce access separately", () => {
   assert.match(loginPage, /\/api\/auth\/landing/);
-  assert.match(landingRoute, /platform_admins[\s\S]*?is_active", true/);
-  assert.match(landingRoute, /seller_members[\s\S]*?eq\("user_id", user\.id\)/);
-  assert.match(landingRoute, /destination: "\/admin"/);
-  assert.match(landingRoute, /destination: memberships\?\.length \? "\/seller" : "\/"/);
+  assert.match(landingRoute, /session\.auth\.getUser\(\)/);
+  assert.match(landingRoute, /Every authenticated role enters the same public marketplace/);
+  assert.match(landingRoute, /return Response\.json\(\{ destination: "\/" \}/);
+  assert.doesNotMatch(landingRoute, /destination: "\/admin"|destination: memberships/);
+  assert.match(usersApi, /platform_admins/);
+  assert.match(usersApi, /is_active", true/);
 });
 
 test("admin migration uses balanced PL/pgSQL dollar-quote delimiters", () => {

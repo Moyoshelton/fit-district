@@ -228,6 +228,7 @@ export default function Home() {
   const [search, setSearch] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const [hasSellerWorkspace, setHasSellerWorkspace] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [selectedBrand, setSelectedBrand] = useState<string | null>(null);
   const [liveProducts, setLiveProducts] = useState<any[]>([]);
   const [liveBrands, setLiveBrands] = useState<any[]>([]);
@@ -244,7 +245,7 @@ export default function Home() {
     let active = true;
     fetch("/api/auth/workspace-access", { cache: "no-store" })
       .then((response) => response.ok ? response.json() : null)
-      .then((result) => { if (active) setHasSellerWorkspace(result?.seller === true); })
+      .then((result) => { if (active) { setHasSellerWorkspace(result?.seller === true); setIsAuthenticated(result?.authenticated === true); } })
       .catch(() => { if (active) setHasSellerWorkspace(false); });
     return () => { active = false; };
   }, []);
@@ -442,7 +443,7 @@ export default function Home() {
               </svg>
             </a>
 
-            <a href="/login" aria-label="Account">
+            <a href={isAuthenticated ? "/account/settings" : "/login"} aria-label="Account">
               <svg
                 viewBox="0 0 24 24"
                 className="h-5 w-5"

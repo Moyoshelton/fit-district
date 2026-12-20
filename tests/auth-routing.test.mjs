@@ -28,13 +28,11 @@ test("new and reset passwords require at least 12 characters without changing ex
   assert.match(reset, /minLength=\{12\}/);
 });
 
-test("administrator lookup failures fail closed instead of silently routing an admin to the storefront", () => {
-  assert.match(landing, /Administrator access lookup is temporarily unavailable/);
-  assert.match(landing, /process\.env\.VERCEL_ENV !== "preview"/);
-  assert.match(landing, /status: 503/);
-  assert.match(landing, /if \(adminRecord\) return Response\.json\(\{ destination: "\/admin" \}\)/);
+test("authenticated accounts land on the public marketplace and privileged workspaces enforce access separately", () => {
+  assert.match(landing, /Every authenticated role enters the same public marketplace/);
+  assert.match(landing, /return Response\.json\(\{ destination: "\/" \}/);
+  assert.doesNotMatch(landing, /platform_admins|adminRecord|destination: "\/admin"/);
 });
-
 test("production Vercel hostnames redirect to the Synexis custom domain while previews remain usable", () => {
   assert.match(proxy, /process\.env\.VERCEL_ENV === "production"/);
   assert.match(proxy, /hostname\.endsWith\("\.vercel\.app"\)/);
@@ -48,5 +46,23 @@ test("password recovery callback skips profile synchronization and returns to th
   assert.match(callback, /const isPasswordRecovery = next === "\/reset-password"/);
   assert.match(callback, /if \(!isPasswordRecovery\) \{/);
   assert.match(callback, /return redirectWithoutCaching\(next, url\.origin\)/);
+  assert.match(callback, /verifyOtp\(\{[\s\S]*token_hash: tokenHash,[\s\S]*type: "email_change"/);
+  assert.match(callback, /tokenType === "email_change"/);
   assert.match(reset, /supabase\.auth\.getUser\(\)/);
+});
+
+const accountSettings = await readFile(new URL("../app/account/settings/page.tsx", import.meta.url), "utf8");
+const home = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
+
+test("account email changes require an authenticated session and send Supabase confirmation links", () => {
+  assert.match(accountSettings, /supabase\.auth\.getUser\(\)/);
+  assert.match(accountSettings, /supabase\.auth\.updateUser\([\s\S]*email: normalizedEmail/);
+  assert.match(accountSettings, /emailRedirectTo/);
+  assert.match(accountSettings, /\/auth\/callback/);
+  assert.match(accountSettings, /current email stays active until the change is confirmed/i);
+  assert.match(accountSettings, /do not share your password/i);
+});
+
+test("signed-in customers can reach account settings from the storefront account icon", () => {
+  assert.match(home, /isAuthenticated \? "\/account\/settings" : "\/login"/);
 });
