@@ -76,7 +76,7 @@ export default function ProductDetailClient({ productId }: { productId: string }
       <div className="mx-auto max-w-[1440px] px-4 py-6 sm:px-8 sm:py-10">
         <p className="mb-6 text-[9px] font-black uppercase tracking-[.2em] text-neutral-500"><Link href="/">Home</Link> / <span>Shop</span> / Product</p>
         {loading ? <div className="grid gap-8 lg:grid-cols-2"><div className="aspect-[4/5] animate-pulse bg-neutral-100"/><div className="space-y-4"><div className="h-5 w-1/3 bg-neutral-100"/><div className="h-12 w-2/3 bg-neutral-100"/><div className="h-24 bg-neutral-100"/></div></div> : error || !product ? (
-          <section className="py-24 text-center"><p className="text-[10px] font-black uppercase tracking-widest text-neutral-500">PRODUCT NOT AVAILABLE</p><h1 className="mt-3 text-3xl font-black uppercase">We couldn't find this piece.</h1><p className="mt-3 text-sm text-neutral-500">{error}</p><Link href="/#shop" className="mt-7 inline-block bg-black px-6 py-4 text-[9px] font-black uppercase tracking-widest text-white">Continue shopping</Link></section>
+          <section className="py-24 text-center"><p className="text-[10px] font-black uppercase tracking-widest text-neutral-500">PRODUCT NOT AVAILABLE</p><h1 className="mt-3 text-3xl font-black uppercase">We couldn&apos;t find this piece.</h1><p className="mt-3 text-sm text-neutral-500">{error}</p><Link href="/#shop" className="mt-7 inline-block bg-black px-6 py-4 text-[9px] font-black uppercase tracking-widest text-white">Continue shopping</Link></section>
         ) : (
           <div className="grid gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(360px,.85fr)] lg:gap-16">
             <section className="min-w-0">
