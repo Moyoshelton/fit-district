@@ -24,18 +24,30 @@ function redirectWithoutCaching(path: string, origin: string) {
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const code = url.searchParams.get("code");
+  const tokenHash = url.searchParams.get("token_hash");
+  const tokenType = url.searchParams.get("type");
   const next = safeRedirectPath(url.searchParams.get("next"), url.origin);
   const isPasswordRecovery = next === "/reset-password" || next.startsWith("/reset-password?");
 
-  if (!code) {
-    return redirectWithoutCaching("/login?error=missing_auth_code", url.origin);
-  }
-
   const supabase = await createClient();
-  const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
 
-  if (exchangeError) {
-    return redirectWithoutCaching("/login?error=auth_callback_failed", url.origin);
+  // Supabase can deliver email-change confirmations as either a PKCE code
+  // or a token hash, depending on the project's email template/flow.
+  if (code) {
+    const { error } = await supabase.auth.exchangeCodeForSession(code);
+    if (error) {
+      return redirectWithoutCaching("/login?error=auth_callback_failed", url.origin);
+    }
+  } else if (tokenHash && tokenType === "email_change") {
+    const { error } = await supabase.auth.verifyOtp({
+      token_hash: tokenHash,
+      type: "email_change",
+    });
+    if (error) {
+      return redirectWithoutCaching("/login?error=auth_callback_failed", url.origin);
+    }
+  } else {
+    return redirectWithoutCaching("/login?error=missing_auth_code", url.origin);
   }
 
   const {
@@ -48,8 +60,7 @@ export async function GET(request: Request) {
   }
 
   // Recovery callbacks must reach the password form immediately. A profile
-  // upsert is unrelated to password recovery and can fail under profile RLS,
-  // incorrectly sending a valid recovery session back to the sign-in page.
+  // upsert is unrelated to password recovery and can fail under profile RLS.
   if (!isPasswordRecovery) {
     const { error: profileError } = await supabase.from("profiles").upsert({
       id: user.id,
