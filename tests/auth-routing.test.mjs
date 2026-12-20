@@ -56,7 +56,7 @@ const home = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8")
 
 test("account email changes require an authenticated session and send Supabase confirmation links", () => {
   assert.match(accountSettings, /supabase\.auth\.getUser\(\)/);
-  assert.match(accountSettings, /supabase\\.auth\\.updateUser\\([\\s\\S]*email: normalizedEmail/);
+  assert.match(accountSettings, /supabase\.auth\.updateUser\([\s\S]*email: normalizedEmail/);
   assert.match(accountSettings, /emailRedirectTo/);
   assert.match(accountSettings, /\/auth\/callback/);
   assert.match(accountSettings, /current email stays active until confirmation/i);
