@@ -28,11 +28,10 @@ test("new and reset passwords require at least 12 characters without changing ex
   assert.match(reset, /minLength=\{12\}/);
 });
 
-test("administrator lookup failures fail closed instead of silently routing an admin to the storefront", () => {
-  assert.match(landing, /Administrator access lookup is temporarily unavailable/);
-  assert.match(landing, /process\.env\.VERCEL_ENV !== "preview"/);
-  assert.match(landing, /status: 503/);
-  assert.match(landing, /if \(adminRecord\) return Response\.json\(\{ destination: "\/admin" \}\)/);
+test("authenticated accounts land on the public marketplace and privileged workspaces enforce access separately", () => {
+  assert.match(landing, /Every authenticated role enters the same public marketplace/);
+  assert.match(landing, /return Response\.json\(\{ destination: "\/" \}/);
+  assert.doesNotMatch(landing, /platform_admins|adminRecord|destination: "\/admin"/);
 });
 
 test("production Vercel hostnames redirect to the Synexis custom domain while previews remain usable", () => {
