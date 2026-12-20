@@ -330,11 +330,13 @@ export default function SellerPage() {
               )}
             </div>
 
-            {selectedStore && (
+            {selectedStore?.accessRole === "owner" ? (
               <StoreBrandingUpload
                 store={selectedStore}
                 onUpdated={(updated) => setStores((current) => current.map((store) => store.id === updated.id ? { ...store, logo_url: updated.logo_url, banner_url: updated.banner_url } : store))}
               />
+            ) : (
+              <p className="mt-5 border border-neutral-200 bg-white p-4 text-xs text-neutral-500">Only the store owner can update brand identity images.</p>
             )}
 
             <div className="fd-seller-metrics mt-4 grid grid-cols-3 gap-2 sm:gap-4">
