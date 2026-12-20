@@ -50,7 +50,7 @@ export default function CustomerOrderHistoryPage() {
       <div className="mx-auto max-w-4xl">
         <div className="flex items-center justify-between">
           <Link href="/" className="text-xs font-black tracking-widest">FIT DISTRICT</Link>
-          <Link href="/" className="text-[9px] font-bold uppercase tracking-widest underline">Continue shopping</Link>
+          <div className="flex items-center gap-4"><Link href="/account/settings" className="text-[9px] font-bold uppercase tracking-widest underline">Account settings</Link><Link href="/" className="text-[9px] font-bold uppercase tracking-widest underline">Continue shopping</Link></div>
         </div>
         <p className="mt-12 text-[9px] font-bold uppercase tracking-[.2em] text-neutral-500">Your account</p>
         <h1 className="mt-2 text-4xl font-black uppercase">Order history.</h1>
