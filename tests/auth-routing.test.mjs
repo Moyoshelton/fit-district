@@ -52,6 +52,7 @@ test("password recovery callback skips profile synchronization and returns to th
 });
 
 const accountSettings = await readFile(new URL("../app/account/settings/page.tsx", import.meta.url), "utf8");
+const home = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
 
 test("account email changes require an authenticated session and send Supabase confirmation links", () => {
   assert.match(accountSettings, /supabase\.auth\.getUser\(\)/);
