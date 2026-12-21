@@ -1427,3 +1427,27 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   .brand-feature-image-frame { height: min(125vw, 650px) !important; min-height: 480px; }
   .brand-feature-copy { padding-inline: 1rem; }
 }
+
+
+/* FIT DISTRICT responsive image rhythm: keep browsing compact in portrait and landscape. */
+.fd-product-card-image { min-height: 0 !important; aspect-ratio: 4 / 4.8 !important; }
+.fd-product-card-image img { object-fit: contain !important; padding: clamp(.35rem, 1.4vw, .9rem) !important; }
+.brand-feature-image-frame { height: clamp(280px, 42vw, 520px) !important; min-height: 0 !important; background: #f3f2ef !important; }
+.brand-feature-image-frame > img { object-fit: contain !important; object-position: center center !important; padding: clamp(.5rem, 2vw, 1.5rem); }
+.brand-logo-pdf { display: block; width: 100%; height: 100%; border: 0; background: #fff; pointer-events: none; }
+.brand-picker .brand-picker-mark.brand-logo-pdf { padding: 0 !important; border-radius: 50% !important; }
+.brand-feature-logo.brand-logo-pdf { max-width: 100%; }
+@media (max-width: 700px) and (orientation: portrait) {
+  .brand-feature-image-frame { height: clamp(260px, 76vw, 390px) !important; min-height: 0 !important; }
+  .fd-product-card-image { aspect-ratio: 4 / 5 !important; min-height: 0 !important; }
+  .fd-product-detail .fd-product-gallery-main { aspect-ratio: 1 / 1.12 !important; max-height: 62svh; }
+}
+@media (max-width: 900px) and (orientation: landscape) {
+  .brand-feature-image-frame { height: min(68svh, 300px) !important; min-height: 0 !important; }
+  .fd-product-card-image { aspect-ratio: 1 / 1.08 !important; min-height: 0 !important; }
+  .fd-product-detail .fd-product-gallery-main { aspect-ratio: 1 / 1 !important; max-height: 68svh; }
+  .fd-product-detail .fd-product-gallery-main > img { padding: .5rem; }
+}
+@media (min-width: 701px) {
+  .brand-feature-image-frame { height: clamp(340px, 42vw, 560px) !important; min-height: 0 !important; }
+}
