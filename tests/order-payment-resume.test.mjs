@@ -7,7 +7,7 @@ const checkoutPage = readFileSync(
   "utf8",
 );
 const orderPage = readFileSync(
-  new URL("../app/orders/[orderId]/page.tsx", import.meta.url),
+  new URL("../components/OrderStatusClient.tsx", import.meta.url),
   "utf8",
 );
 
@@ -15,8 +15,8 @@ test("checkout can restore an existing pending order after refresh or a resume l
   assert.match(checkoutPage, /PENDING_ORDER_KEY/);
   assert.match(checkoutPage, /resumeOrder/);
   assert.ok(checkoutPage.includes('fetch(`/api/orders/${savedOrderId}`'));
-  assert.match(checkoutPage, /sessionStorage\.setItem\(PENDING_ORDER_KEY, result\.order_id\)/);
-  assert.match(checkoutPage, /saved\.paymentStatus === "succeeded"/);
+  assert.match(checkoutPage, /sessionStorage\\.setItem\\(PENDING_ORDER_KEY, result\\.order_id\\)/);
+  assert.match(checkoutPage, /saved\\.paymentStatus === "succeeded"/);
 });
 
 test("customer order status supports verifying pending EcoCash payments", () => {
@@ -26,6 +26,6 @@ test("customer order status supports verifying pending EcoCash payments", () => 
 });
 
 test("failed or not-started payment can resume the existing order instead of creating a duplicate order", () => {
-  assert.match(orderPage, /checkout\?resumeOrder=\$\{order\.id\}/);
-  assert.match(checkoutPage, /requestedOrderId \|\| window\.sessionStorage\.getItem/);
+  assert.match(orderPage, /checkout\\?resumeOrder=\\$\\{order\\.id\\}/);
+  assert.match(checkoutPage, /requestedOrderId \\|\\| window\\.sessionStorage\\.getItem/);
 });
