@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="FIT DISTRICT FD monogram">
+  <rect width="64" height="64" rx="12" fill="#000"/>
+  <g fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="square">
+    <path d="M7 20V7h13M44 7h13v13M57 44v13H44M20 57H7V44"/>
+  </g>
+  <g fill="#fff">
+    <path d="M15 19h18v6H22v7h10v6H22v13h-7z"/>
+    <path fill-rule="evenodd" d="M36 19h8c10 0 15 5 15 16s-5 16-15 16h-8zm7 6v20h1c5 0 8-3 8-10s-3-10-8-10z"/>
+  </g>
+</svg>
