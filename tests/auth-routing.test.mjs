@@ -66,5 +66,5 @@ test("account email changes require an authenticated session and send Supabase c
 });
 
 test("signed-in customers can reach account settings from the storefront account icon", () => {
-  assert.match(home, /isAuthenticated \? "\/account\/settings" : "\/login"/);
+  assert.match(home, /isAuthenticated \? "\/account" : "\/login"/);
 });
