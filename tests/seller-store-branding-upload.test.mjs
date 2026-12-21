@@ -4,7 +4,7 @@ import test from "node:test";
 
 const route = readFileSync(new URL("../app/api/seller/stores/[storeId]/branding/route.ts", import.meta.url), "utf8");
 const component = readFileSync(new URL("../components/seller/StoreBrandingUpload.tsx", import.meta.url), "utf8");
-const migration = readFileSync(new URL("../supabase/migrations/20261217180000_seller_store_branding_image_permissions.sql", import.meta.url), "utf8");
+const migration = readFileSync(new URL("../supabase/migrations/20261220184700_seller_store_branding_image_permissions.sql", import.meta.url), "utf8");
 const sellerPage = readFileSync(new URL("../app/seller/page.tsx", import.meta.url), "utf8");
 
 test("store branding uploads require an authenticated store owner and verify image bytes", () => {
