@@ -12,9 +12,9 @@ test("store branding uploads require an authenticated store owner and verify ima
   assert.match(route, /seller_members/);
   assert.match(route, /access_role !== "owner"/);
   assert.match(route, /detectImageMime/);
-  assert.match(route, /application\\/pdf/);
+  assert.match(route, /application\/pdf/);
   assert.match(route, /kind !== "logo"/);
-  assert.match(component, /application\\/pdf/);
+  assert.match(component, /application\/pdf/);
   assert.match(component, /logo preview/);
   assert.match(route, /MAX_IMAGE_BYTES = 8 \* 1024 \* 1024/);
   assert.match(route, /seller-media/);
