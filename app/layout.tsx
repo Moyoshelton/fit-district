@@ -40,20 +40,11 @@ export const metadata: Metadata = {
     title: siteTitle,
     description: siteDescription,
     locale: "en_ZW",
-    images: [
-      {
-        url: "/images/fit-district-hero.webp",
-        width: 1600,
-        height: 900,
-        alt: "FIT DISTRICT — independent fashion and Zimbabwean style",
-      },
-    ],
   },
   twitter: {
     card: "summary_large_image",
     title: siteTitle,
     description: siteDescription,
-    images: ["/images/fit-district-hero.webp"],
   },
   robots: {
     index: true,
