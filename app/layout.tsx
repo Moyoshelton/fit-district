@@ -33,9 +33,6 @@ export const metadata: Metadata = {
     "streetwear Zimbabwe",
     "shop local fashion",
   ],
-  alternates: {
-    canonical: "/",
-  },
   openGraph: {
     type: "website",
     url: siteUrl,
