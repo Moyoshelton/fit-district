@@ -558,15 +558,17 @@ export default function Home() {
         </p>
 
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-          <h1 className="max-w-4xl text-[clamp(2.2rem,5.2vw,4.8rem)] font-black uppercase leading-[0.92] tracking-[-0.065em]">
+          <h2 className="max-w-4xl text-[clamp(2.2rem,5.2vw,4.8rem)] font-black uppercase leading-[0.92] tracking-[-0.065em]">
   FIND YOUR FIT.
   <br />
   MAKE IT YOURS.
-</h1>
+</h2>
 
-          <p className="max-w-[210px] text-xs leading-5 text-neutral-500 sm:text-right">
-            Discover brands, fresh styles and independent fashion.
-          </p>
+          <div className="max-w-[330px] sm:text-right">
+            <p className="text-xs leading-5 text-neutral-600">
+              Discover independent Zimbabwean fashion brands, clothing and streetwear. Explore local designers, emerging labels and fresh styles from the creators shaping the district.
+            </p>
+          </div>
         </div>
       </section>
 
