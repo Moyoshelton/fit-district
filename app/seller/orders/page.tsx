@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { createClient } from "../../../lib/supabase/client";
 import { useEffect, useState } from "react";
 
 type SellerOrder = {
@@ -41,6 +42,17 @@ type SellerOrder = {
 const money = (cents: number, currency: string) => `${currency} ${(cents / 100).toFixed(2)}`;
 
 export default function SellerOrdersPage() {
+  const supabase = createClient();
+
+  async function signOut() {
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      window.alert("Could not sign out. Please try again.");
+      return;
+    }
+    window.location.assign("/");
+  }
+
   const [orders, setOrders] = useState<SellerOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -98,7 +110,7 @@ export default function SellerOrdersPage() {
       <div className="mx-auto max-w-6xl">
         <div className="flex items-center justify-between">
           <Link href="/" className="text-xs font-black tracking-widest">FIT DISTRICT</Link>
-          <Link href="/seller" className="text-[9px] font-bold uppercase tracking-widest underline">Back to store</Link>
+          <div className="flex items-center gap-4"><Link href="/seller" className="text-[9px] font-bold uppercase tracking-widest underline">Back to store</Link><button type="button" onClick={signOut} className="text-[9px] font-bold uppercase tracking-widest underline">Sign out</button></div>
         </div>
         <div className="mt-10 flex flex-wrap items-end justify-between gap-4">
           <div>
