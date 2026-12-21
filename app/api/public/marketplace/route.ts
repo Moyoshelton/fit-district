@@ -1,14 +1,12 @@
 import { createAdminClient } from "../../../../lib/supabase/admin";
 
 // Public read-only storefront feed. Never expose the service-role key to the client.
-// Each section is queried independently so an optional inspiration/category query
-// cannot blank the published product catalogue.
 export async function GET() {
   try {
     const supabase = createAdminClient();
     const [productsResult, outfitsResult, categoriesResult] = await Promise.all([
       supabase.from("products")
-        .select("id,store_id,name,description,brand_name,price_cents,pricing_mode,currency,status,created_at,seller_stores!inner(id,name,slug),product_images(id,image_url,alt_text,display_order,is_primary),categories(name)")
+        .select("id,store_id,name,description,brand_name,price_cents,pricing_mode,currency,status,created_at,seller_stores!inner(id,name,slug,status),product_images(id,image_url,alt_text,display_order,is_primary),categories(name)")
         .eq("status", "published")
         .eq("seller_stores.status", "approved")
         .order("created_at", { ascending: false })
@@ -22,7 +20,6 @@ export async function GET() {
       supabase.from("categories").select("name").eq("is_active", true).order("display_order", { ascending: true }),
     ]);
 
-    // Log individual failures while returning any valid public content.
     if (productsResult.error) console.error("Public product catalogue query failed", productsResult.error);
     if (outfitsResult.error) console.error("Public outfit inspiration query failed", outfitsResult.error);
     if (categoriesResult.error) console.error("Public category query failed", categoriesResult.error);
@@ -40,12 +37,12 @@ export async function GET() {
       const price = pricingMode === "on_request" || row.price_cents == null
         ? "Price on request"
         : new Intl.NumberFormat("en-US", { style: "currency", currency, currencyDisplay: "code" }).format(Number(row.price_cents) / 100);
-      return { id: row.id, storeId: row.store_id, name: row.name, seller: store?.name || row.brand_name || "", category: category?.name || "Clothing", type: "PRODUCT", price, pricingMode, currency, canPurchase: pricingMode === "fixed" && currency === "USD", image: images[0]?.image_url || null, description: row.description || "" };
+      return { id: row.id, storeId: row.store_id, storeSlug: store?.slug || null, name: row.name, seller: store?.name || row.brand_name || "", category: category?.name || "Clothing", type: "PRODUCT", price, pricingMode, currency, canPurchase: pricingMode === "fixed" && currency === "USD", image: images[0]?.image_url || null, description: row.description || "" };
     });
 
     const storesById = new Map<string, any>();
     for (const product of products) {
-      const current = storesById.get(product.storeId) || { id: product.storeId, name: product.seller, initials: String(product.seller || "FD").trim().split(/\\s+/).slice(0, 2).map((part: string) => part[0]).join("").toUpperCase(), logoUrl: null, description: "", products: [] };
+      const current = storesById.get(product.storeId) || { id: product.storeId, slug: product.storeSlug, name: product.seller, initials: String(product.seller || "FD").trim().split(/\s+/).slice(0, 2).map((part: string) => part[0]).join("").toUpperCase(), logoUrl: null, description: "", products: [] };
       current.products.push(product);
       storesById.set(product.storeId, current);
     }
