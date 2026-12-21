@@ -3,7 +3,8 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 const api = await readFile(new URL("../app/api/seller/applications/route.ts", import.meta.url), "utf8");
-const page = await readFile(new URL("../app/sell/page.tsx", import.meta.url), "utf8");
+const page = await readFile(new URL("../components/SellPageClient.tsx", import.meta.url), "utf8");
+const route = await readFile(new URL("../app/sell/page.tsx", import.meta.url), "utf8");
 
 test("seller application endpoint requires authentication and derives identity from the session", () => {
   assert.match(api, /supabase\.auth\.getUser\(\)/);
@@ -25,4 +26,5 @@ test("seller application endpoint bounds input and validates each field", () => 
 test("seller application form submits through the server endpoint", () => {
   assert.match(page, /fetch\("\/api\/seller\/applications"/);
   assert.doesNotMatch(page, /from\("seller_applications"\)\.insert/);
+  assert.match(route, /alternates: \{ canonical: "\/sell" \}/);
 });
