@@ -65,7 +65,7 @@ export default async function ProductDetailPage({ params }: Props) {
   };
 
   return (
-    <main className="min-h-screen bg-white text-neutral-950">
+    <main className="fd-product-detail min-h-screen bg-white text-neutral-950">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }} />
       <header className="border-b border-neutral-200 px-5 py-5">
         <div className="mx-auto flex max-w-6xl items-center justify-between">
@@ -74,7 +74,7 @@ export default async function ProductDetailPage({ params }: Props) {
         </div>
       </header>
       <div className="mx-auto grid max-w-6xl gap-10 px-5 py-10 md:grid-cols-2 md:py-16">
-        <div className="relative aspect-[4/5] overflow-hidden bg-neutral-100">
+        <div className="fd-product-gallery-main relative aspect-[4/5] overflow-hidden bg-neutral-100">
           {image?.image_url ? <Image src={image.image_url} alt={image.alt_text || product.name} fill priority unoptimized sizes="(max-width: 768px) 100vw, 50vw" className="object-contain p-5" /> : <div className="grid h-full place-items-center text-xs uppercase tracking-widest text-neutral-400">Image coming soon</div>}
         </div>
         <section className="self-center">
