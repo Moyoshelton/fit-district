@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { createClient } from "../../../lib/supabase/client";
 import { useEffect, useState } from "react";
 
 type Order = {
@@ -19,6 +20,17 @@ type Order = {
 const money = (cents: number, currency: string) => `${currency} ${(cents / 100).toFixed(2)}`;
 
 export default function CustomerOrderHistoryPage() {
+  const supabase = createClient();
+
+  async function signOut() {
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      window.alert("Could not sign out. Please try again.");
+      return;
+    }
+    window.location.assign("/");
+  }
+
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -50,7 +62,7 @@ export default function CustomerOrderHistoryPage() {
       <div className="mx-auto max-w-4xl">
         <div className="flex items-center justify-between">
           <Link href="/" className="text-xs font-black tracking-widest">FIT DISTRICT</Link>
-          <div className="flex items-center gap-4"><Link href="/account/settings" className="text-[9px] font-bold uppercase tracking-widest underline">Account settings</Link><Link href="/" className="text-[9px] font-bold uppercase tracking-widest underline">Continue shopping</Link></div>
+          <div className="flex items-center gap-4"><Link href="/account/settings" className="text-[9px] font-bold uppercase tracking-widest underline">Account settings</Link><Link href="/" className="text-[9px] font-bold uppercase tracking-widest underline">Continue shopping</Link><button type="button" onClick={signOut} className="text-[9px] font-bold uppercase tracking-widest underline">Sign out</button></div>
         </div>
         <p className="mt-12 text-[9px] font-bold uppercase tracking-[.2em] text-neutral-500">Your account</p>
         <h1 className="mt-2 text-4xl font-black uppercase">Order history.</h1>
