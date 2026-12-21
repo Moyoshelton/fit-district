@@ -16,7 +16,34 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(canonicalUrl, 308);
   }
 
-  return updateSession(request);
+  const response = await updateSession(request);
+  const pathname = request.nextUrl.pathname;
+  const privateRoutePrefixes = [
+    "/login",
+    "/seller",
+    "/admin",
+    "/account",
+    "/creator",
+    "/products",
+    "/inspiration",
+    "/checkout",
+    "/orders",
+    "/reset-password",
+    "/auth",
+  ];
+
+  // These routes are authenticated or application workflows, not public search
+  // landing pages. Keep them crawlable so crawlers can read this directive.
+  if (privateRoutePrefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))) {
+    response.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
+  }
+
+  // API responses are not search landing pages.
+  if (pathname.startsWith("/api/")) {
+    response.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
+  }
+
+  return response;
 }
 
 export const config = {
