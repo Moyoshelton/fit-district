@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
+export const instant = false;
+
 type Order = {
   id: string; orderNumber: string; status: string; currency: string; subtotalCents: number; deliveryCents: number; discountCents: number; totalCents: number;
   shippingAddress: { full_name?: string; phone?: string; address_line1?: string; address_line2?: string; city?: string; province?: string; postal_code?: string; country?: string };
