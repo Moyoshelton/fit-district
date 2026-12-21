@@ -21,7 +21,7 @@ export async function GET(request: Request) {
 
   const { data: memberships, error: membershipError } = await supabase
     .from("seller_members")
-    .select("store_id,access_role,seller_stores!inner(id,name,slug,status)")
+    .select("store_id,access_role,seller_stores!inner(id,name,slug,status,logo_url,banner_url)")
     .eq("user_id", user.id);
 
   if (membershipError) {
