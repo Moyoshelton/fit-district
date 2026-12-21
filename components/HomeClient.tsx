@@ -443,7 +443,7 @@ export default function Home() {
               </svg>
             </a>
 
-            <a href={isAuthenticated ? "/account/settings" : "/login"} aria-label="Account">
+            <a href={isAuthenticated ? "/account" : "/login"} aria-label="Account">
               <svg
                 viewBox="0 0 24 24"
                 className="h-5 w-5"
