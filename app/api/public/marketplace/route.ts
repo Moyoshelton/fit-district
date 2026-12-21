@@ -4,7 +4,7 @@ import { createAdminClient } from "../../../../lib/supabase/admin";
 export async function GET() {
   try {
     const supabase = createAdminClient();
-    const [productsResult, outfitsResult, categoriesResult] = await Promise.all([
+    const [productsResult, outfitsResult, categoriesResult, storesResult] = await Promise.all([
       supabase.from("products")
         .select("id,store_id,name,description,brand_name,price_cents,pricing_mode,currency,status,created_at,seller_stores!inner(id,name,slug,status),product_images(id,image_url,alt_text,display_order,is_primary),categories(name)")
         .eq("status", "published")
@@ -18,11 +18,13 @@ export async function GET() {
         .order("published_at", { ascending: false })
         .limit(48),
       supabase.from("categories").select("name").eq("is_active", true).order("display_order", { ascending: true }),
+      supabase.from("seller_stores").select("id,name,slug,logo_url,banner_url,status").eq("status", "approved").order("name", { ascending: true }),
     ]);
 
     if (productsResult.error) console.error("Public product catalogue query failed", productsResult.error);
     if (outfitsResult.error) console.error("Public outfit inspiration query failed", outfitsResult.error);
     if (categoriesResult.error) console.error("Public category query failed", categoriesResult.error);
+    if (storesResult.error) console.error("Public approved brand query failed", storesResult.error);
 
     if (productsResult.error && outfitsResult.error) {
       return Response.json({ error: "The public marketplace feed is temporarily unavailable." }, { status: 503, headers: { "Cache-Control": "no-store" } });
@@ -41,10 +43,15 @@ export async function GET() {
     });
 
     const storesById = new Map<string, any>();
+    for (const store of storesResult.data ?? []) {
+      const name = store.name || "FIT DISTRICT";
+      storesById.set(store.id, { id: store.id, slug: store.slug || null, name,
+        initials: String(name).trim().split(/\s+/).slice(0, 2).map((part: string) => part[0]).join("").toUpperCase(),
+        logoUrl: store.logo_url || null, bannerUrl: store.banner_url || null, description: "", products: [] });
+    }
     for (const product of products) {
-      const current = storesById.get(product.storeId) || { id: product.storeId, slug: product.storeSlug, name: product.seller, initials: String(product.seller || "FD").trim().split(/\s+/).slice(0, 2).map((part: string) => part[0]).join("").toUpperCase(), logoUrl: null, description: "", products: [] };
-      current.products.push(product);
-      storesById.set(product.storeId, current);
+      const current = storesById.get(product.storeId);
+      if (current) current.products.push(product);
     }
 
     const outfits = (outfitsResult.data ?? []).map((row: any) => {
