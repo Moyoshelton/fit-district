@@ -162,7 +162,7 @@ function BrandExperience({ brands }: { brands: any[] }) {
           <p className="brand-feature-eyebrow">BRAND SPOTLIGHT · {String(activeBrand + 1).padStart(2, "0")}</p>
           <div key={brand.id} className="brand-feature-identity">
             {brand.logoUrl ? <img src={brand.logoUrl} alt={brand.name} className="brand-feature-monogram brand-feature-logo" /> : <span className="brand-feature-monogram">{brand.initials}</span>}
-            <div><h2>{brand.name}</h2>{brand.description && <p>{brand.description}</p>}</div>
+            <div><h2>{brand.slug ? <Link href={`/brands/${brand.slug}`} className="underline-offset-4 hover:underline">{brand.name}</Link> : brand.name}</h2>{brand.description && <p>{brand.description}</p>}</div>
           </div>
           <div className="brand-feature-product-copy" aria-live="polite">
             <span>IN THE SPOTLIGHT</span>
