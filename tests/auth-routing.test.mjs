@@ -33,12 +33,14 @@ test("authenticated accounts land on the public marketplace and privileged works
   assert.match(landing, /return Response\.json\(\{ destination: "\/" \}/);
   assert.doesNotMatch(landing, /platform_admins|adminRecord|destination: "\/admin"/);
 });
+
 test("production Vercel hostnames redirect to the Synexis custom domain while previews remain usable", () => {
   assert.match(proxy, /process\.env\.VERCEL_ENV === "production"/);
   assert.match(proxy, /hostname\.endsWith\("\.vercel\.app"\)/);
   assert.match(proxy, /fitdistrict\.synexistech\.co\.zw/);
   assert.match(proxy, /NextResponse\.redirect\(canonicalUrl, 308\)/);
-  assert.match(proxy, /return updateSession\(request\)/);
+  assert.match(proxy, /await updateSession\(request\)/);
+  assert.match(proxy, /X-Robots-Tag/);
 });
 
 test("password recovery callback skips profile synchronization and returns to the reset form", () => {
@@ -52,7 +54,7 @@ test("password recovery callback skips profile synchronization and returns to th
 });
 
 const accountSettings = await readFile(new URL("../app/account/settings/page.tsx", import.meta.url), "utf8");
-const home = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
+const home = await readFile(new URL("../components/HomeClient.tsx", import.meta.url), "utf8");
 
 test("account email changes require an authenticated session and send Supabase confirmation links", () => {
   assert.match(accountSettings, /supabase\.auth\.getUser\(\)/);
