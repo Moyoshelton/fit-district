@@ -12,6 +12,10 @@ test("store branding uploads require an authenticated store owner and verify ima
   assert.match(route, /seller_members/);
   assert.match(route, /access_role !== "owner"/);
   assert.match(route, /detectImageMime/);
+  assert.match(route, /application\\/pdf/);
+  assert.match(route, /kind !== "logo"/);
+  assert.match(component, /application\\/pdf/);
+  assert.match(component, /logo preview/);
   assert.match(route, /MAX_IMAGE_BYTES = 8 \* 1024 \* 1024/);
   assert.match(route, /seller-media/);
   assert.match(route, /crypto\.randomUUID/);
@@ -35,4 +39,11 @@ test("seller dashboard exposes logo and banner upload controls", () => {
   assert.match(sellerPage, /StoreBrandingUpload/);
   assert.match(sellerPage, /logo_url: string \| null/);
   assert.match(sellerPage, /banner_url: string \| null/);
+});
+
+test("public brand directory returns approved seller logos including stores without published products", () => {
+  const feed = readFileSync(new URL("../app/api/public/marketplace/route.ts", import.meta.url), "utf8");
+  assert.match(feed, /seller_stores.*logo_url/);
+  assert.match(feed, /logoUrl: store\.logo_url \|\| null/);
+  assert.match(feed, /for \(const store of storesResult\.data/);
 });
