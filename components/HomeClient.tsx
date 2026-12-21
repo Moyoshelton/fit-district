@@ -50,6 +50,12 @@ function pickBrandPreviewPair(brandId: string, itemCount: number, decks: { curre
   return pair;
 }
 
+function BrandLogoMark({ url, name, className }: { url: string; name: string; className: string }) {
+  const isPdf = /\.pdf(?:$|[?#])/i.test(url);
+  if (isPdf) return <iframe title={name + " logo preview"} src={url + "#toolbar=0&navpanes=0&scrollbar=0&page=1&view=FitH"} className={className + " brand-logo-pdf"} loading="lazy" />;
+  return <img src={url} alt={name} className={className} loading="lazy" />;
+}
+
 function BrandExperience({ brands }: { brands: any[] }) {
   const [activeBrand, setActiveBrand] = useState(0);
   const [activeProduct, setActiveProduct] = useState(0);
@@ -151,7 +157,7 @@ function BrandExperience({ brands }: { brands: any[] }) {
         <div className="brand-picker" ref={pickerRef} role="tablist" aria-label="Choose a brand">
           {brands.map((item, index) => (
             <button key={item.id} type="button" role="tab" aria-selected={activeBrand === index} onClick={() => chooseBrand(index)} className={`brand-picker-item ${activeBrand === index ? "is-active" : ""}`}>
-              {item.logoUrl ? <img src={item.logoUrl} alt="" className="brand-picker-mark brand-picker-logo" loading="lazy" /> : <span className="brand-picker-mark">{item.initials}</span>}
+              {item.logoUrl ? <BrandLogoMark url={item.logoUrl} name={item.name} className="brand-picker-mark brand-picker-logo" /> : <span className="brand-picker-mark">{item.initials}</span>}
               <span className="brand-picker-name">{item.name}</span>
             </button>
           ))}
@@ -161,7 +167,7 @@ function BrandExperience({ brands }: { brands: any[] }) {
         <div className="brand-feature-copy">
           <p className="brand-feature-eyebrow">BRAND SPOTLIGHT · {String(activeBrand + 1).padStart(2, "0")}</p>
           <div key={brand.id} className="brand-feature-identity">
-            {brand.logoUrl ? <img src={brand.logoUrl} alt={brand.name} className="brand-feature-monogram brand-feature-logo" /> : <span className="brand-feature-monogram">{brand.initials}</span>}
+            {brand.logoUrl ? <BrandLogoMark url={brand.logoUrl} name={brand.name} className="brand-feature-monogram brand-feature-logo" /> : <span className="brand-feature-monogram">{brand.initials}</span>}
             <div><h2>{brand.slug ? <Link href={`/brands/${brand.slug}`} className="underline-offset-4 hover:underline">{brand.name}</Link> : brand.name}</h2>{brand.description && <p>{brand.description}</p>}</div>
           </div>
           <div className="brand-feature-product-copy" aria-live="polite">
@@ -188,11 +194,11 @@ function BrandExperience({ brands }: { brands: any[] }) {
               <span className="mt-2 inline-block text-[8px] font-black uppercase tracking-widest underline underline-offset-4">Explore piece ↗</span>
             </Link>;
           })}
-          {!brand.products.length && <div className="brand-feature-brand-card">{brand.logoUrl ? <img src={brand.logoUrl} alt={brand.name} /> : <span>{brand.initials}</span>}<strong>{brand.name}</strong>{brand.description && <small>{brand.description}</small>}</div>}
+          {!brand.products.length && <div className="brand-feature-brand-card">{brand.logoUrl ? <BrandLogoMark url={brand.logoUrl} name={brand.name} className="h-full w-full object-contain" /> : <span>{brand.initials}</span>}<strong>{brand.name}</strong>{brand.description && <small>{brand.description}</small>}</div>}
         </div>
         <div className="brand-feature-visual">
           <div className="brand-feature-image-frame">
-            {showProducts && product ? (product.image ? <img key={product.image} src={product.image} alt={product.name} decoding="async" fetchPriority="high" /> : <div className="brand-feature-brand-card"><strong>{product.name}</strong><small>Product image not provided</small></div>) : <div key={brand.id} className="brand-feature-brand-card">{brand.logoUrl ? <img src={brand.logoUrl} alt={brand.name} /> : <span>{brand.initials}</span>}<strong>{brand.name}</strong>{brand.description && <small>{brand.description}</small>}</div>}
+            {showProducts && product ? (product.image ? <img key={product.image} src={product.image} alt={product.name} decoding="async" fetchPriority="high" /> : <div className="brand-feature-brand-card"><strong>{product.name}</strong><small>Product image not provided</small></div>) : <div key={brand.id} className="brand-feature-brand-card">{brand.logoUrl ? <BrandLogoMark url={brand.logoUrl} name={brand.name} className="h-full w-full object-contain" /> : <span>{brand.initials}</span>}<strong>{brand.name}</strong>{brand.description && <small>{brand.description}</small>}</div>}
             {showProducts && product && <><span className="brand-feature-image-label">THE LATEST FROM {brand.name}</span><span className="brand-feature-image-index">{String(activeProduct + 1).padStart(2, "0")}</span></>}
           </div>
           {showProducts && product && <div className="brand-feature-under-image"><span>{product.name}</span><span>{product.price}</span></div>}
