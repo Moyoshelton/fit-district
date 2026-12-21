@@ -7,6 +7,16 @@ import { createClient } from "../../../lib/supabase/client";
 
 export default function AccountSettingsPage() {
   const supabase = useMemo(() => createClient(), []);
+
+  async function signOut() {
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      window.alert("Could not sign out. Please try again.");
+      return;
+    }
+    window.location.assign("/");
+  }
+
   const router = useRouter();
   const [currentEmail, setCurrentEmail] = useState("");
   const [nextEmail, setNextEmail] = useState("");
@@ -67,7 +77,7 @@ export default function AccountSettingsPage() {
 
   return <main className="min-h-screen bg-white px-4 py-8 text-black">
     <div className="mx-auto max-w-3xl">
-      <div className="flex items-center justify-between"><Link href="/" className="text-xs font-black tracking-widest">FIT DISTRICT</Link><Link href="/account/orders" className="text-[9px] font-bold uppercase tracking-widest underline">Order history</Link></div>
+      <div className="flex items-center justify-between"><Link href="/" className="text-xs font-black tracking-widest">FIT DISTRICT</Link><div className="flex items-center gap-4"><Link href="/account/orders" className="text-[9px] font-bold uppercase tracking-widest underline">Order history</Link><button type="button" onClick={signOut} className="text-[9px] font-bold uppercase tracking-widest underline">Sign out</button></div></div>
       <p className="mt-12 text-[9px] font-bold uppercase tracking-[.2em] text-neutral-500">Your account</p>
       <h1 className="mt-2 text-4xl font-black uppercase tracking-tight">Account settings.</h1>
       <p className="mt-3 max-w-xl text-sm leading-6 text-neutral-600">Keep your account details current. You can update the email address used to sign in as your business or account changes over time.</p>
