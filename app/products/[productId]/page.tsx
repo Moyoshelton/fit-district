@@ -6,6 +6,8 @@ import ProductDetailClient from "../../../components/ProductDetailClient";
 import { createClient } from "../../../lib/supabase/server";
 import { getPublicProduct, publicPrice, relation } from "../../../lib/public-catalogue";
 
+export const instant = false;
+
 const siteUrl = "https://fitdistrict.synexistech.co.zw";
 type Props = { params: Promise<{ productId: string }> };
 
