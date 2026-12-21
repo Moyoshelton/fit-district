@@ -47,7 +47,7 @@ export default function StoreBrandingUpload({ store, onUpdated }: Props) {
       <div>
         <p className="text-[9px] font-bold uppercase tracking-widest text-neutral-500">Store identity</p>
         <h2 className="mt-1 text-sm font-black uppercase">Logo & banner images</h2>
-        <p className="mt-1 text-xs text-neutral-500">JPG, PNG or WebP · maximum 8 MB each.</p>
+        <p className="mt-1 text-xs text-neutral-500">Logo: PDF, JPG, PNG or WebP · Banner: JPG, PNG or WebP · maximum 8 MB each.</p>
       </div>
       {notice && <p role="status" className="mt-3 text-xs text-green-700">{notice}</p>}
       {error && <p role="alert" className="mt-3 text-xs text-red-700">{error}</p>}
@@ -55,10 +55,10 @@ export default function StoreBrandingUpload({ store, onUpdated }: Props) {
         <div>
           <p className="mb-2 text-[9px] font-bold uppercase tracking-wider">Brand logo</p>
           <div className="flex h-36 items-center justify-center overflow-hidden border border-neutral-200 bg-neutral-50 p-3">
-            {store.logo_url ? <img src={store.logo_url} alt={`${store.name} logo`} className="max-h-full max-w-full object-contain" /> : <span className="text-xs text-neutral-400">No logo uploaded</span>}
+            {store.logo_url ? (store.logo_url.toLowerCase().split("?")[0].endsWith(".pdf") ? <iframe title={`${store.name} logo preview`} src={`${store.logo_url}#toolbar=0&navpanes=0&scrollbar=0&page=1&view=FitH`} className="h-full w-full border-0" /> : <img src={store.logo_url} alt={`${store.name} logo`} className="max-h-full max-w-full object-contain" />) : <span className="text-xs text-neutral-400">No logo uploaded</span>}
           </div>
           <label className="mt-3 block text-[9px] font-bold uppercase">Upload or replace logo
-            <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy !== null} onChange={(event) => { void upload("logo", event.target.files?.[0]); event.target.value = ""; }} className="mt-2 block w-full text-xs font-normal normal-case" />
+            <input type="file" accept="application/pdf,image/jpeg,image/png,image/webp" disabled={busy !== null} onChange={(event) => { void upload("logo", event.target.files?.[0]); event.target.value = ""; }} className="mt-2 block w-full text-xs font-normal normal-case" />
           </label>
           {store.logo_url && <button type="button" disabled={busy !== null} onClick={() => void remove("logo")} className="mt-2 text-[9px] font-bold uppercase text-red-700 underline disabled:opacity-40">Remove logo</button>}
         </div>
