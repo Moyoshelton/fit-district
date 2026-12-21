@@ -4,6 +4,13 @@ import { createAdminClient } from "../lib/supabase/admin";
 const siteUrl = "https://fitdistrict.synexistech.co.zw";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    return [
+      { url: siteUrl, changeFrequency: "daily", priority: 1 },
+      { url: `${siteUrl}/sell`, changeFrequency: "monthly", priority: 0.7 },
+    ];
+  }
+
   const supabase = createAdminClient();
   const { data, error } = await supabase
     .from("products")
