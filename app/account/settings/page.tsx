@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "../../../lib/supabase/client";
 
 export default function AccountSettingsPage() {
-  const supabase = createClient();
+  const supabase = useMemo(() => createClient(), []);
 
   async function signOut() {
     const { error } = await supabase.auth.signOut();
@@ -17,7 +17,6 @@ export default function AccountSettingsPage() {
     window.location.assign("/");
   }
 
-  const supabase = useMemo(() => createClient(), []);
   const router = useRouter();
   const [currentEmail, setCurrentEmail] = useState("");
   const [nextEmail, setNextEmail] = useState("");
@@ -50,7 +49,7 @@ export default function AccountSettingsPage() {
     setMessage("");
     setError("");
     const normalizedEmail = nextEmail.trim().toLowerCase();
-    if (!normalizedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+    if (!normalizedEmail || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(normalizedEmail)) {
       setError("Enter a valid email address.");
       return;
     }
