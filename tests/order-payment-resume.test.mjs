@@ -14,7 +14,7 @@ const orderPage = readFileSync(
 test("checkout can restore an existing pending order after refresh or a resume link", () => {
   assert.ok(checkoutPage.includes("PENDING_ORDER_KEY"));
   assert.ok(checkoutPage.includes("resumeOrder"));
-  assert.ok(checkoutPage.includes('fetch(`/api/orders/${savedOrderId}`)'));
+  assert.ok(checkoutPage.includes('fetch(`/api/orders/${savedOrderId}`, { cache: "no-store" })'));
   assert.ok(checkoutPage.includes("sessionStorage.setItem(PENDING_ORDER_KEY, result.order_id)"));
   assert.ok(checkoutPage.includes('saved.paymentStatus === "succeeded"'));
 });
