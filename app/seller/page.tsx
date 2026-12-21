@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { createClient } from "../../lib/supabase/client";
+import StoreBrandingUpload from "../../components/seller/StoreBrandingUpload";
 
-type Store = { id: string; name: string; status: string; accessRole?: string };
+type Store = { id: string; name: string; status: string; logo_url: string | null; banner_url: string | null; accessRole?: string };
 type Category = { id: string; name: string; slug?: string };
 type Variant = {
   id?: string;
@@ -328,6 +329,15 @@ export default function SellerPage() {
                 </select>
               )}
             </div>
+
+            {selectedStore?.accessRole === "owner" ? (
+              <StoreBrandingUpload
+                store={selectedStore}
+                onUpdated={(updated) => setStores((current) => current.map((store) => store.id === updated.id ? { ...store, logo_url: updated.logo_url, banner_url: updated.banner_url } : store))}
+              />
+            ) : (
+              <p className="mt-5 border border-neutral-200 bg-white p-4 text-xs text-neutral-500">Only the store owner can update brand identity images.</p>
+            )}
 
             <div className="fd-seller-metrics mt-4 grid grid-cols-3 gap-2 sm:gap-4">
               <div className="border border-neutral-200 bg-white p-3 sm:p-5"><p className="text-[8px] font-black uppercase tracking-widest text-neutral-500 sm:text-[9px]">Catalogue</p><p className="mt-2 text-2xl font-black tracking-tight sm:text-3xl">{products.length}</p><p className="mt-1 text-[8px] uppercase tracking-wider text-neutral-400">Total pieces</p></div>
