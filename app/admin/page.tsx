@@ -9,6 +9,7 @@ const links = [
   ["/admin/users", "Platform users & administrator access"],
   ["/admin/seller-applications", "Seller applications"],
   ["/admin/products", "Product moderation"],
+  ["/admin/logistics", "Delivery & fulfilment operations"],
   ["/admin/payouts", "Seller payouts"],
   ["/admin/settlements", "Seller settlements"],
   ["/admin/refunds", "Refund management"],
