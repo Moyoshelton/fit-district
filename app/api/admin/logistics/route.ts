@@ -13,7 +13,7 @@ async function access() {
   const admin = createAdminClient();
   const {data:record,error:adminError} = await admin.from("platform_admins").select("id").eq("user_id",user.id).eq("is_active",true).maybeSingle();
   if (adminError || !record) return {response:NextResponse.json({error:"Platform administrator access required."},{status:403})};
-  return {user,admin};
+  return {user,admin,response:null};
 }
 async function body(request:Request) {
   try {
@@ -39,7 +39,7 @@ export async function POST(request:Request) {
   const parsed=await body(request); if(parsed.error)return parsed.error;
   const input=parsed.value!;
   if(typeof input.sellerOrderId!=="string" || !uuid.test(input.sellerOrderId))return NextResponse.json({error:"A valid seller order is required."},{status:400});
-  if(typeof input.fulfilmentMethod!=="string" || !methods.includes(input.fulfilmentMethod))return NextResponse.json({error:"Choose a valid fulfilment route."},{status:400});
+  if(typeof input.fulfilmentMethod!=="string" || !methods.includes(input.fulfilmentMethod as typeof methods[number]))return NextResponse.json({error:"Choose a valid fulfilment route."},{status:400});
   if(input.fulfilmentMethod==="central_collection" && (typeof input.fulfilmentCentreId!=="string" || !uuid.test(input.fulfilmentCentreId)))return NextResponse.json({error:"Choose an active hub."},{status:400});
   const {data:so,error:soError}=await a.admin.from("seller_orders").select("id,order_id,orders!inner(id,status,payment_method,shipping_address,payments(status))").eq("id",input.sellerOrderId).maybeSingle();
   if(soError || !so)return NextResponse.json({error:"Seller order not found."},{status:404});
@@ -76,7 +76,7 @@ export async function PATCH(request:Request) {
   const parsed=await body(request); if(parsed.error)return parsed.error;
   const input=parsed.value!;
   if(typeof input.shipmentId!=="string" || !uuid.test(input.shipmentId))return NextResponse.json({error:"A valid shipment is required."},{status:400});
-  if(typeof input.status!=="string" || !statuses.includes(input.status))return NextResponse.json({error:"Choose a valid shipment status."},{status:400});
+  if(typeof input.status!=="string" || !statuses.includes(input.status as typeof statuses[number]))return NextResponse.json({error:"Choose a valid shipment status."},{status:400});
   if(input.status==="delivered" && (typeof input.deliveryConfirmation!=="string" || input.deliveryConfirmation.trim().length<3))return NextResponse.json({error:"Delivery confirmation is required."},{status:400});
   const {data:current}=await a.admin.from("shipments").select("id,seller_order_id,status").eq("id",input.shipmentId).maybeSingle();
   if(!current)return NextResponse.json({error:"Shipment not found."},{status:404});
